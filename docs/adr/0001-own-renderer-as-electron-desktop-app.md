@@ -12,5 +12,5 @@ The schematic renderer is written from scratch (our own `.litematic` parser, blo
 
 ## Consequences
 
-- tuff-kit has two toolchains: Node/TypeScript for `renderer/`, Python for `buildkit` and `blocks/`. They share a documented jar cache layout, not code.
+- ~~tuff-kit has two toolchains: Node/TypeScript for `renderer/`, Python for `buildkit` and `blocks/`. They share a documented jar cache layout, not code.~~ Superseded by [ADR 0002](0002-buildkit-in-typescript.md): `buildkit` is TypeScript too and shares the renderer's core.
 - Viewing comes first; headless renders for agents come later through a hidden Electron window running the same renderer.

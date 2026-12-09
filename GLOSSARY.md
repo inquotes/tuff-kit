@@ -26,9 +26,37 @@ _Avoid_: missing block, invalid block, error block
 
 ## Building
 
+**Family**:
+Every block made of one material, in every shape: Spruce is spruce planks, logs, stripped logs and wood, and all their stairs, slabs, fences and doors. Its blocks vary in colour on purpose.
+_Avoid_: material, block set, wood type, block group
+
 **Palette**:
-A short, hand-picked list of blocks a build is meant to use. Only ever this; never a Region's Block-state table.
+A short, hand-picked list of Families a Build is meant to use. Only ever this; never a Region's Block-state table.
 _Avoid_: block list, material list
+
+**Workspace**:
+The private folder that holds my Palettes and Builds, kept apart from the public toolkit.
+_Avoid_: project, library, vault
+
+**Build**:
+One idea being turned into a Schematic: its Brief, its build script and every Schematic made for it so far.
+_Avoid_: project, job, attempt
+
+**Brief**:
+What I hand over for one Build: the idea, the Palette, limits such as size, and any reference pictures. Never the prompt itself.
+_Avoid_: prompt, request, spec
+
+**Run**:
+One agent session working on a Build, from reading the Brief (and any Feedback) to handing back exactly one new Version.
+_Avoid_: generation, job, attempt
+
+**Version**:
+One numbered Schematic of a Build, the single result of one Run (`cottage_v001`, `cottage_v002`…). Work in progress inside a Run is never a Version.
+_Avoid_: revision, iteration, draft, generation
+
+**Feedback**:
+My notes on one Version, which the next Run reads and acts on.
+_Avoid_: correction, review, comments
 
 ## Rendering
 
