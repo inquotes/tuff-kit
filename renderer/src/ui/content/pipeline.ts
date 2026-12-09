@@ -5,16 +5,16 @@
  */
 
 import type { Texture } from 'three';
-import { stackSources, openZip, readJson } from '../../core/assets';
-import { buildAtlas, type Atlas } from '../../core/atlas';
-import { BlockModelResolver } from '../../core/blockstates';
-import { atlasTextures, defaultSources, type BakeCache, type GeometrySource, type RuntimeTextures, type TextureLookup, type TintResolver } from '../../core/mesh';
-import type { AssetSource } from '../../core/types';
-import { createAtlasTexture } from '../../scene';
-import { createTintResolver } from '../../core/tint';
-import { createEntityPass, type EntityPass } from '../../core/entities';
-import { createItemRenderer } from '../../core/items';
-import type { GameFiles } from './buildContent';
+import { stackSources, openZip, readJson } from '../../core/assets/index.ts';
+import { buildAtlas, type Atlas } from '../../core/atlas/index.ts';
+import { BlockModelResolver } from '../../core/blockstates/index.ts';
+import { atlasTextures, defaultSources, type BakeCache, type GeometrySource, type RuntimeTextures, type TextureLookup, type TintResolver } from '../../core/mesh/index.ts';
+import type { AssetSource } from '../../core/types.ts';
+import { createAtlasTexture } from '../../scene/index.ts';
+import { createTintResolver } from '../../core/tint/index.ts';
+import { createEntityPass, type EntityPass } from '../../core/entities/index.ts';
+import { createItemRenderer } from '../../core/items/index.ts';
+import type { GameFiles } from './buildContent.ts';
 
 export interface GameAssets {
   readonly jarBytes: Uint8Array;

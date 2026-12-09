@@ -3,8 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { openZip } from '../assets/zip';
-import { buildAtlas, decodeTexture } from './index';
+import { openZip } from '../assets/zip.ts';
+import { buildAtlas, decodeTexture } from './index.ts';
 
 const JAR = join(homedir(), 'MultiMC/libraries/com/mojang/minecraft/26.3/minecraft-26.3-client.jar');
 const PREFIX = 'assets/minecraft/textures/block/';

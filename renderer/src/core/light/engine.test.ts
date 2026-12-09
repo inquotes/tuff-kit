@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { BlockState, Vec3 } from '../types';
-import { computeLight, type LightField } from './engine';
-import { buildLightTables } from './tables';
+import type { BlockState, Vec3 } from '../types.ts';
+import { computeLight, type LightField } from './engine.ts';
+import { buildLightTables } from './tables.ts';
 
 /** A test volume: air everywhere, blocks placed by name with optional properties. */
 class Scene {
   readonly states: BlockState[] = [{ name: 'minecraft:air', properties: {} }];
   readonly cells: Uint32Array;
-  constructor(readonly size: Vec3) {
+  readonly size: Vec3;
+  constructor(size: Vec3) {
+    this.size = size;
     this.cells = new Uint32Array(size[0] * size[1] * size[2]);
   }
 

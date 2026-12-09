@@ -1,5 +1,5 @@
 import { DataTexture, NearestFilter, NearestMipmapLinearFilter, RGBAFormat, SRGBColorSpace, UnsignedByteType } from 'three';
-import type { Atlas } from '../core/atlas';
+import type { Atlas } from '../core/atlas/index.ts';
 
 /**
  * The block atlas as a texture, set up as the atlas module expects: its own mip levels uploaded

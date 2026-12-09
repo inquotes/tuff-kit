@@ -14,11 +14,11 @@
  * others 6, or the saved `DisplayOffset`; a saved `DisplayState` replaces the default block.
  */
 
-import { DEGREES, Pose, type EntityModel } from '../builtin/boxes';
-import type { BlockState, Entity, Vec3 } from '../types';
-import type { EntityKit } from './kit';
-import { blockState, bool, num, pathOf, rotation } from './nbt';
-import type { EntityDrawing, EntityScene, EntitySource } from './types';
+import { DEGREES, Pose, type EntityModel } from '../builtin/boxes.ts';
+import type { BlockState, Entity, Vec3 } from '../types.ts';
+import type { EntityKit } from './kit.ts';
+import { blockState, bool, num, pathOf, rotation } from './nbt.ts';
+import type { EntityDrawing, EntityScene, EntitySource } from './types.ts';
 
 const PI = Math.PI;
 

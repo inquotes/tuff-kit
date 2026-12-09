@@ -5,17 +5,17 @@
  * entity's name in the game's font on a tag floating over it.
  */
 
-import { entityShade, Pose } from '../builtin/boxes';
-import type { RgbaImage } from '../atlas/png';
-import { CUTOUT, SOLID } from '../mesh/bake';
-import type { CellQuad } from '../mesh/sources';
-import type { Entity } from '../types';
-import { geometricNormal } from './blocks';
-import type { EntityKit } from './kit';
-import { pathOf } from './nbt';
-import { entitySize } from './sizes';
-import { addGlyphImages, layoutText, LINE_HEIGHT, lineQuads } from './text';
-import type { EntityDrawing, EntitySource } from './types';
+import { entityShade, Pose } from '../builtin/boxes.ts';
+import type { RgbaImage } from '../atlas/png.ts';
+import { CUTOUT, SOLID } from '../mesh/bake.ts';
+import type { CellQuad } from '../mesh/sources.ts';
+import type { Entity } from '../types.ts';
+import { geometricNormal } from './blocks.ts';
+import type { EntityKit } from './kit.ts';
+import { pathOf } from './nbt.ts';
+import { entitySize } from './sizes.ts';
+import { addGlyphImages, layoutText, LINE_HEIGHT, lineQuads } from './text.ts';
+import type { EntityDrawing, EntitySource } from './types.ts';
 
 export const PLACEHOLDER_TEXTURE = 'tuff-kit:entity/placeholder';
 

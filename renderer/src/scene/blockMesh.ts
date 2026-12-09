@@ -32,8 +32,8 @@ import {
   type Camera,
   type Texture,
 } from 'three';
-import { lightmapTexel, type LightmapOptions } from '../core/light';
-import type { LayerBuffers, MeshBuffers } from '../core/mesh';
+import { lightmapTexel, type LightmapOptions } from '../core/light/index.ts';
+import type { LayerBuffers, MeshBuffers } from '../core/mesh/index.ts';
 
 const VERTEX = /* glsl */ `
 uniform sampler2D lightmap;

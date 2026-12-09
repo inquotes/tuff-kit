@@ -2,11 +2,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { openZip } from '../assets/zip';
-import { jsonSource } from '../models/testing/sources';
-import type { AssetSource, BlockState } from '../types';
-import { colorMapLookup } from './colormap';
-import { createTintResolver, redstoneColor, stemColor } from './index';
+import { openZip } from '../assets/zip.ts';
+import { jsonSource } from '../models/testing/sources.ts';
+import type { AssetSource, BlockState } from '../types.ts';
+import { colorMapLookup } from './colormap.ts';
+import { createTintResolver, redstoneColor, stemColor } from './index.ts';
 
 const block = (name: string, properties: Record<string, string> = {}): BlockState => ({
   name: `minecraft:${name}`,

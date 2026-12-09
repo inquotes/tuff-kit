@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { CellContext, CellQuad, StatePart } from '../mesh/sources';
-import type { BlockState } from '../types';
-import { bakeEntityModel } from './boxes';
-import { BOOK_TEXTURE, bookModel, ENCHANTING_TABLE_BOOK, enchantingTableBookPose, enchantingTableBookSource, LECTERN_BOOK, lecternBookPose, lecternBookSource } from './book';
+import type { CellContext, CellQuad, StatePart } from '../mesh/sources.ts';
+import type { BlockState } from '../types.ts';
+import { bakeEntityModel } from './boxes.ts';
+import { BOOK_TEXTURE, bookModel, ENCHANTING_TABLE_BOOK, enchantingTableBookPose, enchantingTableBookSource, LECTERN_BOOK, lecternBookPose, lecternBookSource } from './book.ts';
 
 const r = (v: number) => Math.round(v * 1e3) / 1e3 + 0;
 const state = (name: string, properties: Record<string, string> = {}): BlockState => ({ name: `minecraft:${name}`, properties });

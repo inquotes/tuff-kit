@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { defaultFaceUv } from './defaultUv';
-import { MISSING_TEXTURE } from './missing';
-import { ModelResolver } from './ModelResolver';
-import { jsonSource } from './testing/sources';
+import { defaultFaceUv } from './defaultUv.ts';
+import { MISSING_TEXTURE } from './missing.ts';
+import { ModelResolver } from './ModelResolver.ts';
+import { jsonSource } from './testing/sources.ts';
 
 const m = (name: string) => `assets/minecraft/models/block/${name}.json`;
 

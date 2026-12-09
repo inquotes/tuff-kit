@@ -1,4 +1,4 @@
-import type { Direction } from '../types';
+import type { Direction } from '../types.ts';
 
 /**
  * Directions as small integers, in the game's `Direction` order: down, up, north, south, west,

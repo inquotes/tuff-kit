@@ -1,6 +1,6 @@
 import { gunzipSync, unzlibSync } from 'fflate';
-import type { NbtCompound, NbtValue } from '../types';
-import { decodeModifiedUtf8 } from './mutf8';
+import type { NbtCompound, NbtValue } from '../types.ts';
+import { decodeModifiedUtf8 } from './mutf8.ts';
 
 export const TAG_END = 0;
 export const TAG_BYTE = 1;
@@ -26,7 +26,10 @@ export class NbtError extends Error {
 /** Thrown inside the reader; turned into an `NbtError` carrying the tag path. */
 class ReadFailure {
   readonly path: string[] = [];
-  constructor(readonly reason: string) {}
+  readonly reason: string;
+  constructor(reason: string) {
+    this.reason = reason;
+  }
 }
 
 /** True on little-endian hosts: element `2i` of a Uint32Array over a BigInt64Array is the low half of long `i`. */
@@ -70,7 +73,8 @@ export function parseNbt(bytes: Uint8Array): { name: string; value: NbtCompound 
   }
 }
 
-function decompress(bytes: Uint8Array): Uint8Array {
+/** Gunzips or unzlibs `bytes` when they are compressed; returns raw NBT as is. */
+export function decompress(bytes: Uint8Array): Uint8Array {
   if (bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b) {
     try {
       return gunzipSync(bytes);
@@ -94,8 +98,10 @@ function decompress(bytes: Uint8Array): Uint8Array {
 class Reader {
   private pos = 0;
   private readonly view: DataView;
+  private readonly bytes: Uint8Array;
 
-  constructor(private readonly bytes: Uint8Array) {
+  constructor(bytes: Uint8Array) {
+    this.bytes = bytes;
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   }
 

@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { TAG_COMPOUND } from '../nbt/parse';
-import { nbt, writeNbt } from '../nbt/test-writer';
-import { parseLitematic } from './litematic';
-import { buildVolume } from './volume';
+import { TAG_COMPOUND } from '../nbt/parse.ts';
+import { nbt, writeNbt } from '../nbt/test-writer.ts';
+import { parseLitematic } from './litematic.ts';
+import { buildVolume } from './volume.ts';
 
 /** Packs with 32-bit words (little-endian stream) for speed; correctness is covered elsewhere. */
 function packFast(cells: Uint32Array, bits: number): BigInt64Array {

@@ -12,7 +12,7 @@
  * formats, `§r` returns to the run's own style.
  */
 
-import type { NbtValue } from '../types';
+import type { NbtValue } from '../types.ts';
 
 export interface TextStyle {
   /** 0xRRGGBB, or undefined to use the text's base colour (the sign's dye). */

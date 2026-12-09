@@ -1,5 +1,5 @@
 import { inflateSync } from 'fflate';
-import type { AssetSource } from '../types';
+import type { AssetSource } from '../types.ts';
 
 interface Entry {
   readonly method: number;

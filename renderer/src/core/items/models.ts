@@ -10,12 +10,12 @@
  *   (`ItemModelGenerator`); neither: no geometry.
  */
 
-import type { AssetSource, ResolvedModel } from '../types';
-import type { ModelResolver } from '../models/ModelResolver';
-import { modelPath, namespaced } from '../models/ids';
-import { readJsonObject, isObject } from '../models/json';
-import { parseTextureSlots, resolveTextureSlots, type TextureSlot } from '../models/textures';
-import { parseItemTransform, type ItemTransform } from './transform';
+import type { AssetSource, ResolvedModel } from '../types.ts';
+import type { ModelResolver } from '../models/ModelResolver.ts';
+import { modelPath, namespaced } from '../models/ids.ts';
+import { readJsonObject, isObject } from '../models/json.ts';
+import { parseTextureSlots, resolveTextureSlots, type TextureSlot } from '../models/textures.ts';
+import { parseItemTransform, type ItemTransform } from './transform.ts';
 
 /** Display contexts of 26.3 (`ItemDisplayContext`), as named in model files. */
 export const DISPLAY_CONTEXTS = [
@@ -63,11 +63,13 @@ interface ItemModelFile {
 export class ItemModelLoader {
   private readonly files = new Map<string, ItemModelFile | string>();
   private readonly models = new Map<string, ItemModel>();
+  private readonly source: AssetSource;
+  private readonly blockModels: ModelResolver;
 
-  constructor(
-    private readonly source: AssetSource,
-    private readonly blockModels: ModelResolver,
-  ) {}
+  constructor(source: AssetSource, blockModels: ModelResolver) {
+    this.source = source;
+    this.blockModels = blockModels;
+  }
 
   load(modelId: string): ItemModel {
     const id = namespaced(modelId);

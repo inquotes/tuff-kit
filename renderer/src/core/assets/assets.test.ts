@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { assetPath, memorySource, namespaced, openZip, parseId, readJson, readText, stackSources } from './index';
+import { assetPath, memorySource, namespaced, openZip, parseId, readJson, readText, stackSources } from './index.ts';
 
 const text = (bytes: Uint8Array | undefined) => (bytes ? new TextDecoder().decode(bytes) : undefined);
 

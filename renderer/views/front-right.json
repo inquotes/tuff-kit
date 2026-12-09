@@ -1,0 +1,11 @@
+{
+  "format": "tuff-kit-view",
+  "version": 1,
+  "name": "front-right",
+  "yaw": 150,
+  "pitch": 22,
+  "projection": { "kind": "perspective", "fov": 30 },
+  "framing": { "kind": "fit-sphere", "margin": 0.02 },
+  "aspect": null,
+  "zoom": 1.05
+}

@@ -1,7 +1,7 @@
-import type { AssetSource, BlockState, ModelPlacement, ResolvedModel } from '../types';
-import { ModelResolver } from '../models/ModelResolver';
-import { BlockStateResolver, type BlockStateResolution } from './BlockStateResolver';
-import { pickWeighted } from './random';
+import type { AssetSource, BlockState, ModelPlacement, ResolvedModel } from '../types.ts';
+import { ModelResolver } from '../models/ModelResolver.ts';
+import { BlockStateResolver, type BlockStateResolution } from './BlockStateResolver.ts';
+import { pickWeighted } from './random.ts';
 
 export interface ModelAlternative {
   readonly placement: ModelPlacement;

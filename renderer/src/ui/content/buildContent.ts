@@ -8,13 +8,13 @@
  */
 
 import { Box3, Sphere, Vector3, type Object3D } from 'three';
-import { planStates, prepareSources, VolumeMesher, type MeshBuffers } from '../../core/mesh';
-import { buildVolume, parseLitematic } from '../../core/schematic';
-import type { BlockVolume, ClientJar, Vec3 } from '../../core/types';
-import { createShapeLookup, type ShapeLookup } from '../../core/pick';
-import { BlockMeshObject, PortalMeshObject, readPortalLook } from '../../scene';
-import { atlasFor, gameAssets } from './pipeline';
-import { missingTextures, summaryLines, type LoadReport } from './report';
+import { planStates, prepareSources, VolumeMesher, type MeshBuffers } from '../../core/mesh/index.ts';
+import { buildVolume, parseLitematic } from '../../core/schematic/index.ts';
+import type { BlockVolume, ClientJar, Vec3 } from '../../core/types.ts';
+import { createShapeLookup, type ShapeLookup } from '../../core/pick/index.ts';
+import { BlockMeshObject, PortalMeshObject, readPortalLook } from '../../scene/index.ts';
+import { atlasFor, gameAssets } from './pipeline.ts';
+import { missingTextures, summaryLines, type LoadReport } from './report.ts';
 
 /** The Target version's game files, as loaded into the window. */
 export interface GameFiles {

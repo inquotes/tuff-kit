@@ -15,12 +15,12 @@
  * `decorated_pot_pattern` registry. Anything else (brick, nothing) is the plain side.
  */
 
-import type { BlockEntity, NbtCompound, NbtValue } from '../types';
-import type { GeometrySource, SourceContext, StatePart } from '../mesh/sources';
-import { readJson } from '../assets';
-import { isCompound } from '../nbt';
-import { bakeEntityModel, DEGREES, horizontalYRot, Pose, type EntityModel } from './boxes';
-import type { CellQuad } from '../mesh/sources';
+import type { BlockEntity, NbtCompound, NbtValue } from '../types.ts';
+import type { GeometrySource, SourceContext, StatePart } from '../mesh/sources.ts';
+import { readJson } from '../assets/index.ts';
+import { isCompound } from '../nbt/index.ts';
+import { bakeEntityModel, DEGREES, horizontalYRot, Pose, type EntityModel } from './boxes.ts';
+import type { CellQuad } from '../mesh/sources.ts';
 
 export const POT_BASE_TEXTURE = 'minecraft:entity/decorated_pot/decorated_pot_base';
 export const POT_SIDE_TEXTURE = 'minecraft:entity/decorated_pot/decorated_pot_side';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LegacyRandom, pickWeighted, positionSeed } from './random';
+import { LegacyRandom, pickWeighted, positionSeed } from './random.ts';
 
 // Straight BigInt transcriptions of the 26.3 bytecode, to check the fast number versions against.
 const MASK48 = (1n << 48n) - 1n;

@@ -1,5 +1,5 @@
-import type { ContentInfo } from './content/buildContent';
-import type { Elements } from './dom';
+import type { ContentInfo } from './content/buildContent.ts';
+import type { Elements } from './dom.ts';
 
 export function showContentInfo(el: Elements, info: ContentInfo | undefined): void {
   el.statusName.textContent = info?.name ?? 'No Schematic';

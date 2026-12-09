@@ -3,14 +3,14 @@
  * renderer, decoded entity textures and the game's font. One per loaded jar; caches live here.
  */
 
-import { readJson } from '../assets';
-import { bakeEntityModel, TexturePixels, type EntityModel, type Pose, type RenderType } from '../builtin/boxes';
-import { loadFont, type Font } from '../builtin/font';
-import type { Translations } from '../builtin/textComponent';
-import { createItemRenderer, type ItemRenderer } from '../items';
-import type { CellQuad, GeometrySource, SourceContext } from '../mesh/sources';
-import type { AssetSource } from '../types';
-import { EntityBlocks } from './blocks';
+import { readJson } from '../assets/index.ts';
+import { bakeEntityModel, TexturePixels, type EntityModel, type Pose, type RenderType } from '../builtin/boxes.ts';
+import { loadFont, type Font } from '../builtin/font.ts';
+import type { Translations } from '../builtin/textComponent.ts';
+import { createItemRenderer, type ItemRenderer } from '../items/index.ts';
+import type { CellQuad, GeometrySource, SourceContext } from '../mesh/sources.ts';
+import type { AssetSource } from '../types.ts';
+import { EntityBlocks } from './blocks.ts';
 
 export interface EntityKitContext extends SourceContext {
   /** The block geometry-source chain (for blocks drawn inside entities). */

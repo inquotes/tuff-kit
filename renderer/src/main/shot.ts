@@ -1,22 +1,29 @@
 /**
- * Main-process side of the dev screenshot harness (`pnpm shot`): echoes the
- * window's console, writes the PNG the window sends, and makes sure the process
- * always exits: 0 with the PNG written, 1 on any failure or on timeout.
+ * Main-process side of a headless launch (`pnpm shot`, `tuff-kit render`): echoes the window's
+ * console, writes each PNG the window sends, and makes sure the process always exits: 0 once every
+ * Render is written, 1 on any failure or on timeout.
+ *
+ * Each PNG is written to a temporary file next to it and renamed into place, so a reader never sees
+ * half a file. One line `Render written: <path>` per PNG goes to stdout.
  */
 
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 import { app, type WebContents } from 'electron';
-import type { ShotRequest } from '../preload/api';
-import type { ShotArgs } from './cli';
+import type { ShotRequest } from '../preload/api.ts';
+import type { ShotArgs } from './cli.ts';
 
 export class ShotSession {
   readonly request: ShotRequest;
   private finished = false;
+  private readonly written = new Set<number>();
+  private readonly args: ShotArgs;
 
-  constructor(private readonly args: ShotArgs) {
+  constructor(args: ShotArgs) {
+    this.args = args;
     this.request = {
-      view: args.view,
+      views: args.renders.map((r) => r.view),
       width: args.width,
       height: args.height,
       transparent: args.transparent,
@@ -26,7 +33,9 @@ export class ShotSession {
   /** Starts the timeout. */
   start(): void {
     const timer = setTimeout(() => {
-      this.fail(`Timed out after ${this.args.timeoutMs / 1000} s without a Render`);
+      const done = this.written.size;
+      const total = this.args.renders.length;
+      this.fail(`Timed out after ${this.args.timeoutMs / 1000} s with ${done} of ${total} Render${total === 1 ? '' : 's'} written`);
     }, this.args.timeoutMs);
     timer.unref();
   }
@@ -41,18 +50,30 @@ export class ShotSession {
     contents.on('render-process-gone', (_event, details) => this.fail(`The window's process ended: ${details.reason}`));
   }
 
-  async write(png: Uint8Array): Promise<void> {
+  async write(index: number, png: Uint8Array): Promise<void> {
     if (this.finished) return;
-    try {
-      await mkdir(dirname(this.args.out), { recursive: true });
-      await writeFile(this.args.out, png);
-    } catch (error) {
-      this.fail(`Could not write ${this.args.out}: ${error instanceof Error ? error.message : String(error)}`);
+    const target = this.args.renders[index];
+    if (target === undefined || this.written.has(index)) {
+      this.fail(`The window sent Render ${index}, which was not asked for or came twice`);
       return;
     }
-    this.finished = true;
-    process.stdout.write(`Render written: ${this.args.out}\n`);
-    app.exit(0);
+    const temporary = join(dirname(target.out), `.${basename(target.out)}.${randomBytes(4).toString('hex')}.tmp`);
+    try {
+      await mkdir(dirname(target.out), { recursive: true });
+      await writeFile(temporary, png);
+      await rename(temporary, target.out);
+    } catch (error) {
+      await rm(temporary, { force: true }).catch(() => undefined);
+      this.fail(`Could not write ${target.out}: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    if (this.finished) return;
+    this.written.add(index);
+    process.stdout.write(`Render written: ${target.out}\n`);
+    if (this.written.size === this.args.renders.length) {
+      this.finished = true;
+      app.exit(0);
+    }
   }
 
   fail(message: string): void {

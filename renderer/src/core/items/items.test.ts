@@ -1,16 +1,16 @@
 import { zlibSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { memorySource } from '../assets';
-import { BlockModelResolver } from '../blockstates/BlockModelResolver';
-import { Pose } from '../builtin/boxes';
-import type { CellQuad } from '../mesh/sources';
-import type { RgbaImage } from '../atlas/png';
-import { evaluateModel, type Leaf } from './definitions';
-import { generatedElements } from './geometry';
-import { createItemRenderer, FALLBACK_TEXTURE, type ItemStack } from './index';
-import { parseItemStack } from './stack';
-import { EFFECT_COLORS, evaluateTint, potionColor } from './tints';
-import { applyItemTransform, parseItemTransform } from './transform';
+import { memorySource } from '../assets/index.ts';
+import { BlockModelResolver } from '../blockstates/BlockModelResolver.ts';
+import { Pose } from '../builtin/boxes.ts';
+import type { CellQuad } from '../mesh/sources.ts';
+import type { RgbaImage } from '../atlas/png.ts';
+import { evaluateModel, type Leaf } from './definitions.ts';
+import { generatedElements } from './geometry.ts';
+import { createItemRenderer, FALLBACK_TEXTURE, type ItemStack } from './index.ts';
+import { parseItemStack } from './stack.ts';
+import { EFFECT_COLORS, evaluateTint, potionColor } from './tints.ts';
+import { applyItemTransform, parseItemTransform } from './transform.ts';
 
 const r = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 const at = (pose: Pose, x: number, y: number, z: number) => {

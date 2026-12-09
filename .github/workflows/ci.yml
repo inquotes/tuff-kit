@@ -50,3 +50,16 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      # buildkit imports the renderer's core by relative path, so it needs the install above.
+      - name: Install buildkit's dev tools
+        working-directory: buildkit
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck buildkit
+        working-directory: buildkit
+        run: pnpm typecheck
+
+      - name: Unit tests of buildkit
+        working-directory: buildkit
+        run: pnpm test

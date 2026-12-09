@@ -2,9 +2,7 @@
  * Builds gallery Schematics for visual checks: rows of blocks in every orientation they come in,
  * to Render with `pnpm shot` and compare with the game.
  *
- *   node --experimental-transform-types scripts/gallery.ts <out-dir> [name…]
- *
- * (The flag is needed because some imported sources use parameter properties.)
+ *   node scripts/gallery.ts <out-dir> [name…]
  *
  * Writes <out-dir>/<name>.litematic for each gallery (all when none are named). Each row is one
  * block family; within a row, one orientation per position with a gap between, so every side is
@@ -12,25 +10,12 @@
  * at a glance when an orientation is wrong.
  */
 
-import { registerHooks } from 'node:module';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-// The app's sources import without extensions (bundler style); let Node find the .ts files.
-registerHooks({
-  resolve(specifier, context, next) {
-    try {
-      return next(specifier, context);
-    } catch (error) {
-      if (specifier.startsWith('.') && !/\.[cm]?[jt]s$/.test(specifier)) return next(`${specifier}.ts`, context);
-      throw error;
-    }
-  },
-});
-
-const { litematic } = await import('../src/core/schematic/test-litematic');
-const { nbt } = await import('../src/core/nbt/test-writer');
-type Tagged = import('../src/core/nbt/test-writer').Tagged;
+const { litematic } = await import('../src/core/schematic/test-litematic.ts');
+const { nbt } = await import('../src/core/nbt/test-writer.ts');
+type Tagged = import('../src/core/nbt/test-writer.ts').Tagged;
 
 type Props = Record<string, string>;
 interface Placed {
@@ -979,7 +964,7 @@ Object.assign(galleries, itemGalleries);
 // Entities (src/core/entities): positions computed as the game does, saved as Litematica does.
 // ---------------------------------------------------------------------------
 
-const hanging = await import('../src/core/entities/hanging');
+const hanging = await import('../src/core/entities/hanging.ts');
 type EFacing = 'down' | 'up' | 'north' | 'south' | 'west' | 'east';
 const FACING_3D: Record<EFacing, number> = { down: 0, up: 1, north: 2, south: 3, west: 4, east: 5 };
 const FACING_2D: Partial<Record<EFacing, number>> = { south: 0, west: 1, north: 2, east: 3 };

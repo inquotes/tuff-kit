@@ -14,9 +14,9 @@
  * arrives, so the next load has it.
  */
 
-import { decodePng, decodeTexture, type RgbaImage } from '../atlas/png';
-import type { AssetSource } from '../types';
-import { defaultSkin, textureHash, uuidHex, type HeadProfile } from './headProfile';
+import { decodePng, decodeTexture, type RgbaImage } from '../atlas/png.ts';
+import type { AssetSource } from '../types.ts';
+import { defaultSkin, textureHash, uuidHex, type HeadProfile } from './headProfile.ts';
 
 /** One skin lookup for the main process. At least one field is set. */
 export interface SkinRequest {

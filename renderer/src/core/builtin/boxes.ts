@@ -25,11 +25,11 @@
  * per-face cardinal shade, so each quad's shade comes from its final normal (`entityShade`).
  */
 
-import type { RgbaImage } from '../atlas';
-import { decodeTexture } from '../atlas';
-import { CUTOUT, SOLID, TRANSLUCENT, type Layer } from '../mesh/bake';
-import type { CellQuad, StatePart } from '../mesh/sources';
-import type { AssetSource, Direction } from '../types';
+import type { RgbaImage } from '../atlas/index.ts';
+import { decodeTexture } from '../atlas/index.ts';
+import { CUTOUT, SOLID, TRANSLUCENT, type Layer } from '../mesh/bake.ts';
+import type { CellQuad, StatePart } from '../mesh/sources.ts';
+import type { AssetSource, Direction } from '../types.ts';
 
 type Vec3 = readonly [number, number, number];
 
@@ -76,7 +76,11 @@ export interface EntityModel {
 export class Pose {
   static readonly IDENTITY = new Pose([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]);
 
-  private constructor(readonly m: readonly number[]) {}
+  readonly m: readonly number[];
+
+  private constructor(m: readonly number[]) {
+    this.m = m;
+  }
 
   translate(x: number, y: number, z: number): Pose {
     const m = this.m;
@@ -442,8 +446,11 @@ export const DEGREES = Math.PI / 180;
 /** Decodes textures from the asset stack once each, for layer detection. Missing textures: undefined. */
 export class TexturePixels {
   private readonly cache = new Map<string, RgbaImage | undefined>();
+  private readonly assets: AssetSource;
 
-  constructor(private readonly assets: AssetSource) {}
+  constructor(assets: AssetSource) {
+    this.assets = assets;
+  }
 
   get(id: string): RgbaImage | undefined {
     if (this.cache.has(id)) return this.cache.get(id);

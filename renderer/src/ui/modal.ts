@@ -3,7 +3,7 @@
  * the Cancel button close it; only one is open at a time.
  */
 
-import { h } from './dom';
+import { h } from './dom.ts';
 
 export interface ModalButton {
   readonly label: string;

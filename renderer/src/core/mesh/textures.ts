@@ -1,5 +1,5 @@
-import type { Atlas } from '../atlas';
-import { CUTOUT, SOLID, TRANSLUCENT, type Layer, type TextureLookup } from './bake';
+import type { Atlas } from '../atlas/index.ts';
+import { CUTOUT, SOLID, TRANSLUCENT, type Layer, type TextureLookup } from './bake.ts';
 
 const LAYER_OF = { opaque: SOLID, cutout: CUTOUT, translucent: TRANSLUCENT } as const;
 

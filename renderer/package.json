@@ -15,11 +15,13 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "shot": "node scripts/shot.ts",
     "ui-shot": "node scripts/ui-shot.ts",
+    "catalog": "node scripts/catalog.ts",
+    "e2e:workspace": "node scripts/workspace-e2e.ts",
     "dist:dir": "electron-vite build && electron-builder --config electron-builder.config.ts --dir --publish never",
     "dist:linux": "electron-vite build && electron-builder --config electron-builder.config.ts --linux --publish never",
     "dist:win": "electron-vite build && electron-builder --config electron-builder.config.ts --win --publish never"
@@ -38,6 +40,7 @@
     "three": "^0.187.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   }
 }

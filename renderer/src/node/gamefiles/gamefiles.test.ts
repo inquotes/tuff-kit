@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { VERSION_MANIFEST_URL } from './download';
-import { cacheDir, launcherCandidates, locateClientJar, type LocateEnvironment } from './index';
+import { VERSION_MANIFEST_URL } from './download.ts';
+import { cacheDir, launcherCandidates, locateClientJar, type LocateEnvironment } from './index.ts';
 
 const JAR = new TextEncoder().encode('PK fake jar bytes '.repeat(1000));
 const sha1 = (bytes: Uint8Array) => createHash('sha1').update(bytes).digest('hex');

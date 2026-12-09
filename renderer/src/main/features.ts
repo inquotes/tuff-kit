@@ -8,11 +8,11 @@ import { writeFile } from 'node:fs/promises';
 import { basename, extname, join } from 'node:path';
 import { app, dialog, ipcMain, type BrowserWindow } from 'electron';
 import notices from '../../../THIRD_PARTY_NOTICES.md?raw';
-import { Channel, type AppInfo, type GameFilesStatus, type SaveImageResult } from '../preload/api';
-import type { View } from '../scene/view';
-import { parseViewFile, serializeView } from '../scene/viewFile';
-import { TARGET_VERSION } from './targetVersion';
-import { repositoryRoot, type ViewStore } from './views';
+import { Channel, type AppInfo, type GameFilesStatus, type SaveImageResult } from '../preload/api.ts';
+import type { View } from '../scene/view.ts';
+import { parseViewFile, serializeView } from '../scene/viewFile.ts';
+import { TARGET_VERSION } from '../core/targetVersion.ts';
+import { repositoryRoot, type ViewStore } from './views.ts';
 
 export interface FeatureContext {
   readonly window: () => BrowserWindow | undefined;

@@ -3,11 +3,11 @@
  * paddles at rest. The water patch (which only hides water inside the hull) isn't drawn.
  */
 
-import { DEGREES, Pose, type EntityModel, type EntityPart } from '../builtin/boxes';
-import type { Entity } from '../types';
-import type { EntityKit } from './kit';
-import { pathOf, rotation, str } from './nbt';
-import type { EntityDrawing, EntitySource } from './types';
+import { DEGREES, Pose, type EntityModel, type EntityPart } from '../builtin/boxes.ts';
+import type { Entity } from '../types.ts';
+import type { EntityKit } from './kit.ts';
+import { pathOf, rotation, str } from './nbt.ts';
+import type { EntityDrawing, EntitySource } from './types.ts';
 
 /** Paddle angles at rest (`AbstractBoatModel.animatePaddle` with no rowing time). */
 const PADDLE_X = -Math.PI / 3 + 0.5 * (Math.PI / 3 - Math.PI / 12);

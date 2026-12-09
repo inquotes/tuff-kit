@@ -1,6 +1,6 @@
 // Test-only AssetSources. Pure TypeScript: the caller reads the jar's bytes.
 import { unzipSync } from 'fflate';
-import type { AssetSource } from '../../types';
+import type { AssetSource } from '../../types.ts';
 
 const encoder = new TextEncoder();
 

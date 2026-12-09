@@ -4,7 +4,7 @@
  * and the limits (`getMaxHorizontalOffset` 0.25 unless overridden, `getMaxVerticalOffset` 0.2).
  */
 
-import { positionSeed } from '../blockstates/random';
+import { positionSeed } from '../blockstates/random.ts';
 
 export interface BlockOffset {
   readonly vertical: boolean;

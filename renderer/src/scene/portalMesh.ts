@@ -27,9 +27,9 @@ import {
   Vector4,
   type Sphere,
 } from 'three';
-import { decodePng, type RgbaImage } from '../core/atlas';
-import type { PortalBuffers } from '../core/fluids/portal';
-import type { AssetSource } from '../core/types';
+import { decodePng, type RgbaImage } from '../core/atlas/index.ts';
+import type { PortalBuffers } from '../core/fluids/portal.ts';
+import type { AssetSource } from '../core/types.ts';
 
 const MAX_LAYERS = 16;
 const SKY_PATH = 'assets/minecraft/textures/environment/end_sky.png';

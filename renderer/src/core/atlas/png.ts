@@ -1,6 +1,6 @@
 import { decode, type DecodedPng } from 'fast-png';
-import { assetPath } from '../assets/files';
-import type { AssetSource } from '../types';
+import { assetPath } from '../assets/files.ts';
+import type { AssetSource } from '../types.ts';
 
 /** 8-bit RGBA pixels, row by row from the top of the image, not premultiplied. */
 export interface RgbaImage {

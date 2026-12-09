@@ -4,8 +4,8 @@
  * glyphs advance by `GlyphInfo.getAdvance(bold)`; the line's width is `ceil` of the sum.
  */
 
-import type { Font, Glyph } from './font';
-import type { TextRun, TextStyle } from './textComponent';
+import type { Font, Glyph } from './font.ts';
+import type { TextRun, TextStyle } from './textComponent.ts';
 
 export interface PlacedGlyph {
   readonly codePoint: number;

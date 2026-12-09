@@ -4,10 +4,10 @@
  * every mesh (`VolumeMesherOptions.entities`).
  */
 
-import type { RgbaImage } from '../atlas/png';
-import type { FreeQuads } from '../mesh/mesher';
-import type { BlockState, BlockVolume, Entity } from '../types';
-import type { EntityDrawing, EntityScene, EntitySource, RuntimeImages } from './types';
+import type { RgbaImage } from '../atlas/png.ts';
+import type { FreeQuads } from '../mesh/mesher.ts';
+import type { BlockState, BlockVolume, Entity } from '../types.ts';
+import type { EntityDrawing, EntityScene, EntitySource, RuntimeImages } from './types.ts';
 
 export interface CountedName {
   readonly name: string;

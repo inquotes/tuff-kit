@@ -8,8 +8,8 @@ import {
   perspectiveToOrthographic,
   yawPitchOf,
   type Vec3,
-} from './framing';
-import { BUILT_IN_VIEWS, ISOMETRIC_PITCH, ORTHOGRAPHIC, presetView, type View } from './view';
+} from './framing.ts';
+import { BUILT_IN_VIEWS, ISOMETRIC_PITCH, ORTHOGRAPHIC, presetView, type View } from './view.ts';
 
 const close = (actual: Vec3, expected: Vec3): void => {
   actual.forEach((value, i) => expect(value).toBeCloseTo(expected[i]!, 6));

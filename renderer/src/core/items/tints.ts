@@ -6,10 +6,10 @@
  * are returned as 0xRRGGBB (the game's are ARGB, made opaque).
  */
 
-import type { NbtCompound, NbtValue } from '../types';
-import { colorMapLookup } from '../tint/colormap';
-import type { RgbaImage } from '../atlas/png';
-import { component, isCompound, type ItemStack } from './stack';
+import type { NbtCompound, NbtValue } from '../types.ts';
+import { colorMapLookup } from '../tint/colormap.ts';
+import type { RgbaImage } from '../atlas/png.ts';
+import { component, isCompound, type ItemStack } from './stack.ts';
 
 export interface TintContext {
   /** `colormap/grass`, when readable. */

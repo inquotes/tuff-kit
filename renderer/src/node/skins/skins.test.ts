@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { NAME_LOOKUP_URL, PROFILE_TTL_MS, PROFILE_URL, SkinStore, TEXTURE_URL, validSkinRequest } from './index';
+import { NAME_LOOKUP_URL, PROFILE_TTL_MS, PROFILE_URL, SkinStore, TEXTURE_URL, validSkinRequest } from './index.ts';
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
 const ID = '069a79f444e94726a5befca90e38aaf5';

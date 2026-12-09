@@ -1,5 +1,5 @@
-import type { AssetSource, BlockState } from '../types';
-import { biomeColors, type BiomeColors } from './biome';
+import type { AssetSource, BlockState } from '../types.ts';
+import { biomeColors, type BiomeColors } from './biome.ts';
 
 /** Colour to multiply a tinted face by, as 0xRRGGBB, or -1 when this block doesn't tint that index. Plains biome. */
 export type TintResolver = (state: BlockState, tintIndex: number) => number;

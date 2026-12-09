@@ -2,12 +2,12 @@
  * Falling blocks, primed TNT and dropped items.
  */
 
-import { Pose } from '../builtin/boxes';
-import { parseItemStack } from '../items';
-import type { CellQuad } from '../mesh/sources';
-import type { EntityKit } from './kit';
-import { blockState, num } from './nbt';
-import type { EntityDrawing, EntitySource } from './types';
+import { Pose } from '../builtin/boxes.ts';
+import { parseItemStack } from '../items/index.ts';
+import type { CellQuad } from '../mesh/sources.ts';
+import type { EntityKit } from './kit.ts';
+import { blockState, num } from './nbt.ts';
+import type { EntityDrawing, EntitySource } from './types.ts';
 
 /** `FallingBlockRenderer`: the block's model with its minimum corner at `pos − (0.5, 0, 0.5)`, shaded like a placed block. */
 export function fallingBlockSource(kit: EntityKit): EntitySource {

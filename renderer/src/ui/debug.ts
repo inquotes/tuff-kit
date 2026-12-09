@@ -3,7 +3,7 @@
  * window with a UI script. Lets a script wait for the app to settle and find where things are.
  */
 
-import type { App } from './app';
+import type { App } from './app.ts';
 
 export interface TuffkitDebug {
   started(): boolean;

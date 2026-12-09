@@ -7,14 +7,14 @@
  * framed map is drawn as blank map paper (`map/map_background`) and the report says so.
  */
 
-import { DEGREES, Pose } from '../builtin/boxes';
-import { parseItemStack, type ItemStack } from '../items';
-import type { CellQuad } from '../mesh/sources';
-import type { Entity, Vec3 } from '../types';
-import { attachedBlock, itemFrameBlock, itemFrameCenter } from './hanging';
-import type { EntityKit } from './kit';
-import { bool, facing3D, num, STEP, yRotOf, type Facing } from './nbt';
-import type { EntityDrawing, EntityPiece, EntitySource } from './types';
+import { DEGREES, Pose } from '../builtin/boxes.ts';
+import { parseItemStack, type ItemStack } from '../items/index.ts';
+import type { CellQuad } from '../mesh/sources.ts';
+import type { Entity, Vec3 } from '../types.ts';
+import { attachedBlock, itemFrameBlock, itemFrameCenter } from './hanging.ts';
+import type { EntityKit } from './kit.ts';
+import { bool, facing3D, num, STEP, yRotOf, type Facing } from './nbt.ts';
+import type { EntityDrawing, EntityPiece, EntitySource } from './types.ts';
 
 export const MAP_BACKGROUND = 'minecraft:map/map_background';
 /** `map_background.png` is a 142-unit sheet with the 128-unit map inside a 7-unit border. */

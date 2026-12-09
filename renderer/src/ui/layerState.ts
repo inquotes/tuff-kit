@@ -4,7 +4,7 @@
  * in single-layer mode the bounds are always equal.
  */
 
-import { clampLayers, fullMaskSettings, type MaskSettings } from '../core/pick';
+import { clampLayers, fullMaskSettings, type MaskSettings } from '../core/pick/index.ts';
 
 export interface LayerState {
   readonly settings: MaskSettings;

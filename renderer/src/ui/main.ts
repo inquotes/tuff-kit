@@ -1,7 +1,7 @@
-import { App } from './app';
-import { exposeDebug } from './debug';
-import { findElements } from './dom';
-import { createShotDriver, type ShotDriver } from './shot';
+import { App } from './app.ts';
+import { exposeDebug } from './debug.ts';
+import { findElements } from './dom.ts';
+import { createShotDriver, type ShotDriver } from './shot.ts';
 
 let shot: ShotDriver | undefined;
 let app: App | undefined;

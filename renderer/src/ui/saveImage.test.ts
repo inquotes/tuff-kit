@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { previewSize } from './saveImage';
+import { previewSize } from './saveImage.ts';
 
 describe('previewSize', () => {
   it('keeps the image shape inside the preview box', () => {

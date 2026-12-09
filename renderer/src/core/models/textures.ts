@@ -1,5 +1,5 @@
-import { namespaced } from './ids';
-import { isObject } from './json';
+import { namespaced } from './ids.ts';
+import { isObject } from './json.ts';
 
 /** One entry of a model's `textures`: a `#reference` to another variable, or a sprite. */
 export type TextureSlot =

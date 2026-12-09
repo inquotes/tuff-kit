@@ -5,10 +5,10 @@
 
 import { readFile } from 'node:fs/promises';
 import { protocol } from 'electron';
-import type { ClientJar } from '../core/types';
-import type { GameFilesStatus } from '../preload/api';
-import { locateClientJar } from '../node/gamefiles';
-import { TARGET_VERSION } from './targetVersion';
+import type { ClientJar } from '../core/types.ts';
+import type { GameFilesStatus } from '../preload/api.ts';
+import { locateClientJar } from '../node/gamefiles/index.ts';
+import { TARGET_VERSION } from '../core/targetVersion.ts';
 
 const SCHEME = 'tuffkit';
 const CLIENT_JAR_URL = `${SCHEME}://game-files/client.jar`;

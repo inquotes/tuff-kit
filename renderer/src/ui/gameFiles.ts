@@ -1,5 +1,5 @@
-import type { StartupInfo } from '../preload/api';
-import type { GameFiles } from './content/buildContent';
+import type { StartupInfo } from '../preload/api.ts';
+import type { GameFiles } from './content/buildContent.ts';
 
 /** Fetches the client jar's bytes once. Rejects with a message fit for the user. */
 export async function loadGameFiles(startup: StartupInfo): Promise<GameFiles> {

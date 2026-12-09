@@ -2,12 +2,12 @@
  * Entities drawn as one small model: leash knots, end crystals and cushions.
  */
 
-import { DEGREES, Pose, type EntityBox, type EntityModel } from '../builtin/boxes';
-import type { Entity } from '../types';
-import { attachedBlock, leashKnotBlock, leashKnotCenter } from './hanging';
-import type { EntityKit } from './kit';
-import { bool, rotation, str } from './nbt';
-import type { EntityDrawing, EntitySource } from './types';
+import { DEGREES, Pose, type EntityBox, type EntityModel } from '../builtin/boxes.ts';
+import type { Entity } from '../types.ts';
+import { attachedBlock, leashKnotBlock, leashKnotCenter } from './hanging.ts';
+import type { EntityKit } from './kit.ts';
+import { bool, rotation, str } from './nbt.ts';
+import type { EntityDrawing, EntitySource } from './types.ts';
 
 // ---------------------------------------------------------------------------
 // Leash knot (`LeashKnotRenderer`, `LeashKnotModel`)

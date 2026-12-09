@@ -3,9 +3,9 @@
  * into the short lines the status bar shows.
  */
 
-import { MISSING_TEXTURE } from '../../core/models';
-import type { Vec3 } from '../../core/types';
-import type { EntityReport } from '../../core/entities';
+import { MISSING_TEXTURE } from '../../core/models/index.ts';
+import type { Vec3 } from '../../core/types.ts';
+import type { EntityReport } from '../../core/entities/index.ts';
 
 export interface CountedName {
   readonly name: string;

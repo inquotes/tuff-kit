@@ -11,14 +11,14 @@ export {
   type BakedModel,
   type Layer,
   type TextureLookup,
-} from './bake';
-export { LayerWriter, type LayerBuffers, type MeshBuffers } from './buffers';
-export { addCoverage, COVERAGE_WORDS, SIDE_WORDS } from './coverage';
-export { DIRECTION_NAMES, dirOf, type Dir } from './directions';
-export { VolumeMesher, type BakeCache, type FreeQuads, type MeshOptions, type TintResolver, type VolumeMesherOptions } from './mesher';
-export { canOcclude, selfCullOf, type SelfCull } from './occlusion';
-export { planStates, type CountedName, type StatePlan } from './plan';
-export { elementMatrix, placementMatrix, rotateDirection, uvLockMatrix } from './rotation';
+} from './bake.ts';
+export { LayerWriter, type LayerBuffers, type MeshBuffers } from './buffers.ts';
+export { addCoverage, COVERAGE_WORDS, SIDE_WORDS } from './coverage.ts';
+export { DIRECTION_NAMES, dirOf, type Dir } from './directions.ts';
+export { VolumeMesher, type BakeCache, type FreeQuads, type MeshOptions, type TintResolver, type VolumeMesherOptions } from './mesher.ts';
+export { canOcclude, selfCullOf, type SelfCull } from './occlusion.ts';
+export { planStates, type CountedName, type StatePlan } from './plan.ts';
+export { elementMatrix, placementMatrix, rotateDirection, uvLockMatrix } from './rotation.ts';
 export {
   defaultSources,
   invisibleSource,
@@ -37,5 +37,5 @@ export {
   type SourceContext,
   type SourceResult,
   type StatePart,
-} from './sources';
-export { atlasTextures } from './textures';
+} from './sources.ts';
+export { atlasTextures } from './textures.ts';

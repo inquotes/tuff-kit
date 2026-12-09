@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { BlockModelResolver } from '../blockstates/BlockModelResolver';
-import { jsonSource } from '../models/testing/sources';
-import { NO_REGION, type BlockState, type BlockVolume, type Vec3 } from '../types';
-import { CUTOUT, SOLID, type TextureLookup } from './bake';
-import type { MeshBuffers } from './buffers';
-import { VolumeMesher } from './mesher';
-import { planStates } from './plan';
-import { defaultSources, type GeometrySource } from './sources';
+import { BlockModelResolver } from '../blockstates/BlockModelResolver.ts';
+import { jsonSource } from '../models/testing/sources.ts';
+import { NO_REGION, type BlockState, type BlockVolume, type Vec3 } from '../types.ts';
+import { CUTOUT, SOLID, type TextureLookup } from './bake.ts';
+import type { MeshBuffers } from './buffers.ts';
+import { VolumeMesher } from './mesher.ts';
+import { planStates } from './plan.ts';
+import { defaultSources, type GeometrySource } from './sources.ts';
 
 const m = (name: string) => `assets/minecraft/models/block/${name}.json`;
 const bs = (name: string) => `assets/minecraft/blockstates/${name}.json`;

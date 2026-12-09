@@ -1,13 +1,15 @@
 /**
- * Window side of the dev screenshot harness (`pnpm shot`): once the Schematic is
- * shown, Render the requested View and hand the PNG to main. Any failure, including
- * an uncaught error, is reported to main at once so the harness never waits it out.
+ * Window side of a headless launch (`pnpm shot`, `tuff-kit render`): once the Schematic is shown,
+ * Render each requested View in order and hand each PNG to main. The scene is built once and only
+ * the camera changes between Renders. Any failure, including an uncaught error, is reported to main
+ * at once so the harness never waits it out.
  *
- * `--view` names a built-in View or a saved View (by name or file name, from the views folder).
+ * A View is named as a built-in View or a saved View (by name or file name, from the views folder).
+ * Every name is looked up before the first Render, so an unknown View fails fast.
  */
 
-import type { ShotRequest, TuffkitApi } from '../preload/api';
-import { BUILT_IN_VIEWS, DEFAULT_VIEW_NAME, builtInView, findViewByName, type View, type Viewer } from '../scene';
+import type { ShotRequest, TuffkitApi } from '../preload/api.ts';
+import { BUILT_IN_VIEWS, DEFAULT_VIEW_NAME, builtInView, findViewByName, type View, type Viewer } from '../scene/index.ts';
 
 const DEFAULT_WIDTH = 1280;
 const DEFAULT_HEIGHT = 800;
@@ -19,6 +21,7 @@ export interface ShotDriver {
 
 export function createShotDriver(api: TuffkitApi, request: ShotRequest, viewer: Viewer): ShotDriver {
   let done = false;
+  let started = false;
   const fail = (message: string): void => {
     if (done) return;
     done = true;
@@ -31,37 +34,43 @@ export function createShotDriver(api: TuffkitApi, request: ShotRequest, viewer: 
     fail(`Unhandled rejection: ${reason instanceof Error ? (reason.stack ?? reason.message) : String(reason)}`);
   });
 
-  const findView = async (name: string): Promise<View | undefined> => {
-    const builtIn = builtInView(name);
-    if (builtIn !== undefined) return builtIn;
+  /** Every requested View, or undefined after reporting the ones that don't exist. */
+  const findViews = async (names: readonly string[]): Promise<View[] | undefined> => {
+    const builtIns = names.map((name) => builtInView(name));
+    if (builtIns.every((v) => v !== undefined)) return builtIns as View[];
     const listing = await api.listViews();
-    const saved = findViewByName(listing.views, name)?.view;
-    if (saved === undefined) {
-      const savedNames = listing.views.map((v) => v.view.name);
-      fail(
-        `Unknown View "${name}". Built-in Views: ${BUILT_IN_VIEWS.map((v) => v.name).join(', ')}. ` +
-          `Saved Views in ${listing.dir}: ${savedNames.length === 0 ? '(none)' : savedNames.join(', ')}` +
-          (listing.problems.length === 0 ? '' : `. Unreadable: ${listing.problems.join('; ')}`),
-      );
-    }
-    return saved;
+    const views = names.map((name, i) => builtIns[i] ?? findViewByName(listing.views, name)?.view);
+    const unknown = names.filter((_, i) => views[i] === undefined);
+    if (unknown.length === 0) return views as View[];
+    const savedNames = listing.views.map((v) => v.view.name);
+    fail(
+      `Unknown View${unknown.length === 1 ? '' : 's'} ${unknown.map((n) => `"${n}"`).join(', ')}. ` +
+        `Built-in Views: ${BUILT_IN_VIEWS.map((v) => v.name).join(', ')}. ` +
+        `Saved Views in ${listing.dir}: ${savedNames.length === 0 ? '(none)' : savedNames.join(', ')}` +
+        (listing.problems.length === 0 ? '' : `. Unreadable: ${listing.problems.join('; ')}`),
+    );
+    return undefined;
   };
 
   const render = async (): Promise<void> => {
-    const view = await findView(request.view ?? DEFAULT_VIEW_NAME);
-    if (view === undefined) return;
-    const width = request.width ?? DEFAULT_WIDTH;
-    const height = request.height ?? (view.aspect === null ? DEFAULT_HEIGHT : Math.round(width / view.aspect));
-    viewer.applyView(view);
-    const png = await viewer.capture({ width, height, transparent: request.transparent, view });
-    if (done) return;
+    const views = await findViews(request.views.map((name) => name ?? DEFAULT_VIEW_NAME));
+    if (views === undefined) return;
+    for (const [index, view] of views.entries()) {
+      if (done) return;
+      const width = request.width ?? DEFAULT_WIDTH;
+      const height = request.height ?? (view.aspect === null ? DEFAULT_HEIGHT : Math.round(width / view.aspect));
+      viewer.applyView(view);
+      const png = await viewer.capture({ width, height, transparent: request.transparent, view });
+      if (done) return;
+      await api.submitShot(index, png);
+    }
     done = true;
-    await api.submitShot(png);
   };
 
   return {
     onShown: () => {
-      if (done) return;
+      if (done || started) return;
+      started = true;
       render().catch((error: unknown) => fail(error instanceof Error ? (error.stack ?? error.message) : String(error)));
     },
     onFailed: fail,

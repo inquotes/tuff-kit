@@ -13,8 +13,8 @@
  * is worked out from the position instead.
  */
 
-import type { Entity, NbtCompound, Vec3 } from '../types';
-import { blockPos, counterClockWise, num, numbers, STEP, type Facing } from './nbt';
+import type { Entity, NbtCompound, Vec3 } from '../types.ts';
+import { blockPos, counterClockWise, num, numbers, STEP, type Facing } from './nbt.ts';
 
 /** How far (blocks, per axis) a recomputed centre may be from the saved position. */
 const TRUST = 0.75;

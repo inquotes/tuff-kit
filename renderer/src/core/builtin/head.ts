@@ -15,12 +15,12 @@
  * texture. The game draws skins `entityTranslucent`; they are alpha-tested here.
  */
 
-import type { BlockEntity, BlockState, BlockVolume } from '../types';
-import type { RgbaImage } from '../atlas/png';
-import type { CellContext, CellQuad, GeometrySource, QuadSink, SourceContext } from '../mesh/sources';
-import { bakeEntityModel, DEGREES, horizontalYRot, Pose, TexturePixels, type EntityModel, type EntityPart } from './boxes';
-import { defaultSkin, readHeadProfile, type HeadProfile } from './headProfile';
-import { decodeSkin, delay, fallbackSkinTexture, HEAD_SHEET, headRegion, SKIN_WAIT_MS, skinRequest, type SkinRequest } from './headSkin';
+import type { BlockEntity, BlockState, BlockVolume } from '../types.ts';
+import type { RgbaImage } from '../atlas/png.ts';
+import type { CellContext, CellQuad, GeometrySource, QuadSink, SourceContext } from '../mesh/sources.ts';
+import { bakeEntityModel, DEGREES, horizontalYRot, Pose, TexturePixels, type EntityModel, type EntityPart } from './boxes.ts';
+import { defaultSkin, readHeadProfile, type HeadProfile } from './headProfile.ts';
+import { decodeSkin, delay, fallbackSkinTexture, HEAD_SHEET, headRegion, SKIN_WAIT_MS, skinRequest, type SkinRequest } from './headSkin.ts';
 
 export type SkullType = 'skeleton' | 'wither_skeleton' | 'zombie' | 'player' | 'creeper' | 'dragon' | 'piglin';
 

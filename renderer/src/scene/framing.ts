@@ -3,7 +3,7 @@
  * directly.
  */
 
-import type { View } from './view';
+import type { View } from './view.ts';
 
 export type Vec3 = readonly [number, number, number];
 

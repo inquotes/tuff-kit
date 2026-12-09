@@ -3,10 +3,10 @@
  * will and won't be drawn, and list the textures the atlas needs.
  */
 
-import type { BlockModelResolver } from '../blockstates/BlockModelResolver';
-import { MISSING_TEXTURE } from '../models';
-import type { BlockVolume } from '../types';
-import { isAir, resolveParts, type GeometrySource, type StatePart } from './sources';
+import type { BlockModelResolver } from '../blockstates/BlockModelResolver.ts';
+import { MISSING_TEXTURE } from '../models/index.ts';
+import type { BlockVolume } from '../types.ts';
+import { isAir, resolveParts, type GeometrySource, type StatePart } from './sources.ts';
 
 export interface CountedName {
   readonly name: string;

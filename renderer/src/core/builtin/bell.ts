@@ -6,8 +6,8 @@
  * (no ringing) the body isn't turned. One-sided and opaque (`entitySolid`).
  */
 
-import type { GeometrySource } from '../mesh/sources';
-import { bakeEntityModel, fixedCellPart, Pose, type EntityModel } from './boxes';
+import type { GeometrySource } from '../mesh/sources.ts';
+import { bakeEntityModel, fixedCellPart, Pose, type EntityModel } from './boxes.ts';
 
 export const BELL_TEXTURE = 'minecraft:entity/bell/bell_body';
 

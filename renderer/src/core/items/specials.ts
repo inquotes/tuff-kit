@@ -15,22 +15,22 @@
  * - `end_cube`: not drawn here (the end portal's starfield); falls back.
  */
 
-import type { AssetSource, NbtCompound } from '../types';
-import type { RgbaImage } from '../atlas/png';
-import type { CellQuad } from '../mesh/sources';
-import { bakeEntityModel, type Pose, type EntityModel, type RenderType, type TexturePixels } from '../builtin/boxes';
-import { CHEST_MODELS, type ChestType } from '../builtin/chest';
-import { SHULKER_BOX_MODEL } from '../builtin/shulker';
-import { bannerModel, BANNER_BASE_TEXTURE, compositeFlag, flagModel, patternTexture, readBannerLayers, type BannerLayer, type PatternAssets } from '../builtin/banner';
-import { DYES, dyeOf, type DyeName } from '../builtin/bannerDyes';
-import { DRAGON_HEAD_MODEL, humanoidHeadModel, MOB_HEAD_MODEL, PIGLIN_HEAD_MODEL, SKULL_TEXTURES, type SkullType } from '../builtin/head';
-import { HEAD_SHEET } from '../builtin/headSkin';
-import { POT_BASE_MODEL, POT_BASE_TEXTURE, POT_SIDE_MODELS, POT_SIDE_TEXTURE, POT_SIDES, potSherds, sherdPattern } from '../builtin/pot';
-import { CONDUIT_SHELL_MODEL, CONDUIT_TEXTURE } from '../builtin/conduit';
-import { BELL_BODY_MODEL, BELL_TEXTURE } from '../builtin/bell';
-import { STATUE_MODELS, statuePoseOf } from '../builtin/statue';
-import { BOOK_TEXTURE, bookModel } from '../builtin/book';
-import { component, isCompound, type ItemStack } from './stack';
+import type { AssetSource, NbtCompound } from '../types.ts';
+import type { RgbaImage } from '../atlas/png.ts';
+import type { CellQuad } from '../mesh/sources.ts';
+import { bakeEntityModel, type Pose, type EntityModel, type RenderType, type TexturePixels } from '../builtin/boxes.ts';
+import { CHEST_MODELS, type ChestType } from '../builtin/chest.ts';
+import { SHULKER_BOX_MODEL } from '../builtin/shulker.ts';
+import { bannerModel, BANNER_BASE_TEXTURE, compositeFlag, flagModel, patternTexture, readBannerLayers, type BannerLayer, type PatternAssets } from '../builtin/banner.ts';
+import { DYES, dyeOf, type DyeName } from '../builtin/bannerDyes.ts';
+import { DRAGON_HEAD_MODEL, humanoidHeadModel, MOB_HEAD_MODEL, PIGLIN_HEAD_MODEL, SKULL_TEXTURES, type SkullType } from '../builtin/head.ts';
+import { HEAD_SHEET } from '../builtin/headSkin.ts';
+import { POT_BASE_MODEL, POT_BASE_TEXTURE, POT_SIDE_MODELS, POT_SIDE_TEXTURE, POT_SIDES, potSherds, sherdPattern } from '../builtin/pot.ts';
+import { CONDUIT_SHELL_MODEL, CONDUIT_TEXTURE } from '../builtin/conduit.ts';
+import { BELL_BODY_MODEL, BELL_TEXTURE } from '../builtin/bell.ts';
+import { STATUE_MODELS, statuePoseOf } from '../builtin/statue.ts';
+import { BOOK_TEXTURE, bookModel } from '../builtin/book.ts';
+import { component, isCompound, type ItemStack } from './stack.ts';
 
 /** What a special model needs from the renderer around it. */
 export interface SpecialDeps {

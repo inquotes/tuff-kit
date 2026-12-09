@@ -1,5 +1,5 @@
-import type { Direction, ModelElement, ModelFace, ResolvedModel } from '../types';
-import { defaultFaceUv } from './defaultUv';
+import type { Direction, ModelElement, ModelFace, ResolvedModel } from '../types.ts';
+import { defaultFaceUv } from './defaultUv.ts';
 
 /** The game's name for its purple-and-black missing texture. There is no PNG for it in the jar. */
 export const MISSING_TEXTURE = 'minecraft:missingno';

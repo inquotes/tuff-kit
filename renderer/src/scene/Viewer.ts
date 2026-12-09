@@ -30,10 +30,10 @@ import {
   viewOfPlacement,
   type CameraPlacement,
   type Sphere as PlainSphere,
-} from './framing';
-import { encodeReadback } from './png';
-import { createSkyTexture } from './sky';
-import { DEFAULT_PERSPECTIVE, type ProjectionKind, type View, type ViewFraming } from './view';
+} from './framing.ts';
+import { encodeReadback } from './png.ts';
+import { createSkyTexture } from './sky.ts';
+import { DEFAULT_PERSPECTIVE, type ProjectionKind, type View, type ViewFraming } from './view.ts';
 
 export interface CaptureOptions {
   /** Exact size of the Render in pixels, whatever the canvas size. */

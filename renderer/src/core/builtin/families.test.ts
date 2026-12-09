@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import type { CellQuad, CellContext, StatePart } from '../mesh/sources';
-import { memorySource } from '../assets';
-import type { BlockState, NbtCompound } from '../types';
-import { bakeEntityModel, Pose } from './boxes';
-import { bellSource } from './bell';
-import { CHEST_MODELS, chestPose, chestSource, chestTexture, chestTextureBase, chestTypeOf } from './chest';
-import { conduitSource } from './conduit';
-import { decoratedPotSource, potPose, potSherds, sherdPattern } from './pot';
-import { shulkerBoxSource, shulkerPose, shulkerTexture } from './shulker';
-import { copperGolemStatueSource, STATUE_MODELS, statuePoseOf, statueTexture } from './statue';
+import type { CellQuad, CellContext, StatePart } from '../mesh/sources.ts';
+import { memorySource } from '../assets/index.ts';
+import type { BlockState, NbtCompound } from '../types.ts';
+import { bakeEntityModel, Pose } from './boxes.ts';
+import { bellSource } from './bell.ts';
+import { CHEST_MODELS, chestPose, chestSource, chestTexture, chestTextureBase, chestTypeOf } from './chest.ts';
+import { conduitSource } from './conduit.ts';
+import { decoratedPotSource, potPose, potSherds, sherdPattern } from './pot.ts';
+import { shulkerBoxSource, shulkerPose, shulkerTexture } from './shulker.ts';
+import { copperGolemStatueSource, STATUE_MODELS, statuePoseOf, statueTexture } from './statue.ts';
 
 const state = (name: string, properties: Record<string, string> = {}): BlockState => ({ name: `minecraft:${name}`, properties });
 const r = (v: number) => Math.round(v * 1e4) / 1e4 + 0;

@@ -11,8 +11,8 @@
  * by o − 2·o·f.
  */
 
-import type { GeometrySource, SourceContext } from '../mesh/sources';
-import { bakeEntityModel, DEGREES, fixedCellPart, horizontalYRot, Pose, type EntityModel } from './boxes';
+import type { GeometrySource, SourceContext } from '../mesh/sources.ts';
+import { bakeEntityModel, DEGREES, fixedCellPart, horizontalYRot, Pose, type EntityModel } from './boxes.ts';
 
 export const BOOK_TEXTURE = 'minecraft:entity/enchantment/enchanting_table_book';
 

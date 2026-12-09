@@ -8,10 +8,10 @@
  * baking), skipping an entity whose cell the visibility mask hides.
  */
 
-import type { RgbaImage } from '../atlas/png';
-import type { ItemStack } from '../items';
-import type { CellQuad } from '../mesh/sources';
-import type { BlockState, BlockVolume, Entity, Vec3 } from '../types';
+import type { RgbaImage } from '../atlas/png.ts';
+import type { ItemStack } from '../items/index.ts';
+import type { CellQuad } from '../mesh/sources.ts';
+import type { BlockState, BlockVolume, Entity, Vec3 } from '../types.ts';
 
 /** Quads lit together. */
 export interface EntityPiece {

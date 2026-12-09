@@ -10,7 +10,7 @@
  *   16 layers. Its beacon-like beam is not drawn.
  */
 
-import type { CellQuad, QuadSink } from '../mesh/sources';
+import type { CellQuad, QuadSink } from '../mesh/sources.ts';
 
 export const END_PORTAL_LAYERS = 15;
 export const END_GATEWAY_LAYERS = 16;

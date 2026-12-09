@@ -3,9 +3,9 @@
  * Litematica does (straddling longs) with plain BigInt arithmetic, independently of
  * the reader's word-pair decoding.
  */
-import { TAG_COMPOUND, TAG_DOUBLE } from '../nbt/parse';
-import { nbt, writeNbt, type Tagged } from '../nbt/test-writer';
-import type { Vec3 } from '../types';
+import { TAG_COMPOUND, TAG_DOUBLE } from '../nbt/parse.ts';
+import { nbt, writeNbt, type Tagged } from '../nbt/test-writer.ts';
+import type { Vec3 } from '../types.ts';
 
 export interface TestBlock {
   name: string;

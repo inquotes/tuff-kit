@@ -14,15 +14,15 @@
  * or smooth light when they ask for it (`CellQuad.lighting`).
  */
 
-import { pickWeighted } from '../blockstates/random';
-import type { ModelAlternative } from '../blockstates/BlockModelResolver';
-import { buildLightTables, computeLight, type LightField, type LightTables } from '../light';
-import { MISSING_TEXTURE } from '../models';
-import type { BlockVolume, ResolvedModel, Vec3 } from '../types';
-import { bakeModel, CARDINAL_SHADE, QUAD_FLOATS, SHADE_BYTES, type BakedModel, type TextureLookup } from './bake';
-import { LayerWriter, LITTLE_ENDIAN, packRgba, type MeshBuffers } from './buffers';
-import { addCoverage, COVERAGE_WORDS, emptySides, fullSides, SIDE_WORDS, sideWithin } from './coverage';
-import { DOWN, EAST, NORTH, OPPOSITE, SOUTH, UP, WEST } from './directions';
+import { pickWeighted } from '../blockstates/random.ts';
+import type { ModelAlternative } from '../blockstates/BlockModelResolver.ts';
+import { buildLightTables, computeLight, type LightField, type LightTables } from '../light/index.ts';
+import { MISSING_TEXTURE } from '../models/index.ts';
+import type { BlockVolume, ResolvedModel, Vec3 } from '../types.ts';
+import { bakeModel, CARDINAL_SHADE, QUAD_FLOATS, SHADE_BYTES, type BakedModel, type TextureLookup } from './bake.ts';
+import { LayerWriter, LITTLE_ENDIAN, packRgba, type MeshBuffers } from './buffers.ts';
+import { addCoverage, COVERAGE_WORDS, emptySides, fullSides, SIDE_WORDS, sideWithin } from './coverage.ts';
+import { DOWN, EAST, NORTH, OPPOSITE, SOUTH, UP, WEST } from './directions.ts';
 import {
   AO_BY_DARK,
   AO_REMAP,
@@ -39,15 +39,15 @@ import {
   SHAPE_PARTIAL,
   smoothWeightedBlend,
   withEmission,
-} from './lighting';
-import { barsConnections, canOcclude, isInBarsTag, selfCullOf } from './occlusion';
-import { blockOffset, offsetOf, type BlockOffset } from './offsets';
-import type { CellContext, CellQuad, QuadSink, StatePart } from './sources';
-import { MISSING_CUBE } from '../models/missing';
-import { PortalWriter } from '../fluids/portal';
-import type { TintResolver } from '../tint';
+} from './lighting.ts';
+import { barsConnections, canOcclude, isInBarsTag, selfCullOf } from './occlusion.ts';
+import { blockOffset, offsetOf, type BlockOffset } from './offsets.ts';
+import type { CellContext, CellQuad, QuadSink, StatePart } from './sources.ts';
+import { MISSING_CUBE } from '../models/missing.ts';
+import { PortalWriter } from '../fluids/portal.ts';
+import type { TintResolver } from '../tint/index.ts';
 
-export type { TintResolver } from '../tint';
+export type { TintResolver } from '../tint/index.ts';
 
 /** Baked models by the alternative they came from; valid for one texture lookup (atlas). */
 export type BakeCache = Map<ModelAlternative | string, BakedModel>;
@@ -640,12 +640,15 @@ class CellSink implements QuadSink {
   private readonly weights = new Float32Array(16);
   /** End portal and gateway faces (`CellQuad.portal`), kept apart for their own material. */
   readonly portals = new PortalWriter();
+  private readonly textures: TextureLookup;
+  private readonly writers: readonly [LayerWriter, LayerWriter, LayerWriter];
+  private readonly cellLight: CellLight;
 
-  constructor(
-    private readonly textures: TextureLookup,
-    private readonly writers: readonly [LayerWriter, LayerWriter, LayerWriter],
-    private readonly cellLight: CellLight,
-  ) {}
+  constructor(textures: TextureLookup, writers: readonly [LayerWriter, LayerWriter, LayerWriter], cellLight: CellLight) {
+    this.textures = textures;
+    this.writers = writers;
+    this.cellLight = cellLight;
+  }
 
   at(x: number, y: number, z: number, cell: number, fullCollision: boolean): void {
     this.x = x;

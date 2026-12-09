@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import type { BlockState, BlockVolume, Vec3 } from '../types';
-import { NO_REGION } from '../types';
-import { buildMask, clampLayers, hidesNothing, invisibleCells, regionBlockCounts } from './mask';
-import { FULL_BOX, pickBlock, type Box, type CellShape, type PickGrid } from './ray';
-import { elementBox } from './shapes';
-import { summarizeBlockEntity } from './blockEntity';
+import type { BlockState, BlockVolume, Vec3 } from '../types.ts';
+import { NO_REGION } from '../types.ts';
+import { buildMask, clampLayers, hidesNothing, invisibleCells, regionBlockCounts } from './mask.ts';
+import { FULL_BOX, pickBlock, type Box, type CellShape, type PickGrid } from './ray.ts';
+import { elementBox } from './shapes.ts';
+import { summarizeBlockEntity } from './blockEntity.ts';
 
 const BOTTOM_SLAB: Box = [0, 0, 0, 1, 0.5, 1];
 const TOP_SLAB: Box = [0, 0.5, 0, 1, 1, 1];

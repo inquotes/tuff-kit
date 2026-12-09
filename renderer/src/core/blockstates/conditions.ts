@@ -1,4 +1,4 @@
-import { isObject } from '../models/json';
+import { isObject } from '../models/json.ts';
 
 export type Properties = Readonly<Record<string, string>>;
 export type Condition = (properties: Properties) => boolean;

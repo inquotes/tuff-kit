@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildVolume, parseLitematic } from '../schematic';
-import { computeLight } from './engine';
-import { buildLightTables } from './tables';
+import { buildVolume, parseLitematic } from '../schematic/index.ts';
+import { computeLight } from './engine.ts';
+import { buildLightTables } from './tables.ts';
 
 const samples = fileURLToPath(new URL('../../../samples/', import.meta.url));
 const FILES = { mossfarm: `${samples}mossfarm/mossfarm.litematic`, mis012: `${samples}local/mis012/mis012.litematic` };

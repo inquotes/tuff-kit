@@ -7,7 +7,7 @@
  * also how the content is placed in the 3D scene.
  */
 
-import type { Vec3 } from '../types';
+import type { Vec3 } from '../types.ts';
 
 /** A box inside one cell, in block units relative to the cell's minimum corner: [x0, y0, z0, x1, y1, z1]. */
 export type Box = readonly [number, number, number, number, number, number];

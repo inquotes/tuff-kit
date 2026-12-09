@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { BlockModelResolver } from '../blockstates/BlockModelResolver';
-import { jsonSource } from '../models/testing/sources';
-import { NO_REGION, type BlockState, type BlockVolume, type Vec3 } from '../types';
-import { SOLID, type TextureLookup } from './bake';
-import type { LayerBuffers, MeshBuffers } from './buffers';
-import { AO_BY_DARK, as8Bit, FULL_BRIGHT, smoothBlend, smoothWeightedBlend, withEmission } from './lighting';
-import { VolumeMesher } from './mesher';
-import { planStates } from './plan';
-import { defaultSources } from './sources';
+import { BlockModelResolver } from '../blockstates/BlockModelResolver.ts';
+import { jsonSource } from '../models/testing/sources.ts';
+import { NO_REGION, type BlockState, type BlockVolume, type Vec3 } from '../types.ts';
+import { SOLID, type TextureLookup } from './bake.ts';
+import type { LayerBuffers, MeshBuffers } from './buffers.ts';
+import { AO_BY_DARK, as8Bit, FULL_BRIGHT, smoothBlend, smoothWeightedBlend, withEmission } from './lighting.ts';
+import { VolumeMesher } from './mesher.ts';
+import { planStates } from './plan.ts';
+import { defaultSources } from './sources.ts';
 
 // ---------------------------------------------------------------------------
 // Fixtures: a few models, and blocks whose names give them the game's light facts

@@ -8,8 +8,8 @@
  * from the game's numbers and checked against the jar. Both sides drawn (`entityCutout`).
  */
 
-import type { GeometrySource, SourceContext } from '../mesh/sources';
-import { bakeEntityModel, DEGREES, fixedCellPart, horizontalYRot, Pose, TexturePixels, type EntityModel, type EntityPart } from './boxes';
+import type { GeometrySource, SourceContext } from '../mesh/sources.ts';
+import { bakeEntityModel, DEGREES, fixedCellPart, horizontalYRot, Pose, TexturePixels, type EntityModel, type EntityPart } from './boxes.ts';
 
 export type StatuePose = 'standing' | 'sitting' | 'running' | 'star';
 export const STATUE_POSES: readonly StatuePose[] = ['standing', 'sitting', 'running', 'star'];

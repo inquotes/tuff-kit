@@ -14,17 +14,17 @@
  * Not drawn: elytra (`WingsLayer`), armour trims, enchantment glint, the name tag.
  */
 
-import { readJson } from '../assets';
-import { DEGREES, Pose, type EntityBox, type EntityModel, type EntityPart } from '../builtin/boxes';
-import { DRAGON_HEAD_MODEL, humanoidHeadModel, MOB_HEAD_MODEL, PIGLIN_HEAD_MODEL, SKULL_TEXTURES, type SkullType } from '../builtin/head';
-import { readHeadProfile } from '../builtin/headProfile';
-import { fallbackSkinTexture } from '../builtin/headSkin';
-import { parseItemStack, type ItemStack } from '../items';
-import type { CellQuad } from '../mesh/sources';
-import type { Entity, NbtCompound, NbtValue, Vec3 } from '../types';
-import type { EntityKit } from './kit';
-import { bool, compound, isCompound, numbers, rotation, str } from './nbt';
-import type { EntityDrawing, EntitySource } from './types';
+import { readJson } from '../assets/index.ts';
+import { DEGREES, Pose, type EntityBox, type EntityModel, type EntityPart } from '../builtin/boxes.ts';
+import { DRAGON_HEAD_MODEL, humanoidHeadModel, MOB_HEAD_MODEL, PIGLIN_HEAD_MODEL, SKULL_TEXTURES, type SkullType } from '../builtin/head.ts';
+import { readHeadProfile } from '../builtin/headProfile.ts';
+import { fallbackSkinTexture } from '../builtin/headSkin.ts';
+import { parseItemStack, type ItemStack } from '../items/index.ts';
+import type { CellQuad } from '../mesh/sources.ts';
+import type { Entity, NbtCompound, NbtValue, Vec3 } from '../types.ts';
+import type { EntityKit } from './kit.ts';
+import { bool, compound, isCompound, numbers, rotation, str } from './nbt.ts';
+import type { EntityDrawing, EntitySource } from './types.ts';
 
 export const ARMOR_STAND_TEXTURE = 'minecraft:entity/armorstand/armorstand';
 

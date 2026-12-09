@@ -3,7 +3,7 @@
  * nested `#tag` references expanded. The fluid renderer consults one (`blocks_fluid_flow`).
  */
 
-import type { AssetSource } from '../types';
+import type { AssetSource } from '../types.ts';
 
 type TagEntry = string | { readonly id?: unknown };
 

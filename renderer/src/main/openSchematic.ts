@@ -1,6 +1,6 @@
 import { readFile, stat } from 'node:fs/promises';
 import { basename } from 'node:path';
-import type { OpenedSchematic } from '../preload/api';
+import type { OpenedSchematic } from '../preload/api.ts';
 
 /** Far above any real Schematic; guards against reading a huge file by mistake. */
 const MAX_BYTES = 512 * 1024 * 1024;

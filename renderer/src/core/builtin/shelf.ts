@@ -10,11 +10,11 @@
  * the bottom, else centres it on y = 0.
  */
 
-import type { BlockState, NbtCompound } from '../types';
-import type { GeometrySource, SourceContext } from '../mesh/sources';
-import { itemBlockSource, type PlacedItem } from '../items/blockItems';
-import { readItemsBySlot, type ItemRenderer, type ItemStack } from '../items';
-import { DEGREES, horizontalYRot, Pose } from './boxes';
+import type { BlockState, NbtCompound } from '../types.ts';
+import type { GeometrySource, SourceContext } from '../mesh/sources.ts';
+import { itemBlockSource, type PlacedItem } from '../items/blockItems.ts';
+import { readItemsBySlot, type ItemRenderer, type ItemStack } from '../items/index.ts';
+import { DEGREES, horizontalYRot, Pose } from './boxes.ts';
 
 const SHELF = /^minecraft:[a-z_]+_shelf$/;
 

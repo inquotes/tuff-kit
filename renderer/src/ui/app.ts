@@ -4,19 +4,19 @@
  * its own module; this file only connects them.
  */
 
-import type { OpenedSchematic, StartupInfo, TuffkitApi } from '../preload/api';
-import { Viewer, type ProjectionKind, type View } from '../scene';
-import { buildContent, type BuiltContent, type GameFiles } from './content/buildContent';
-import { h, type Elements } from './dom';
-import { loadGameFiles } from './gameFiles';
-import { Inspector } from './inspect';
-import { Modal } from './modal';
-import { SaveImageDialog } from './saveImage';
-import { showContentInfo, showGameFilesStatus, showWarningCount } from './statusBar';
-import { showAbout } from './about';
-import { viewOf, ViewsController, type ViewEntry } from './views';
-import { Visibility } from './visibility';
-import { renderWarnings, warningLines } from './warnings';
+import type { OpenedSchematic, StartupInfo, TuffkitApi } from '../preload/api.ts';
+import { Viewer, type ProjectionKind, type View } from '../scene/index.ts';
+import { buildContent, type BuiltContent, type GameFiles } from './content/buildContent.ts';
+import { h, type Elements } from './dom.ts';
+import { loadGameFiles } from './gameFiles.ts';
+import { Inspector } from './inspect.ts';
+import { Modal } from './modal.ts';
+import { SaveImageDialog } from './saveImage.ts';
+import { showContentInfo, showGameFilesStatus, showWarningCount } from './statusBar.ts';
+import { showAbout } from './about.ts';
+import { viewOf, ViewsController, type ViewEntry } from './views.ts';
+import { Visibility } from './visibility.ts';
+import { renderWarnings, warningLines } from './warnings.ts';
 
 const DEFAULT_VIEW_KEY = 'built-in:iso-se';
 

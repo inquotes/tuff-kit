@@ -15,10 +15,10 @@
  * the force/no-collision lists below were read from the 26.3 jar's `Blocks` class.
  */
 
-import type { BlockModels } from '../blockstates/BlockModelResolver';
-import { apply } from '../mesh/matrix';
-import { placementMatrix } from '../mesh/rotation';
-import type { BlockState } from '../types';
+import type { BlockModels } from '../blockstates/BlockModelResolver.ts';
+import { apply } from '../mesh/matrix.ts';
+import { placementMatrix } from '../mesh/rotation.ts';
+import type { BlockState } from '../types.ts';
 
 export const SOLID = 1;
 export const OVERLAY = 2;

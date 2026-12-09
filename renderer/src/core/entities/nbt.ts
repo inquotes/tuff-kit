@@ -2,9 +2,9 @@
  * Small readers for entity NBT as Litematica saves it (26.3 keys first, older keys as fallbacks).
  */
 
-import { isCompound } from '../nbt';
-import { namespaced } from '../models/ids';
-import type { BlockState, NbtCompound, NbtValue, Vec3 } from '../types';
+import { isCompound } from '../nbt/index.ts';
+import { namespaced } from '../models/ids.ts';
+import type { BlockState, NbtCompound, NbtValue, Vec3 } from '../types.ts';
 
 export { isCompound };
 

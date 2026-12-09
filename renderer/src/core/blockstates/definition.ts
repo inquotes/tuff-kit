@@ -1,7 +1,7 @@
-import type { ModelPlacement } from '../types';
-import { namespaced } from '../models/ids';
-import { isNumber, isObject, type JsonObject } from '../models/json';
-import { parseCondition, type Condition } from './conditions';
+import type { ModelPlacement } from '../types.ts';
+import { namespaced } from '../models/ids.ts';
+import { isNumber, isObject, type JsonObject } from '../models/json.ts';
+import { parseCondition, type Condition } from './conditions.ts';
 
 export interface WeightedPlacement {
   readonly placement: ModelPlacement;

@@ -14,27 +14,27 @@
  * load report counts it; every vanilla family now has a real source, so none does today.
  */
 
-import type { BlockModels } from '../blockstates/BlockModelResolver';
-import type { BlockModelResolver } from '../blockstates/BlockModelResolver';
-import type { TintResolver } from '../tint';
-import type { AssetSource, BlockEntity, BlockState, BlockVolume, Vec3 } from '../types';
-import type { Layer } from './bake';
-import type { RgbaImage } from '../atlas/png';
-import type { SkinFetcher } from '../builtin/headSkin';
-import { bellSource } from '../builtin/bell';
-import { chestSource } from '../builtin/chest';
-import { conduitSource } from '../builtin/conduit';
-import { decoratedPotSource } from '../builtin/pot';
-import { shulkerBoxSource } from '../builtin/shulker';
-import { copperGolemStatueSource } from '../builtin/statue';
-import { signTextSource } from '../builtin/signText';
-import { bannerSource } from '../builtin/banner';
-import { headSource } from '../builtin/head';
-import { shelfSource } from '../builtin/shelf';
-import { campfireSource } from '../builtin/campfire';
-import { vaultSource } from '../builtin/vault';
-import { enchantingTableBookSource, lecternBookSource } from '../builtin/book';
-import { fluidSource, portalSource } from '../fluids/source';
+import type { BlockModels } from '../blockstates/BlockModelResolver.ts';
+import type { BlockModelResolver } from '../blockstates/BlockModelResolver.ts';
+import type { TintResolver } from '../tint/index.ts';
+import type { AssetSource, BlockEntity, BlockState, BlockVolume, Vec3 } from '../types.ts';
+import type { Layer } from './bake.ts';
+import type { RgbaImage } from '../atlas/png.ts';
+import type { SkinFetcher } from '../builtin/headSkin.ts';
+import { bellSource } from '../builtin/bell.ts';
+import { chestSource } from '../builtin/chest.ts';
+import { conduitSource } from '../builtin/conduit.ts';
+import { decoratedPotSource } from '../builtin/pot.ts';
+import { shulkerBoxSource } from '../builtin/shulker.ts';
+import { copperGolemStatueSource } from '../builtin/statue.ts';
+import { signTextSource } from '../builtin/signText.ts';
+import { bannerSource } from '../builtin/banner.ts';
+import { headSource } from '../builtin/head.ts';
+import { shelfSource } from '../builtin/shelf.ts';
+import { campfireSource } from '../builtin/campfire.ts';
+import { vaultSource } from '../builtin/vault.ts';
+import { enchantingTableBookSource, lecternBookSource } from '../builtin/book.ts';
+import { fluidSource, portalSource } from '../fluids/source.ts';
 
 /** Everything a per-cell source may look at for one cell. */
 export interface CellContext {

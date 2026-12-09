@@ -1,0 +1,11 @@
+{
+  "format": "tuff-kit-view",
+  "version": 1,
+  "name": "top-down",
+  "yaw": 180,
+  "pitch": 90,
+  "projection": { "kind": "orthographic" },
+  "framing": { "kind": "fit-sphere", "margin": 0.02 },
+  "aspect": null,
+  "zoom": 1.3
+}

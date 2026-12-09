@@ -4,11 +4,11 @@
  * (model, placement) and reused for every block that draws it.
  */
 
-import type { ModelElement, ModelFace, ModelPlacement, ResolvedModel } from '../types';
-import { DIR_AXIS, dirOf, nearestDirection, UP, type Dir } from './directions';
-import { quadShape } from './lighting';
-import { apply, isIdentity, type Mat3 } from './matrix';
-import { elementMatrix, placementMatrix, rotateDirection, uvLockMatrix } from './rotation';
+import type { ModelElement, ModelFace, ModelPlacement, ResolvedModel } from '../types.ts';
+import { DIR_AXIS, dirOf, nearestDirection, UP, type Dir } from './directions.ts';
+import { quadShape } from './lighting.ts';
+import { apply, isIdentity, type Mat3 } from './matrix.ts';
+import { elementMatrix, placementMatrix, rotateDirection, uvLockMatrix } from './rotation.ts';
 
 /** Render layers, in draw order. */
 export const SOLID = 0;

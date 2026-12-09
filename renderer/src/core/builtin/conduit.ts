@@ -5,8 +5,8 @@
  * shows them. Written from the game's numbers and checked against the jar.
  */
 
-import type { GeometrySource } from '../mesh/sources';
-import { bakeEntityModel, fixedCellPart, Pose, type EntityModel } from './boxes';
+import type { GeometrySource } from '../mesh/sources.ts';
+import { bakeEntityModel, fixedCellPart, Pose, type EntityModel } from './boxes.ts';
 
 export const CONDUIT_TEXTURE = 'minecraft:entity/conduit/base';
 

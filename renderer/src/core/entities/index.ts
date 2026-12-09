@@ -8,25 +8,25 @@
  *   // atlas: plan.textures + plan.images;  mesher: { entities: plan.meshes };  report: plan.report
  */
 
-import type { ItemStack } from '../items';
-import type { BlockVolume } from '../types';
-import { EntityKit, type EntityKitContext } from './kit';
-import { armorStandSource } from './armorStand';
-import { boatSource } from './boat';
-import { displaySource } from './display';
-import { itemFrameSource } from './itemFrame';
-import { minecartSource } from './minecart';
-import { droppedItemSource, fallingBlockSource, primedTntSource } from './misc';
-import { paintingSource } from './painting';
-import { cushionSource, endCrystalSource, leashKnotSource } from './simple';
-import { placeholderSource } from './placeholder';
-import { planEntities, type EntityPlan } from './plan';
-import type { EntitySource } from './types';
+import type { ItemStack } from '../items/index.ts';
+import type { BlockVolume } from '../types.ts';
+import { EntityKit, type EntityKitContext } from './kit.ts';
+import { armorStandSource } from './armorStand.ts';
+import { boatSource } from './boat.ts';
+import { displaySource } from './display.ts';
+import { itemFrameSource } from './itemFrame.ts';
+import { minecartSource } from './minecart.ts';
+import { droppedItemSource, fallingBlockSource, primedTntSource } from './misc.ts';
+import { paintingSource } from './painting.ts';
+import { cushionSource, endCrystalSource, leashKnotSource } from './simple.ts';
+import { placeholderSource } from './placeholder.ts';
+import { planEntities, type EntityPlan } from './plan.ts';
+import type { EntitySource } from './types.ts';
 
-export type { EntityDrawing, EntityPiece, EntityScene, EntitySource, RuntimeImages } from './types';
-export type { EntityPlan, EntityReport, CountedName as EntityCount } from './plan';
-export { planEntities, cellIndex } from './plan';
-export { EntityKit, type EntityKitContext } from './kit';
+export type { EntityDrawing, EntityPiece, EntityScene, EntitySource, RuntimeImages } from './types.ts';
+export type { EntityPlan, EntityReport, CountedName as EntityCount } from './plan.ts';
+export { planEntities, cellIndex } from './plan.ts';
+export { EntityKit, type EntityKitContext } from './kit.ts';
 
 export interface EntityPass {
   /** The sources, in the order they are asked. */

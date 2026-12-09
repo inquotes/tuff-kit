@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lightmapColor, lightmapTexel } from './lightmap';
+import { lightmapColor, lightmapTexel } from './lightmap.ts';
 
 const close = (actual: readonly number[], expected: readonly number[]): void =>
   expected.forEach((e, i) => expect(actual[i]).toBeCloseTo(e, 3));

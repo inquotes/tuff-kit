@@ -16,8 +16,8 @@
  * takes the nil UUID.
  */
 
-import type { NbtCompound, NbtValue } from '../types';
-import { isCompound } from '../nbt';
+import type { NbtCompound, NbtValue } from '../types.ts';
+import { isCompound } from '../nbt/index.ts';
 
 export interface HeadProfile {
   readonly name?: string;

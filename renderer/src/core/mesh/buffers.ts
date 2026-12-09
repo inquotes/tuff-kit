@@ -18,7 +18,7 @@
  * shading interpolates across the same diagonal as in the game. Indices are uint32.
  */
 
-import type { PortalBuffers } from '../fluids/portal';
+import type { PortalBuffers } from '../fluids/portal.ts';
 
 export interface LayerBuffers {
   readonly quadCount: number;

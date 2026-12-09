@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { NO_REGION, type BlockVolume, type Vec3 } from '../types';
-import { parseLitematic } from './litematic';
-import { litematic, type TestRegion } from './test-litematic';
-import { buildVolume } from './volume';
+import { NO_REGION, type BlockVolume, type Vec3 } from '../types.ts';
+import { parseLitematic } from './litematic.ts';
+import { litematic, type TestRegion } from './test-litematic.ts';
+import { buildVolume } from './volume.ts';
 
 const index = (v: BlockVolume, [x, y, z]: Vec3) => x + z * v.size[0] + y * v.size[0] * v.size[2];
 const nameAt = (v: BlockVolume, p: Vec3) => v.states[v.cells[index(v, p)]!]!.name;

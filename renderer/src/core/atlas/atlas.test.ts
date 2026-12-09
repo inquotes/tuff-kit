@@ -1,8 +1,8 @@
 import { encode, type ImageData } from 'fast-png';
 import { strToU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { memorySource } from '../assets/stack';
-import { buildAtlas, classifyAlpha, decodePng, type Atlas, type RgbaImage } from './index';
+import { memorySource } from '../assets/stack.ts';
+import { buildAtlas, classifyAlpha, decodePng, type Atlas, type RgbaImage } from './index.ts';
 
 type Rgba = readonly [number, number, number, number];
 

@@ -13,8 +13,8 @@
  * sampling needs no bounds checks.
  */
 
-import type { LightField } from '../light';
-import { DOWN, EAST, NORTH, SOUTH, UP, WEST } from './directions';
+import type { LightField } from '../light/index.ts';
+import { DOWN, EAST, NORTH, SOUTH, UP, WEST } from './directions.ts';
 
 /** Bits of the per-cell flag grid. */
 export const CELL_SOLID = 1; // isSolidRender: blocks AO corner reads and the centre sample of inset faces
@@ -193,12 +193,14 @@ export class CellLight {
   private readonly memoDark = new Uint8Array(48);
   readonly pz: number;
   readonly layer: number;
+  readonly size: readonly [number, number, number];
+  readonly light: Uint8Array;
+  readonly flags: Uint8Array;
 
-  constructor(
-    readonly size: readonly [number, number, number],
-    readonly light: Uint8Array,
-    readonly flags: Uint8Array,
-  ) {
+  constructor(size: readonly [number, number, number], light: Uint8Array, flags: Uint8Array) {
+    this.size = size;
+    this.light = light;
+    this.flags = flags;
     this.px = size[0] + 2;
     this.pz = size[2] + 2;
     this.layer = this.px * this.pz;

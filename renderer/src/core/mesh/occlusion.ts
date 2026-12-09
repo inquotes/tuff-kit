@@ -10,7 +10,7 @@
  * (see `coverage.ts`).
  */
 
-import type { BlockState } from '../types';
+import type { BlockState } from '../types.ts';
 
 // Generated from the 26.3 client jar's `Blocks` class: every blockstate name whose block can't
 // occlude is matched by a suffix below or listed by name. Ends-with on the path, no namespace.

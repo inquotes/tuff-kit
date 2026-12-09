@@ -1,5 +1,5 @@
-import { decodeTexture, type RgbaImage } from '../atlas/png';
-import type { AssetSource } from '../types';
+import { decodeTexture, type RgbaImage } from '../atlas/png.ts';
+import type { AssetSource } from '../types.ts';
 
 /** The three biome colour maps in `textures/colormap/`, each 256×256. */
 export type ColorMapName = 'grass' | 'foliage' | 'dry_foliage';

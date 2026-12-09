@@ -5,10 +5,10 @@
  * queue). The state itself lives in `layerState.ts`.
  */
 
-import { buildMask, hidesNothing, regionBlockCounts, type MaskSettings } from '../core/pick';
-import type { BlockVolume } from '../core/types';
-import { h } from './dom';
-import * as layers from './layerState';
+import { buildMask, hidesNothing, regionBlockCounts, type MaskSettings } from '../core/pick/index.ts';
+import type { BlockVolume } from '../core/types.ts';
+import { h } from './dom.ts';
+import * as layers from './layerState.ts';
 
 export interface VisibilityHost {
   /** Re-mesh with this mask (undefined: everything visible), then redraw. Synchronous. */

@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { NbtError } from '../nbt';
-import { TAG_COMPOUND } from '../nbt/parse';
-import { nbt, writeNbt } from '../nbt/test-writer';
-import type { Region, Vec3 } from '../types';
-import { parseLitematic, SchematicError } from './litematic';
-import { litematic, regionTag, type TestBlock, type TestRegion } from './test-litematic';
-import { bitsPerEntry, unpackEntries } from './unpack';
+import { NbtError } from '../nbt/index.ts';
+import { TAG_COMPOUND } from '../nbt/parse.ts';
+import { nbt, writeNbt } from '../nbt/test-writer.ts';
+import type { Region, Vec3 } from '../types.ts';
+import { parseLitematic, SchematicError } from './litematic.ts';
+import { litematic, regionTag, type TestBlock, type TestRegion } from './test-litematic.ts';
+import { bitsPerEntry, unpackEntries } from './unpack.ts';
 
 const blocks = (n: number): TestBlock[] => [
   { name: 'minecraft:air' },

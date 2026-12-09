@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { BlockState } from '../types';
-import { blockLight, emission } from './blocks';
-import { buildLightTables } from './tables';
+import type { BlockState } from '../types.ts';
+import { blockLight, emission } from './blocks.ts';
+import { buildLightTables } from './tables.ts';
 
 const state = (name: string, properties: Record<string, string> = {}): BlockState => ({
   name: `minecraft:${name}`,

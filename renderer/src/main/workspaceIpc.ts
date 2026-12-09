@@ -1,0 +1,87 @@
+/**
+ * IPC for the Workspace: connects src/main/workspaceService.ts to the window, plus the parts
+ * that need Electron (native dialogs, the clipboard, sending change events).
+ */
+
+import { clipboard, dialog, ipcMain, type BrowserWindow, type OpenDialogOptions } from 'electron';
+import { Channel, type OpenVersionResult, type PromptResult, type WorkspaceChange, type WorkspaceStatus } from '../preload/api.ts';
+import { PICTURE_TYPES } from '../node/workspace/builds.ts';
+import type { FamilyCache } from './families.ts';
+import type { WorkspaceService } from './workspaceService.ts';
+
+export interface WorkspaceIpcContext {
+  readonly window: () => BrowserWindow | undefined;
+  readonly service: WorkspaceService;
+  readonly families: FamilyCache;
+  /** The app's one way of opening a Schematic in the Viewer. */
+  readonly openSchematic: (path: string) => Promise<void>;
+  /** A path to use instead of showing a dialog (dev harness only); null cancels, undefined shows the dialog. */
+  readonly takeDialogAnswer?: () => string | null | undefined;
+}
+
+/** Sends Workspace changes to the window, when there is one. */
+export function sendWorkspaceChange(window: BrowserWindow | undefined, change: WorkspaceChange): void {
+  if (window !== undefined && !window.isDestroyed()) window.webContents.send(Channel.workspaceChange, change);
+}
+
+export function registerWorkspaceHandlers(context: WorkspaceIpcContext): void {
+  const { service } = context;
+
+  /** Paths from the native open dialog, or the harness's scripted answer. */
+  const pick = async (options: OpenDialogOptions): Promise<string[]> => {
+    const answer = context.takeDialogAnswer?.();
+    if (answer !== undefined) return answer === null ? [] : [answer];
+    const win = context.window();
+    const result = win === undefined ? await dialog.showOpenDialog(options) : await dialog.showOpenDialog(win, options);
+    return result.canceled ? [] : result.filePaths;
+  };
+
+  ipcMain.handle(Channel.getWorkspace, () => service.status());
+
+  ipcMain.handle(Channel.chooseWorkspace, async (): Promise<WorkspaceStatus | undefined> => {
+    const current = service.current;
+    const [dir] = await pick({
+      title: 'Choose the Workspace folder',
+      ...(current === undefined ? {} : { defaultPath: current }),
+      properties: ['openDirectory', 'createDirectory', 'promptToCreate'],
+    });
+    return dir === undefined ? undefined : service.setDir(dir);
+  });
+
+  ipcMain.handle(Channel.setWorkspace, (_event, dir: unknown) => service.setDir(dir as string));
+  ipcMain.handle(Channel.setUpWorkspace, () => service.setUp());
+  ipcMain.handle(Channel.readWorkspace, () => service.read());
+  ipcMain.handle(Channel.listFamilies, () => context.families.get());
+
+  ipcMain.handle(Channel.readPalette, (_event, name: unknown) => service.readPalette(name));
+  ipcMain.handle(Channel.savePalette, (_event, palette: unknown, replace: unknown) => service.savePalette(palette as never, replace === true));
+
+  ipcMain.handle(Channel.createBuild, (_event, brief: unknown) => service.createBuild(brief as never));
+  ipcMain.handle(Channel.updateBrief, (_event, brief: unknown) => service.updateBrief(brief as never));
+  ipcMain.handle(Channel.chooseReferencePictures, () =>
+    pick({
+      title: 'Add reference pictures',
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Pictures', extensions: Object.keys(PICTURE_TYPES) }],
+    }),
+  );
+  ipcMain.handle(Channel.readReference, (_event, build: unknown, reference: unknown) => service.readReference(build, reference));
+
+  ipcMain.handle(Channel.readNotes, (_event, build: unknown, n: unknown) => service.readNotes(build, n));
+  ipcMain.handle(Channel.readFeedback, (_event, build: unknown, n: unknown) => service.readFeedback(build, n));
+  ipcMain.handle(Channel.writeFeedback, (_event, build: unknown, n: unknown, text: unknown) => service.writeFeedback(build, n, text));
+
+  ipcMain.handle(Channel.openVersion, async (_event, build: unknown, n: unknown): Promise<OpenVersionResult> => {
+    const found = await service.versionFile(build, n);
+    if (!found.ok) return found;
+    await context.openSchematic(found.file);
+    return { ok: true };
+  });
+
+  ipcMain.handle(Channel.getPrompt, (_event, build: unknown, kind: unknown) => service.prompt(build, kind));
+  ipcMain.handle(Channel.copyPrompt, async (_event, build: unknown, kind: unknown): Promise<PromptResult> => {
+    const result = await service.prompt(build, kind);
+    if (result.ok) clipboard.writeText(result.line);
+    return result;
+  });
+}

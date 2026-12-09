@@ -11,12 +11,12 @@
  * lists them.
  */
 
-import { namespaced } from '../models/ids';
-import type { NbtValue } from '../types';
-import type { Pose } from '../builtin/boxes';
-import { component, isCompound, type ItemStack } from './stack';
-import { composePose, parseTransformation } from './transform';
-import type { ItemDisplayContext } from './index';
+import { namespaced } from '../models/ids.ts';
+import type { NbtValue } from '../types.ts';
+import type { Pose } from '../builtin/boxes.ts';
+import { component, isCompound, type ItemStack } from './stack.ts';
+import { composePose, parseTransformation } from './transform.ts';
+import type { ItemDisplayContext } from './index.ts';
 
 export type Leaf =
   | { readonly kind: 'model'; readonly model: string; readonly tints: readonly unknown[]; readonly transform: Pose | undefined }

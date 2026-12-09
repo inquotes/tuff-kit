@@ -3,13 +3,13 @@
  * (`builtin/font.ts`) as run-time textures, laid out as the game's `Font` does.
  */
 
-import type { Pose } from '../builtin/boxes';
-import { glyphImages, type Font, type Glyph } from '../builtin/font';
-import type { TextRun } from '../builtin/textComponent';
-import type { LaidOutLine, PlacedGlyph } from '../builtin/textLayout';
-import { CUTOUT, type Layer } from '../mesh/bake';
-import type { CellQuad } from '../mesh/sources';
-import type { RuntimeImages } from './types';
+import type { Pose } from '../builtin/boxes.ts';
+import { glyphImages, type Font, type Glyph } from '../builtin/font.ts';
+import type { TextRun } from '../builtin/textComponent.ts';
+import type { LaidOutLine, PlacedGlyph } from '../builtin/textLayout.ts';
+import { CUTOUT, type Layer } from '../mesh/bake.ts';
+import type { CellQuad } from '../mesh/sources.ts';
+import type { RuntimeImages } from './types.ts';
 
 /** `Font.lineHeight`. */
 export const LINE_HEIGHT = 9;

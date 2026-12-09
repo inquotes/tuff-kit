@@ -16,7 +16,7 @@
  * Only `yaw`, `pitch` and `projection` are required; the rest default to the built-in Views'.
  */
 
-import { BUILT_IN_VIEWS, type View, type ViewFraming, type ViewProjection } from './view';
+import { BUILT_IN_VIEWS, type View, type ViewFraming, type ViewProjection } from './view.ts';
 
 export const VIEW_FILE_FORMAT = 'tuff-kit-view';
 export const VIEW_FILE_VERSION = 1;

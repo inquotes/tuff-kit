@@ -22,10 +22,10 @@
  *   up × west = 0.6), as `ARGB.scaleRGB`.
  */
 
-import type { Layer } from '../mesh/bake';
-import type { CellQuad, QuadSink } from '../mesh/sources';
-import { isFalling, kindOf, ownHeight, type FluidCode, type FluidKind } from './fluidState';
-import { BLOCKS_FLOW, ICE, OVERLAY, SOLID } from './blockFacts';
+import type { Layer } from '../mesh/bake.ts';
+import type { CellQuad, QuadSink } from '../mesh/sources.ts';
+import { isFalling, kindOf, ownHeight, type FluidCode, type FluidKind } from './fluidState.ts';
+import { BLOCKS_FLOW, ICE, OVERLAY, SOLID } from './blockFacts.ts';
 
 /** Direction indices, the game's order. */
 const DOWN = 0;

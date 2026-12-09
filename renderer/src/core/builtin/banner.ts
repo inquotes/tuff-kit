@@ -16,12 +16,12 @@
  * phase 0, where its xRot is (−0.0125 + 0.01) · π.
  */
 
-import type { AssetSource, BlockEntity, BlockState, BlockVolume, NbtCompound, NbtValue } from '../types';
-import { decodeTexture, type RgbaImage } from '../atlas/png';
-import { readJson } from '../assets';
-import type { CellContext, CellQuad, GeometrySource, QuadSink, SourceContext } from '../mesh/sources';
-import { DYES, dyeOf, type DyeName } from './bannerDyes';
-import { bakeEntityModel, DEGREES, horizontalYRot, Pose, type EntityModel } from './boxes';
+import type { AssetSource, BlockEntity, BlockState, BlockVolume, NbtCompound, NbtValue } from '../types.ts';
+import { decodeTexture, type RgbaImage } from '../atlas/png.ts';
+import { readJson } from '../assets/index.ts';
+import type { CellContext, CellQuad, GeometrySource, QuadSink, SourceContext } from '../mesh/sources.ts';
+import { DYES, dyeOf, type DyeName } from './bannerDyes.ts';
+import { bakeEntityModel, DEGREES, horizontalYRot, Pose, type EntityModel } from './boxes.ts';
 
 export const BANNER_BASE_TEXTURE = 'minecraft:entity/banner/banner_base';
 const PATTERN_BASE_TEXTURE = 'minecraft:entity/banner/base';

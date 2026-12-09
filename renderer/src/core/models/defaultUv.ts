@@ -1,4 +1,4 @@
-import type { Direction, Vec3 } from '../types';
+import type { Direction, Vec3 } from '../types.ts';
 
 /**
  * The UV rectangle the game uses for a face whose `uv` is omitted, taken from the element's

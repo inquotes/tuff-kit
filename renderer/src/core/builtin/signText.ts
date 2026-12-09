@@ -22,15 +22,15 @@
  * still uses the dark colour). Text quads are not shaded by direction.
  */
 
-import type { BlockEntity, BlockState, BlockVolume, NbtCompound, NbtValue } from '../types';
-import type { RgbaImage } from '../atlas/png';
-import { readJson } from '../assets';
-import { CUTOUT } from '../mesh/bake';
-import type { CellContext, CellQuad, GeometrySource, QuadSink, SourceContext } from '../mesh/sources';
-import { DYES, dyeOf, type DyeName } from './bannerDyes';
-import { glyphImages, loadFont, WHITE_GLYPH_TEXTURE, type Font, type Glyph } from './font';
-import { flattenComponent, parseStoredComponent, type TextRun, type TextStyle, type Translations } from './textComponent';
-import { firstLine, type LaidOutLine } from './textLayout';
+import type { BlockEntity, BlockState, BlockVolume, NbtCompound, NbtValue } from '../types.ts';
+import type { RgbaImage } from '../atlas/png.ts';
+import { readJson } from '../assets/index.ts';
+import { CUTOUT } from '../mesh/bake.ts';
+import type { CellContext, CellQuad, GeometrySource, QuadSink, SourceContext } from '../mesh/sources.ts';
+import { DYES, dyeOf, type DyeName } from './bannerDyes.ts';
+import { glyphImages, loadFont, WHITE_GLYPH_TEXTURE, type Font, type Glyph } from './font.ts';
+import { flattenComponent, parseStoredComponent, type TextRun, type TextStyle, type Translations } from './textComponent.ts';
+import { firstLine, type LaidOutLine } from './textLayout.ts';
 
 export interface SignSide {
   /** The four lines, as stored. */

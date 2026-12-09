@@ -4,8 +4,8 @@
  * treats the cell as air for its neighbours, and picking skips it.
  */
 
-import { isAir, isInvisible } from '../mesh/sources';
-import { NO_REGION, type BlockVolume } from '../types';
+import { isAir, isInvisible } from '../mesh/sources.ts';
+import { NO_REGION, type BlockVolume } from '../types.ts';
 
 export interface MaskSettings {
   /** Lowest visible layer, as a volume cell y (0 = the bottom layer). */

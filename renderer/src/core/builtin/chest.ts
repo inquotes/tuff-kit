@@ -13,10 +13,10 @@
  * trapped chest next to a normal one never joins unless their states say so.
  */
 
-import type { BlockState } from '../types';
-import type { GeometrySource, SourceContext } from '../mesh/sources';
-import { bakeEntityModel, DEGREES, fixedCellPart, horizontalYRot, Pose, TexturePixels, type EntityBox, type EntityModel } from './boxes';
-import type { Direction } from '../types';
+import type { BlockState } from '../types.ts';
+import type { GeometrySource, SourceContext } from '../mesh/sources.ts';
+import { bakeEntityModel, DEGREES, fixedCellPart, horizontalYRot, Pose, TexturePixels, type EntityBox, type EntityModel } from './boxes.ts';
+import type { Direction } from '../types.ts';
 
 export type ChestType = 'single' | 'left' | 'right';
 

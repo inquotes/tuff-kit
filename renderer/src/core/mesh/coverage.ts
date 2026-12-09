@@ -9,8 +9,8 @@
  * compared bit for bit with the touching side of the neighbour.
  */
 
-import { QUAD_FLOATS, SOLID, type BakedModel } from './bake';
-import { DIR_AXIS, DIR_POSITIVE, type Dir } from './directions';
+import { QUAD_FLOATS, SOLID, type BakedModel } from './bake.ts';
+import { DIR_AXIS, DIR_POSITIVE, type Dir } from './directions.ts';
 
 export const SIDE_WORDS = 8;
 export const COVERAGE_WORDS = 6 * SIDE_WORDS;

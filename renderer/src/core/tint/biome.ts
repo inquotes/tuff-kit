@@ -1,5 +1,5 @@
-import type { AssetSource } from '../types';
-import { colorMapLookup, readColorMap } from './colormap';
+import type { AssetSource } from '../types.ts';
+import { colorMapLookup, readColorMap } from './colormap.ts';
 
 /** The four colours a biome hands to tinted blocks, as 0xRRGGBB. */
 export interface BiomeColors {

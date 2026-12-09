@@ -4,10 +4,10 @@
  * ones, with Save View…, rename and delete.
  */
 
-import type { SavedViewEntry, TuffkitApi, ViewListing } from '../preload/api';
-import { checkViewName, DEFAULT_PERSPECTIVE, ORTHOGRAPHIC, PRESET_NAMES, presetView, type PresetName, type ProjectionKind, type View } from '../scene';
-import { h } from './dom';
-import type { Modal } from './modal';
+import type { SavedViewEntry, TuffkitApi, ViewListing } from '../preload/api.ts';
+import { checkViewName, DEFAULT_PERSPECTIVE, ORTHOGRAPHIC, PRESET_NAMES, presetView, type PresetName, type ProjectionKind, type View } from '../scene/index.ts';
+import { h } from './dom.ts';
+import type { Modal } from './modal.ts';
 
 const PRESET_LABELS: Record<PresetName, { label: string; title: string }> = {
   front: { label: 'Front', title: 'Front (from the south)' },

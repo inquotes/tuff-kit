@@ -1,5 +1,5 @@
-import type { BlockState } from '../types';
-import { blockLight, type BlockLight } from './blocks';
+import type { BlockState } from '../types.ts';
+import { blockLight, type BlockLight } from './blocks.ts';
 
 /** Per-state light facts as flat arrays, indexed like `BlockVolume.states`. */
 export interface LightTables {

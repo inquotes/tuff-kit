@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { containProjection, frameView, viewOfPlacement, type CameraPlacement, type Sphere, type Vec3 } from './framing';
-import { checkViewName, findViewByName, parseViewFile, serializeView, viewFileName } from './viewFile';
-import { DEFAULT_PERSPECTIVE, ORTHOGRAPHIC, presetView, type View } from './view';
+import { containProjection, frameView, viewOfPlacement, type CameraPlacement, type Sphere, type Vec3 } from './framing.ts';
+import { checkViewName, findViewByName, parseViewFile, serializeView, viewFileName } from './viewFile.ts';
+import { DEFAULT_PERSPECTIVE, ORTHOGRAPHIC, presetView, type View } from './view.ts';
 
 const FRAMING = { kind: 'fit-sphere', margin: 0.04 } as const;
 const REST = { name: 'saved', framing: FRAMING, aspect: null };

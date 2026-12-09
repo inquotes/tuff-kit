@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MISSING_TEXTURE } from '../../core/models';
-import { missingTextures } from './report';
+import { MISSING_TEXTURE } from '../../core/models/index.ts';
+import { missingTextures } from './report.ts';
 
 describe('missingTextures', () => {
   it('reports what this Schematic uses and the files lack, never the stand-in texture', () => {

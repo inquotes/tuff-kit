@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CliError, DEFAULT_SHOT_TIMEOUT_MS, parseLaunchArgs, parseSize, userArgs } from './cli';
+import { CliError, DEFAULT_SHOT_TIMEOUT_MS, parseLaunchArgs, parseRenderTarget, parseSize, userArgs } from './cli.ts';
 
 const cwd = '/work';
 
@@ -56,8 +56,7 @@ describe('parseLaunchArgs', () => {
       cwd,
     );
     expect(args.shot).toEqual({
-      out: '/work/out/a.png',
-      view: 'top-ortho',
+      renders: [{ view: 'top-ortho', out: '/work/out/a.png' }],
       width: 640,
       height: 480,
       transparent: true,
@@ -67,8 +66,7 @@ describe('parseLaunchArgs', () => {
 
   it('defaults the screenshot options', () => {
     expect(parseLaunchArgs(['a.litematic', '--shot=a.png'], cwd).shot).toEqual({
-      out: '/work/a.png',
-      view: undefined,
+      renders: [{ view: undefined, out: '/work/a.png' }],
       width: undefined,
       height: undefined,
       transparent: false,
@@ -81,11 +79,54 @@ describe('parseLaunchArgs', () => {
   });
 
   it('rejects screenshot options without --shot', () => {
-    expect(() => parseLaunchArgs(['a.litematic', '--view', 'top'], cwd)).toThrow(/only work together with --shot/);
+    expect(() => parseLaunchArgs(['a.litematic', '--view', 'top'], cwd)).toThrow(/only work together with --shot or --render/);
   });
 
   it('rejects a bad timeout', () => {
     expect(() => parseLaunchArgs(['a.litematic', '--shot', 'a.png', '--timeout', 'soon'], cwd)).toThrow(CliError);
+  });
+});
+
+describe('several Renders in one launch (--render)', () => {
+  it('keeps every --render in order, with the shared options', () => {
+    const args = parseLaunchArgs(
+      ['a.litematic', '--render', 'front-left=r/a.front-left.png', '--render=top=/abs/a.top.png', '--size', '1024x768', '--timeout', '90'],
+      cwd,
+    );
+    expect(args.shot).toEqual({
+      renders: [
+        { view: 'front-left', out: '/work/r/a.front-left.png' },
+        { view: 'top', out: '/abs/a.top.png' },
+      ],
+      width: 1024,
+      height: 768,
+      transparent: false,
+      timeoutMs: 90_000,
+    });
+  });
+
+  it('splits at the first =, so the path may hold one', () => {
+    expect(parseRenderTarget('side=out/a=b.png', (p) => `/w/${p}`)).toEqual({ view: 'side', out: '/w/out/a=b.png' });
+  });
+
+  it.each(['front-left', '=a.png', 'top=', ' =a.png'])('rejects --render %s', (text) => {
+    expect(() => parseLaunchArgs(['a.litematic', '--render', text], cwd)).toThrow(CliError);
+  });
+
+  it('rejects two Renders to one file', () => {
+    expect(() => parseLaunchArgs(['a.litematic', '--render', 'top=a.png', '--render', 'side=./a.png'], cwd)).toThrow(/same file/);
+  });
+
+  it('needs a Schematic', () => {
+    expect(() => parseLaunchArgs(['--render', 'top=a.png'], cwd)).toThrow(/--render needs a Schematic/);
+  });
+
+  it('does not mix with --shot, --view or --ui-script', () => {
+    expect(() => parseLaunchArgs(['a.litematic', '--render', 'top=a.png', '--shot', 'b.png'], cwd)).toThrow(/not both/);
+    expect(() => parseLaunchArgs(['a.litematic', '--render', 'top=a.png', '--view', 'side'], cwd)).toThrow(/--view only works with --shot/);
+    expect(() => parseLaunchArgs(['a.litematic', '--render', 'top=a.png', '--ui-script', 's.json', '--ui-out', 'w.png'], cwd)).toThrow(
+      /--ui-script/,
+    );
   });
 });
 

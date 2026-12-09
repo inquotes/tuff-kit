@@ -3,10 +3,10 @@
  * a container's contents, a head's owner… never a raw NBT dump. Plain data in, lines out.
  */
 
-import { flattenComponent, parseStoredComponent } from '../builtin/textComponent';
-import { readSignText, type SignSide } from '../builtin/signText';
-import type { NbtCompound, NbtValue } from '../types';
-import { isCompound } from '../nbt';
+import { flattenComponent, parseStoredComponent } from '../builtin/textComponent.ts';
+import { readSignText, type SignSide } from '../builtin/signText.ts';
+import type { NbtCompound, NbtValue } from '../types.ts';
+import { isCompound } from '../nbt/index.ts';
 
 export interface SummaryLine {
   /** Short label (`Front`, `Contents`); empty for a continuation line. */

@@ -7,12 +7,12 @@
  * counts above 1; vaults show single keys' rewards, so only the first copy is drawn).
  */
 
-import type { BlockState, NbtCompound } from '../types';
-import type { GeometrySource, SourceContext } from '../mesh/sources';
-import { itemBlockSource } from '../items/blockItems';
-import { parseItemStack, type ItemStack } from '../items';
-import { isCompound } from '../items/stack';
-import { Pose } from './boxes';
+import type { BlockState, NbtCompound } from '../types.ts';
+import type { GeometrySource, SourceContext } from '../mesh/sources.ts';
+import { itemBlockSource } from '../items/blockItems.ts';
+import { parseItemStack, type ItemStack } from '../items/index.ts';
+import { isCompound } from '../items/stack.ts';
+import { Pose } from './boxes.ts';
 
 export function isVault(state: BlockState): boolean {
   return state.name === 'minecraft:vault';

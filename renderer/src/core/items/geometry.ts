@@ -11,9 +11,9 @@
  *   east/west element whose y runs top-down, so (like the game's) its winding turns it outwards.
  */
 
-import type { RgbaImage } from '../atlas/png';
-import { bakeModel, CUTOUT, SOLID, TRANSLUCENT, type Layer, type TextureLookup } from '../mesh/bake';
-import type { ModelElement, ModelFace, ResolvedModel } from '../types';
+import type { RgbaImage } from '../atlas/png.ts';
+import { bakeModel, CUTOUT, SOLID, TRANSLUCENT, type Layer, type TextureLookup } from '../mesh/bake.ts';
+import type { ModelElement, ModelFace, ResolvedModel } from '../types.ts';
 
 /** One item quad before placement. */
 export interface ItemQuad {

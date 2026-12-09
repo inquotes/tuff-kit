@@ -2,8 +2,8 @@ import { mkdtempSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { presetView } from '../scene/view';
-import { resolveViewFolders, ViewStore } from './views';
+import { presetView } from '../scene/view.ts';
+import { resolveViewFolders, ViewStore } from './views.ts';
 
 const dirs: string[] = [];
 const temp = (): string => {

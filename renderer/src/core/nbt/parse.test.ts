@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { compoundKeys, NbtError, parseNbt } from './parse';
-import { TAG_COMPOUND, TAG_END, TAG_INT, TAG_STRING } from './parse';
-import { nbt, writeNbt } from './test-writer';
-import { encodeModifiedUtf8 } from './mutf8';
+import { compoundKeys, NbtError, parseNbt } from './parse.ts';
+import { TAG_COMPOUND, TAG_END, TAG_INT, TAG_STRING } from './parse.ts';
+import { nbt, writeNbt } from './test-writer.ts';
+import { encodeModifiedUtf8 } from './mutf8.ts';
 
 const everyTag = nbt.compound({
   byte: nbt.byte(-5),

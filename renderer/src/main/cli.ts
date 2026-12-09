@@ -3,6 +3,7 @@
  *
  *   tuff-kit-viewer [schematic.litematic] [--client-jar <path>] [--views-dir <path>]
  *   ... --shot <out.png> [--view <name>] [--size <W>x<H>] [--transparent] [--timeout <seconds>]
+ *   ... --render <view>=<out.png> [--render <view>=<out.png> …] [--size <W>x<H>] [--transparent] [--timeout <seconds>]
  *   ... --ui-script <steps.json> --ui-out <window.png> [--size <W>x<H>] [--timeout <seconds>]   (dev: drive a hidden window)
  *
  * Unknown `--switches` are ignored, because Chromium and Electron add their own.
@@ -11,10 +12,21 @@
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export interface ShotArgs {
+/** One Render a harness launch makes: a View and the PNG it goes to. */
+export interface ShotTarget {
+  /** Name of a built-in or saved View; `undefined` means the default View. */
+  readonly view: string | undefined;
   /** Absolute path of the PNG to write. */
   readonly out: string;
-  readonly view: string | undefined;
+}
+
+/**
+ * A headless launch (`--shot` or `--render`): read the jar and build the scene once, then Render
+ * every target in order, write the PNGs and quit.
+ */
+export interface ShotArgs {
+  /** At least one; every `out` is different. */
+  readonly renders: readonly ShotTarget[];
   readonly width: number | undefined;
   readonly height: number | undefined;
   readonly transparent: boolean;
@@ -51,8 +63,19 @@ export class CliError extends Error {
 export const DEFAULT_SHOT_TIMEOUT_MS = 60_000;
 
 const VALUE_FLAGS = new Set(['--client-jar', '--shot', '--view', '--size', '--timeout', '--views-dir', '--ui-script', '--ui-out']);
+/** Flags that may be given more than once; every value is kept. */
+const LIST_FLAGS = new Set(['--render']);
 const BOOLEAN_FLAGS = new Set(['--transparent']);
 const SHOT_ONLY_FLAGS = ['--view', '--size', '--transparent', '--timeout'];
+
+/** Reads `<view>=<out.png>`. The View is everything before the first `=`, so the path may hold one. */
+export function parseRenderTarget(text: string, abs: (path: string) => string): ShotTarget {
+  const eq = text.indexOf('=');
+  const view = eq === -1 ? '' : text.slice(0, eq).trim();
+  const out = eq === -1 ? '' : text.slice(eq + 1);
+  if (view === '' || out === '') throw new CliError(`--render must look like front-left=out/house.front-left.png, not "${text}"`);
+  return { view, out: abs(out) };
+}
 
 /**
  * The arguments meant for the app: `process.argv` without the executable, and
@@ -74,6 +97,7 @@ export function parseSize(text: string): { width: number; height: number } {
 
 export function parseLaunchArgs(args: readonly string[], cwd: string): LaunchArgs {
   const values = new Map<string, string>();
+  const lists = new Map<string, string[]>();
   const booleans = new Set<string>();
   const positionals: string[] = [];
 
@@ -90,12 +114,13 @@ export function parseLaunchArgs(args: readonly string[], cwd: string): LaunchArg
     }
     const eq = arg.indexOf('=');
     const flag = eq === -1 ? arg : arg.slice(0, eq);
-    if (VALUE_FLAGS.has(flag)) {
+    if (VALUE_FLAGS.has(flag) || LIST_FLAGS.has(flag)) {
       let value: string | undefined;
       if (eq !== -1) value = arg.slice(eq + 1);
       else value = args[++i];
       if (value === undefined || value === '') throw new CliError(`${flag} needs a value`);
-      values.set(flag, value);
+      if (LIST_FLAGS.has(flag)) lists.set(flag, [...(lists.get(flag) ?? []), value]);
+      else values.set(flag, value);
     } else if (BOOLEAN_FLAGS.has(flag)) {
       booleans.add(flag);
     }
@@ -109,6 +134,8 @@ export function parseLaunchArgs(args: readonly string[], cwd: string): LaunchArg
   const schematic = positionals[0];
   const clientJar = values.get('--client-jar');
   const shotOut = values.get('--shot');
+  const renderTexts = lists.get('--render') ?? [];
+  const headless = shotOut !== undefined || renderTexts.length > 0;
 
   const uiScriptPath = values.get('--ui-script');
   const timeoutOf = (): number => {
@@ -121,20 +148,29 @@ export function parseLaunchArgs(args: readonly string[], cwd: string): LaunchArg
   let shot: ShotArgs | undefined;
   let uiScript: UiScriptArgs | undefined;
   if (uiScriptPath !== undefined) {
-    if (shotOut !== undefined) throw new CliError('--ui-script and --shot can not be used together');
+    if (headless) throw new CliError('--ui-script can not be used together with --shot or --render');
     const out = values.get('--ui-out');
     if (out === undefined) throw new CliError('--ui-script needs --ui-out <window.png>');
     const sizeText = values.get('--size');
     const size = sizeText === undefined ? undefined : parseSize(sizeText);
     uiScript = { script: abs(uiScriptPath), out: abs(out), width: size?.width, height: size?.height, timeoutMs: timeoutOf() };
-  } else if (shotOut !== undefined) {
-    if (schematic === undefined) throw new CliError('--shot needs a Schematic to open');
+  } else if (headless) {
+    const mode = shotOut !== undefined ? '--shot' : '--render';
+    if (shotOut !== undefined && renderTexts.length > 0) throw new CliError('Use either --shot (one Render) or --render (any number), not both');
+    if (renderTexts.length > 0 && values.has('--view')) throw new CliError('--view only works with --shot; --render names its View as <view>=<out.png>');
+    if (schematic === undefined) throw new CliError(`${mode} needs a Schematic to open`);
+    const renders: ShotTarget[] =
+      shotOut !== undefined ? [{ view: values.get('--view'), out: abs(shotOut) }] : renderTexts.map((text) => parseRenderTarget(text, abs));
+    const seen = new Set<string>();
+    for (const target of renders) {
+      if (seen.has(target.out)) throw new CliError(`Two Renders would write the same file: ${target.out}`);
+      seen.add(target.out);
+    }
     const sizeText = values.get('--size');
     const size = sizeText === undefined ? undefined : parseSize(sizeText);
     const timeoutMs = timeoutOf();
     shot = {
-      out: abs(shotOut),
-      view: values.get('--view'),
+      renders,
       width: size?.width,
       height: size?.height,
       transparent: booleans.has('--transparent'),
@@ -142,7 +178,7 @@ export function parseLaunchArgs(args: readonly string[], cwd: string): LaunchArg
     };
   } else {
     const stray = SHOT_ONLY_FLAGS.filter((f) => values.has(f) || booleans.has(f));
-    if (stray.length > 0) throw new CliError(`${stray.join(', ')} only work together with --shot`);
+    if (stray.length > 0) throw new CliError(`${stray.join(', ')} only work together with --shot or --render`);
   }
 
   const viewsDir = values.get('--views-dir');

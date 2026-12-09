@@ -15,15 +15,19 @@
  *   {"key": "PageDown", "modifiers": ["control"]}       keyCode names as Electron's accelerators
  *   {"type": "text"}                            typed into the focused element
  *   {"open": "path/to/file.litematic"}          relative to the steps file
- *   {"dialog": "path/out.png" | null}           answer for the next native save dialog (null: cancel)
+ *   {"dialog": "path/out.png" | null}           answer for the next native file or folder dialog (null: cancel)
+ *   {"exec": ["node", "x.ts", "arg"], "background": false}
+ *                                               runs a program in another process (cwd: the steps file's
+ *                                               folder) and waits for it to exit 0; with background, doesn't wait
  *   {"resize": [width, height]}                 window content size
  *   {"capture": "name"}                         <out dir>/<name>.png
  */
 
+import { spawn } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { app, type BrowserWindow } from 'electron';
-import type { UiScriptArgs } from './cli';
+import type { UiScriptArgs } from './cli.ts';
 
 type Point = readonly [number, number];
 type Step = Record<string, unknown>;
@@ -132,6 +136,17 @@ export class UiScriptSession {
     } else if ('dialog' in step) {
       const answer = step['dialog'];
       this.dialogAnswers.push(answer === null ? null : path(String(answer)));
+    } else if ('exec' in step) {
+      const argv = step['exec'];
+      if (!Array.isArray(argv) || argv.length === 0 || !argv.every((a) => typeof a === 'string')) throw new Error('exec takes a list of strings');
+      const [command, ...args] = argv as string[];
+      const child = spawn(command!, args, { cwd: base, stdio: ['ignore', 'inherit', 'inherit'] });
+      const done = new Promise<void>((ok, fail) => {
+        child.on('error', fail);
+        child.on('exit', (code, signal) => (code === 0 ? ok() : fail(new Error(`${command} ended with ${signal ?? `exit code ${code}`}`))));
+      });
+      if (step['background'] === true) done.catch((error: unknown) => this.fail(`background exec: ${error instanceof Error ? error.message : String(error)}`));
+      else await done;
     } else if ('resize' in step) {
       const [w, h] = step['resize'] as Point;
       win.setContentSize(w, h);

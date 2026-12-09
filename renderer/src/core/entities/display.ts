@@ -9,17 +9,17 @@
  *   text_display:  rotY(π) · scale(−0.025), lines of `line_width` pixels, background behind
  */
 
-import { DEGREES, Pose } from '../builtin/boxes';
-import { flattenComponent, parseStoredComponent } from '../builtin/textComponent';
-import { parseItemStack, type ItemDisplayContext } from '../items';
-import { CUTOUT, TRANSLUCENT } from '../mesh/bake';
-import type { CellQuad } from '../mesh/sources';
-import type { RgbaImage } from '../atlas/png';
-import type { Entity, NbtCompound, NbtValue } from '../types';
-import type { EntityKit } from './kit';
-import { blockState, bool, compound, isCompound, num, numbers, rotation, str } from './nbt';
-import { addGlyphImages, lineQuads, rectQuad, splitLines } from './text';
-import type { EntityDrawing, EntityPiece, EntitySource } from './types';
+import { DEGREES, Pose } from '../builtin/boxes.ts';
+import { flattenComponent, parseStoredComponent } from '../builtin/textComponent.ts';
+import { parseItemStack, type ItemDisplayContext } from '../items/index.ts';
+import { CUTOUT, TRANSLUCENT } from '../mesh/bake.ts';
+import type { CellQuad } from '../mesh/sources.ts';
+import type { RgbaImage } from '../atlas/png.ts';
+import type { Entity, NbtCompound, NbtValue } from '../types.ts';
+import type { EntityKit } from './kit.ts';
+import { blockState, bool, compound, isCompound, num, numbers, rotation, str } from './nbt.ts';
+import { addGlyphImages, lineQuads, rectQuad, splitLines } from './text.ts';
+import type { EntityDrawing, EntityPiece, EntitySource } from './types.ts';
 
 /** A 3×3 row-major linear map and a translation. */
 export interface Affine {

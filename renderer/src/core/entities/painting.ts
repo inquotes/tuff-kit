@@ -6,14 +6,14 @@
  * `asset_id`, `width`, `height` in blocks), so every variant the jar knows is drawn.
  */
 
-import { readJson } from '../assets';
-import { DEGREES, entityShade, Pose } from '../builtin/boxes';
-import type { CellQuad } from '../mesh/sources';
-import type { AssetSource, Entity, Vec3 } from '../types';
-import { attachedBlock, paintingBlock, paintingCenter } from './hanging';
-import type { EntityKit } from './kit';
-import { facing2D, isCompound, namespaced, str, yRotOf, type Facing } from './nbt';
-import type { EntityDrawing, EntityPiece, EntitySource } from './types';
+import { readJson } from '../assets/index.ts';
+import { DEGREES, entityShade, Pose } from '../builtin/boxes.ts';
+import type { CellQuad } from '../mesh/sources.ts';
+import type { AssetSource, Entity, Vec3 } from '../types.ts';
+import { attachedBlock, paintingBlock, paintingCenter } from './hanging.ts';
+import type { EntityKit } from './kit.ts';
+import { facing2D, isCompound, namespaced, str, yRotOf, type Facing } from './nbt.ts';
+import type { EntityDrawing, EntityPiece, EntitySource } from './types.ts';
 
 export const PAINTING_BACK = 'minecraft:painting/back';
 

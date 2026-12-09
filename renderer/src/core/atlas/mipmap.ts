@@ -1,4 +1,4 @@
-import type { RgbaImage } from './png';
+import type { RgbaImage } from './png.ts';
 
 /** A texture's mipmap strategy after `auto` has been decided from its alpha. */
 export type ResolvedMipmapStrategy = 'mean' | 'cutout' | 'strict_cutout' | 'dark_cutout';

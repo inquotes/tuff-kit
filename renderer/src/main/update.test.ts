@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({ app: {}, Notification: {} }));
-const { updateSkipReason } = await import('./update');
+const { updateSkipReason } = await import('./update.ts');
 
 const packagedLinux = { isPackaged: true, platform: 'linux' as const, vars: { APPIMAGE: '/apps/tuff-kit-viewer.AppImage' } };
 

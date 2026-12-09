@@ -9,8 +9,8 @@
  * scale(1, -1, -1) · translate(0, -1, 0), and draws both sides (`entityCutout`).
  */
 
-import type { GeometrySource, SourceContext } from '../mesh/sources';
-import { bakeEntityModel, fixedCellPart, Pose, TexturePixels, type EntityModel } from './boxes';
+import type { GeometrySource, SourceContext } from '../mesh/sources.ts';
+import { bakeEntityModel, fixedCellPart, Pose, TexturePixels, type EntityModel } from './boxes.ts';
 
 const COLOURS = new Set([
   'white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray',

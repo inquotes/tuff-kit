@@ -1,4 +1,4 @@
-import type { AssetSource } from '../types';
+import type { AssetSource } from '../types.ts';
 
 export type AssetKind = 'texture' | 'textureMeta' | 'model' | 'blockstate';
 

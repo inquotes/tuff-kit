@@ -3,9 +3,9 @@
  * (`CuboidRotation`, `Quadrant.fromXYZAngles`, `BlockMath.getFaceTransformation`).
  */
 
-import type { ModelElement, ModelPlacement } from '../types';
-import { DIR_VECTORS, nearestDirection, type Dir } from './directions';
-import { IDENTITY, apply, axisRotation, isIdentity, multiply, quarterTurns, transpose, type Mat3 } from './matrix';
+import type { ModelElement, ModelPlacement } from '../types.ts';
+import { DIR_VECTORS, nearestDirection, type Dir } from './directions.ts';
+import { IDENTITY, apply, axisRotation, isIdentity, multiply, quarterTurns, transpose, type Mat3 } from './matrix.ts';
 
 const DEG = Math.PI / 180;
 

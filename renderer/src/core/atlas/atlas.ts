@@ -1,8 +1,8 @@
-import type { AssetSource } from '../types';
-import { crop, readTextureMeta } from './meta';
-import { buildMipmaps, type ResolvedMipmapStrategy } from './mipmap';
-import { packShelves } from './pack';
-import { decodeTexture, type RgbaImage } from './png';
+import type { AssetSource } from '../types.ts';
+import { crop, readTextureMeta } from './meta.ts';
+import { buildMipmaps, type ResolvedMipmapStrategy } from './mipmap.ts';
+import { packShelves } from './pack.ts';
+import { decodeTexture, type RgbaImage } from './png.ts';
 
 /** Which render layer a texture needs: no alpha, alpha-tested, or blended. */
 export type AlphaMode = 'opaque' | 'cutout' | 'translucent';

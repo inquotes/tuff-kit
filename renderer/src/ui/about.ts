@@ -1,8 +1,8 @@
 /** The About box: name and version, the Target version and its client jar, the disclaimer, licences. */
 
-import type { TuffkitApi } from '../preload/api';
-import { h } from './dom';
-import type { Modal } from './modal';
+import type { TuffkitApi } from '../preload/api.ts';
+import { h } from './dom.ts';
+import type { Modal } from './modal.ts';
 
 const DISCLAIMER = 'NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.';
 

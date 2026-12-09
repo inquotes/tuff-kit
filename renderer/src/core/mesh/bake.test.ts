@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { Direction, ModelElement, ModelFace, ResolvedModel } from '../types';
-import { bakeModel, CUTOUT, faceUvs, QUAD_FLOATS, SOLID, TRANSLUCENT, type BakedModel, type TextureLookup } from './bake';
-import { dirOf, DIRECTION_NAMES } from './directions';
-import { apply } from './matrix';
-import { elementMatrix, placementMatrix, rotateDirection, uvLockMatrix } from './rotation';
+import type { Direction, ModelElement, ModelFace, ResolvedModel } from '../types.ts';
+import { bakeModel, CUTOUT, faceUvs, QUAD_FLOATS, SOLID, TRANSLUCENT, type BakedModel, type TextureLookup } from './bake.ts';
+import { dirOf, DIRECTION_NAMES } from './directions.ts';
+import { apply } from './matrix.ts';
+import { elementMatrix, placementMatrix, rotateDirection, uvLockMatrix } from './rotation.ts';
 
 /** Atlas = the identity: sprite UVs come out unchanged. Layers by texture name. */
 const textures: TextureLookup = {

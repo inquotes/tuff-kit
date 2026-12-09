@@ -7,6 +7,52 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 ## What's here
 
 - [`renderer/`](renderer/): a desktop app for Linux and Windows that opens a Litematica Schematic and draws it the way Minecraft does. See [ADR 0001](docs/adr/0001-own-renderer-as-electron-desktop-app.md) for why it's built from scratch.
+- [`buildkit/`](buildkit/): the library a build script calls to make a Schematic (building pieces, hard checks, the `.litematic` writer), and the `tuff-kit` command. Its [README](buildkit/README.md) is the API reference. See [ADR 0002](docs/adr/0002-buildkit-in-typescript.md).
+- [`skills/`](skills/): what an agent follows to turn a Brief into a build: `build` (the workflow) and `style-guide` (how builds should look).
+
+## Making a build
+
+An agent (Claude Code or Codex) makes the Schematic; you give it a Brief and then Feedback. The two meet in a Build folder on disk, never directly ([ADR 0003](docs/adr/0003-build-folder-is-the-agent-contract.md)).
+
+1. Make a Workspace, a private folder outside this repo that holds your Palettes and Builds:
+
+   ```sh
+   node buildkit/bin/tuff-kit.ts init ~/tuff-kit-work
+   ```
+
+2. Save a Palette as `palettes/<name>.yaml` and write a Brief as `builds/<name>/brief.md`:
+
+   ```yaml
+   # palettes/tudor-cottage.yaml
+   name: tudor-cottage
+   version: "26.3"
+   families: [cobblestone, andesite, tuff, spruce, dark_oak, white_concrete, calcite, deepslate, diorite]
+   strict: false   # true: only these Families; false: a few bridging blocks are allowed
+   ```
+
+   ```markdown
+   ---
+   name: cottage
+   palette: tudor-cottage
+   size: 11x12x13      # largest W x H x D
+   style: tudor cottage
+   references: []      # pictures under refs/
+   ---
+   A small spruce-and-cobblestone cottage, about 7 by 9 blocks at the walls, on a cobblestone base.
+   ```
+
+3. Start an agent session **in this checkout** and paste one line:
+
+   > Use the build skill to start the Build in `/home/you/tuff-kit-work/builds/cottage/`.
+
+   The Run writes `build.ts`, Renders it, looks at the images, fixes it, and hands back exactly one Version: `cottage_v001.litematic` with `cottage_v001.notes.md`.
+4. Open the Version in the viewer. Write what you'd change into `cottage_v001.feedback.md`, then paste the same line with **revise** in place of **start**. For a different approach to the same Brief, ask for **a fresh take on** the Build.
+
+A Palette lists Families, not blocks: `spruce` allows spruce planks, logs, stripped logs and every stair, slab, fence and door made of them. `node buildkit/bin/tuff-kit.ts catalog <family or block>` looks one up, and `node renderer/scripts/catalog.ts --sheet <folder>` writes a page of every Family's colour. The block catalog is computed from your client jar and cached next to it (`blocks.json` in the game-file cache below).
+
+### Skills
+
+Skills live once in `skills/<name>/` in the Agent Skills `SKILL.md` format. `.claude/skills` and `.agents/skills` are relative symlinks to `skills/`, so Claude Code and Codex both find them when a session starts in the checkout; a new skill needs no new link. On Windows, clone with symlinks turned on (Developer Mode, then `git clone -c core.symlinks=true …`), or the links arrive as text files and neither agent sees the skills.
 
 ## Install
 
@@ -41,7 +87,7 @@ tuff-kit ships no Minecraft models or textures. The renderer reads them at run t
 3. tuff-kit's cache
 4. a download from Mojang, saved into the cache
 
-The cache is one folder per Target version, shared by every tuff-kit tool:
+The cache is one folder per Target version, shared by every tuff-kit tool. It also holds the block catalog, `blocks.json`:
 
 | OS | Folder |
 | --- | --- |
@@ -52,7 +98,7 @@ The client jar inside it is always named `client.jar`.
 
 ## Development
 
-Needs Node 24 and pnpm 12.
+Needs Node 24 and pnpm 12. `renderer/` and `buildkit/` are separate packages, each with its own `pnpm install`; buildkit has no runtime dependencies of its own and imports the renderer's `src/core` and `src/node` by relative path, so install both.
 
 ```sh
 cd renderer
@@ -62,9 +108,16 @@ pnpm test         # unit tests (the ones that need a client jar skip themselves 
 pnpm typecheck
 pnpm dist:linux   # build the AppImage into renderer/release/ (pnpm dist:win on Windows)
 pnpm dist:dir     # just the unpacked app, quicker to try
+
+cd ../buildkit
+pnpm install
+pnpm test
+pnpm typecheck
 ```
 
-Packaging is configured in [`renderer/electron-builder.config.ts`](renderer/electron-builder.config.ts); the icon is drawn by `renderer/build/make-icon.py`. Only code that runs in the app belongs in `dependencies`: electron-vite bundles everything else, so renderer libraries go in `devDependencies`. CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) typechecks, tests and builds every push and pull request.
+Plain `node` runs `buildkit/` and the renderer's `src/core` and `src/node` with no build step, which is how `node build.ts` works inside a Build folder. So in those folders every relative import names its `.ts` file, and only TypeScript syntax that Node can strip is allowed: no enums, namespaces or constructor parameter properties. `pnpm typecheck` enforces it.
+
+Packaging is configured in [`renderer/electron-builder.config.ts`](renderer/electron-builder.config.ts); the icon is drawn by `renderer/build/make-icon.py`. Only code that runs in the app belongs in `dependencies`: electron-vite bundles everything else, so renderer libraries go in `devDependencies`. CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) typechecks and tests both packages and builds the app on every push and pull request.
 
 ## Release
 

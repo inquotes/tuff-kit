@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { parseNbt } from '../nbt';
-import type { BlockVolume, NbtCompound, Schematic, Vec3 } from '../types';
-import { parseLitematic } from './litematic';
-import { buildVolume } from './volume';
+import { parseNbt } from '../nbt/index.ts';
+import type { BlockVolume, NbtCompound, Schematic, Vec3 } from '../types.ts';
+import { parseLitematic } from './litematic.ts';
+import { buildVolume } from './volume.ts';
 
 const samples = fileURLToPath(new URL('../../../samples/', import.meta.url));
 const MOSSFARM = `${samples}mossfarm/mossfarm.litematic`;

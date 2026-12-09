@@ -16,8 +16,8 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { decodeTexturesValue, textureHash } from '../../core/builtin/headProfile';
-import type { SkinRequest, SkinResponse } from '../../core/builtin/headSkin';
+import { decodeTexturesValue, textureHash } from '../../core/builtin/headProfile.ts';
+import type { SkinRequest, SkinResponse } from '../../core/builtin/headSkin.ts';
 
 export const TEXTURE_URL = 'https://textures.minecraft.net/texture/';
 export const PROFILE_URL = 'https://sessionserver.mojang.com/session/minecraft/profile/';
@@ -62,8 +62,10 @@ export class SkinStore {
   private readonly inFlight = new Map<string, Promise<unknown>>();
   private readonly timeoutMs: number;
   private readonly now: () => number;
+  private readonly options: SkinStoreOptions;
 
-  constructor(private readonly options: SkinStoreOptions) {
+  constructor(options: SkinStoreOptions) {
+    this.options = options;
     this.timeoutMs = options.timeoutMs ?? NETWORK_TIMEOUT_MS;
     this.now = options.now ?? Date.now;
   }

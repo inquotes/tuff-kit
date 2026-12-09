@@ -12,15 +12,15 @@
  * is drawn.
  */
 
-import { decodeTexture, type RgbaImage } from '../atlas/png';
-import { entityShade, type Pose } from '../builtin/boxes';
-import { bakeModel, CUTOUT, QUAD_FLOATS, SHADE_BYTES, SOLID, TRANSLUCENT, type Layer, type TextureLookup } from '../mesh/bake';
-import { DIR_VECTORS } from '../mesh/directions';
-import { resolveParts, type CellContext, type CellQuad, type GeometrySource } from '../mesh/sources';
-import { MISSING_TEXTURE } from '../models';
-import { MISSING_CUBE } from '../models/missing';
-import type { TintResolver } from '../tint';
-import type { AssetSource, BlockEntity, BlockState, BlockVolume, ResolvedModel } from '../types';
+import { decodeTexture, type RgbaImage } from '../atlas/png.ts';
+import { entityShade, type Pose } from '../builtin/boxes.ts';
+import { bakeModel, CUTOUT, QUAD_FLOATS, SHADE_BYTES, SOLID, TRANSLUCENT, type Layer, type TextureLookup } from '../mesh/bake.ts';
+import { DIR_VECTORS } from '../mesh/directions.ts';
+import { resolveParts, type CellContext, type CellQuad, type GeometrySource } from '../mesh/sources.ts';
+import { MISSING_TEXTURE } from '../models/index.ts';
+import { MISSING_CUBE } from '../models/missing.ts';
+import type { TintResolver } from '../tint/index.ts';
+import type { AssetSource, BlockEntity, BlockState, BlockVolume, ResolvedModel } from '../types.ts';
 
 export type BlockShading = 'entity' | 'block';
 
@@ -56,12 +56,12 @@ const EMPTY_VOLUME: BlockVolume = {
 export class EntityBlocks {
   private readonly cache = new Map<string, readonly BlockQuad[]>();
   private readonly lookup: TextureLookup;
+  private readonly sources: readonly GeometrySource[];
+  private readonly tint: TintResolver;
 
-  constructor(
-    private readonly sources: readonly GeometrySource[],
-    private readonly tint: TintResolver,
-    assets: AssetSource,
-  ) {
+  constructor(sources: readonly GeometrySource[], tint: TintResolver, assets: AssetSource) {
+    this.sources = sources;
+    this.tint = tint;
     this.lookup = spriteLookup(assets);
   }
 

@@ -1,6 +1,6 @@
-import type { BlockEntity, BlockState, Entity, NbtCompound, NbtValue, Region, Schematic, Vec3 } from '../types';
-import { compoundKeys, isCompound, parseNbt } from '../nbt';
-import { bitsPerEntry, unpackEntries } from './unpack';
+import type { BlockEntity, BlockState, Entity, NbtCompound, NbtValue, Region, Schematic, Vec3 } from '../types.ts';
+import { compoundKeys, isCompound, parseNbt } from '../nbt/index.ts';
+import { bitsPerEntry, unpackEntries } from './unpack.ts';
 
 export class SchematicError extends Error {
   override name = 'SchematicError';

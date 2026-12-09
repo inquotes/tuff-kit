@@ -4,12 +4,12 @@
  * section. Also shows invisible blocks as labelled outlines when asked.
  */
 
-import { isAir, isInvisible } from '../core/mesh';
-import { invisibleCells, pickBlock, summarizeBlockEntity, type ShapeLookup } from '../core/pick';
-import { NO_REGION, type Vec3 } from '../core/types';
-import { createMarkers, createSelectionOutline, disposeOverlay, type MarkerStyle, type Viewer, type WorldBox } from '../scene';
-import type { BuiltContent } from './content/buildContent';
-import { h } from './dom';
+import { isAir, isInvisible } from '../core/mesh/index.ts';
+import { invisibleCells, pickBlock, summarizeBlockEntity, type ShapeLookup } from '../core/pick/index.ts';
+import { NO_REGION, type Vec3 } from '../core/types.ts';
+import { createMarkers, createSelectionOutline, disposeOverlay, type MarkerStyle, type Viewer, type WorldBox } from '../scene/index.ts';
+import type { BuiltContent } from './content/buildContent.ts';
+import { h } from './dom.ts';
 
 /** A press that moves less than this (CSS px) and lasts less than CLICK_MS is a click, not a drag. */
 const CLICK_SLOP = 4;

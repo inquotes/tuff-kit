@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { BlockState } from '../types';
-import type { Pose } from './boxes';
-import { campfireItems, campfireSlotDirection, campfireSlotPose, isCampfire } from './campfire';
+import type { BlockState } from '../types.ts';
+import type { Pose } from './boxes.ts';
+import { campfireItems, campfireSlotDirection, campfireSlotPose, isCampfire } from './campfire.ts';
 
 const r = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 const at = (pose: Pose, x: number, y: number, z: number) => {

@@ -8,11 +8,11 @@
  * rotateY(−d.toYRot()) · rotateX(90°) · translate(−0.3125, −0.3125, 0) · scale(0.375).
  */
 
-import type { BlockState, NbtCompound } from '../types';
-import type { GeometrySource, SourceContext } from '../mesh/sources';
-import { itemBlockSource, type PlacedItem } from '../items/blockItems';
-import { readItemsBySlot, type ItemStack } from '../items';
-import { DEGREES, horizontalYRot, Pose } from './boxes';
+import type { BlockState, NbtCompound } from '../types.ts';
+import type { GeometrySource, SourceContext } from '../mesh/sources.ts';
+import { itemBlockSource, type PlacedItem } from '../items/blockItems.ts';
+import { readItemsBySlot, type ItemStack } from '../items/index.ts';
+import { DEGREES, horizontalYRot, Pose } from './boxes.ts';
 
 export const CAMPFIRE_SLOTS = 4;
 const BY_2D = ['south', 'west', 'north', 'east'] as const;

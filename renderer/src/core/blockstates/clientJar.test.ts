@@ -3,11 +3,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { AssetSource, BlockState, ModelPlacement } from '../types';
-import { texturePath } from '../models/ids';
-import { jarSource } from '../models/testing/sources';
-import { BlockModelResolver, pickModels, type BlockModels } from './BlockModelResolver';
-import type { BlockStateDefinition } from './definition';
+import type { AssetSource, BlockState, ModelPlacement } from '../types.ts';
+import { texturePath } from '../models/ids.ts';
+import { jarSource } from '../models/testing/sources.ts';
+import { BlockModelResolver, pickModels, type BlockModels } from './BlockModelResolver.ts';
+import type { BlockStateDefinition } from './definition.ts';
 
 const JAR = join(homedir(), 'MultiMC/libraries/com/mojang/minecraft/26.3/minecraft-26.3-client.jar');
 const PREFIX = 'assets/minecraft/blockstates/';

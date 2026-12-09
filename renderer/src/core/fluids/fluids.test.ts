@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { TRANSLUCENT } from '../mesh/bake';
-import type { CellQuad } from '../mesh/sources';
-import { OVERLAY, SOLID } from './blockFacts';
-import { cornerHeights, emitFluid, flowOf, scaleRgb, type FluidLook, type FluidNeighbourhood } from './fluidGeometry';
-import { amountOf, fluidCode, fluidOf, isFalling, kindOf, LAVA, WATER } from './fluidState';
-import { emitEndGateway, emitEndPortal } from './portal';
-import { sideCovers } from './source';
-import { readBlockTag } from './tags';
-import { layerColors, layerTransform } from '../../scene/portalMesh';
+import { TRANSLUCENT } from '../mesh/bake.ts';
+import type { CellQuad } from '../mesh/sources.ts';
+import { OVERLAY, SOLID } from './blockFacts.ts';
+import { cornerHeights, emitFluid, flowOf, scaleRgb, type FluidLook, type FluidNeighbourhood } from './fluidGeometry.ts';
+import { amountOf, fluidCode, fluidOf, isFalling, kindOf, LAVA, WATER } from './fluidState.ts';
+import { emitEndGateway, emitEndPortal } from './portal.ts';
+import { sideCovers } from './source.ts';
+import { readBlockTag } from './tags.ts';
+import { layerColors, layerTransform } from '../../scene/portalMesh.ts';
 
 const F = Math.fround;
 const SRC = fluidCode(WATER, 8, false);

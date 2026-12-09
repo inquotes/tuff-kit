@@ -1,6 +1,6 @@
-import { assetPath, readJson } from '../assets/files';
-import type { AssetSource } from '../types';
-import type { RgbaImage } from './png';
+import { assetPath, readJson } from '../assets/files.ts';
+import type { AssetSource } from '../types.ts';
+import type { RgbaImage } from './png.ts';
 
 export type MipmapStrategy = 'auto' | 'mean' | 'cutout' | 'strict_cutout' | 'dark_cutout';
 

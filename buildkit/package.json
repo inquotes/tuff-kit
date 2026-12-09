@@ -1,0 +1,23 @@
+{
+  "name": "buildkit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Building pieces, hard checks and the .litematic writer that a Run's build script calls.",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "bin": {
+    "tuff-kit": "./bin/tuff-kit.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

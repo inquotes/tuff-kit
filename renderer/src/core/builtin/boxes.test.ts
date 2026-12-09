@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CUTOUT, SOLID } from '../mesh/bake';
-import type { CellQuad } from '../mesh/sources';
-import { areaLayer, bakeEntityModel, boxFaceUvs, entityShade, Pose, type EntityModel } from './boxes';
+import { CUTOUT, SOLID } from '../mesh/bake.ts';
+import type { CellQuad } from '../mesh/sources.ts';
+import { areaLayer, bakeEntityModel, boxFaceUvs, entityShade, Pose, type EntityModel } from './boxes.ts';
 
 const round = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 const corners = (q: CellQuad) => [0, 1, 2, 3].map((i) => [q.positions[i * 3]!, q.positions[i * 3 + 1]!, q.positions[i * 3 + 2]!].map(round));

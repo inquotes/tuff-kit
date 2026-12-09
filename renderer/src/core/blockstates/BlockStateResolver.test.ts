@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { BlockState } from '../types';
-import { MISSING_MODEL, MISSING_TEXTURE } from '../models/missing';
-import { jsonSource } from '../models/testing/sources';
-import { BlockModelResolver, pickModels } from './BlockModelResolver';
-import { BlockStateResolver, type BlockStateResolution } from './BlockStateResolver';
+import type { BlockState } from '../types.ts';
+import { MISSING_MODEL, MISSING_TEXTURE } from '../models/missing.ts';
+import { jsonSource } from '../models/testing/sources.ts';
+import { BlockModelResolver, pickModels } from './BlockModelResolver.ts';
+import { BlockStateResolver, type BlockStateResolution } from './BlockStateResolver.ts';
 
 const bs = (name: string) => `assets/minecraft/blockstates/${name}.json`;
 const state = (name: string, properties: Record<string, string> = {}): BlockState => ({ name: `minecraft:${name}`, properties });

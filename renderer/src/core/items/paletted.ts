@@ -5,10 +5,10 @@
  * made here as run-time images under the sprite's own ID.
  */
 
-import { namespaced } from '../models/ids';
-import type { AssetSource } from '../types';
-import type { RgbaImage } from '../atlas/png';
-import { readJsonObject } from '../models/json';
+import { namespaced } from '../models/ids.ts';
+import type { AssetSource } from '../types.ts';
+import type { RgbaImage } from '../atlas/png.ts';
+import { readJsonObject } from '../models/json.ts';
 
 interface Permutation {
   readonly base: string;

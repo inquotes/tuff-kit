@@ -6,10 +6,10 @@
  * draws nothing (its textures may not be in the atlas).
  */
 
-import type { BlockEntity, BlockState, BlockVolume, NbtCompound } from '../types';
-import type { CellQuad, GeometrySource, SourceContext } from '../mesh/sources';
-import type { Pose } from '../builtin/boxes';
-import { createItemRenderer, type ItemDisplayContext, type ItemRenderer, type ItemStack } from './index';
+import type { BlockEntity, BlockState, BlockVolume, NbtCompound } from '../types.ts';
+import type { CellQuad, GeometrySource, SourceContext } from '../mesh/sources.ts';
+import type { Pose } from '../builtin/boxes.ts';
+import { createItemRenderer, type ItemDisplayContext, type ItemRenderer, type ItemStack } from './index.ts';
 
 /** One stack to draw, placed in the block. */
 export interface PlacedItem {

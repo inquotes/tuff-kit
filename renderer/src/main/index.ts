@@ -1,19 +1,22 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron';
-import { Channel, type StartupInfo } from '../preload/api';
-import { CliError, parseLaunchArgs, userArgs, type LaunchArgs } from './cli';
-import { findGameFiles, registerGameFilesScheme, serveGameFiles } from './gameFiles';
-import { readSchematic } from './openSchematic';
-import { ShotSession } from './shot';
-import { TARGET_VERSION } from './targetVersion';
-import { startAutoUpdate } from './update';
-import { cacheDir } from '../node/gamefiles';
-import { SkinStore } from '../node/skins';
-import { registerFeatureHandlers } from './features';
-import { UiScriptSession } from './uiScript';
-import { resolveViewFolders, ViewStore } from './views';
+import { Channel, type StartupInfo } from '../preload/api.ts';
+import { CliError, parseLaunchArgs, userArgs, type LaunchArgs } from './cli.ts';
+import { findGameFiles, registerGameFilesScheme, serveGameFiles } from './gameFiles.ts';
+import { readSchematic } from './openSchematic.ts';
+import { ShotSession } from './shot.ts';
+import { TARGET_VERSION } from '../core/targetVersion.ts';
+import { startAutoUpdate } from './update.ts';
+import { cacheDir } from '../node/gamefiles/index.ts';
+import { SkinStore } from '../node/skins/index.ts';
+import { registerFeatureHandlers } from './features.ts';
+import { UiScriptSession } from './uiScript.ts';
+import { repositoryRoot, resolveViewFolders, ViewStore } from './views.ts';
+import { FamilyCache, loadAppCatalog } from './families.ts';
+import { registerWorkspaceHandlers, sendWorkspaceChange } from './workspaceIpc.ts';
+import { WorkspaceService } from './workspaceService.ts';
 
 /** What a second launch hands to the running instance. */
 interface SecondLaunch {
@@ -33,7 +36,7 @@ function parseOrReport(args: readonly string[], cwd: string): LaunchArgs | undef
 
 const launchArgsRaw = userArgs(process.argv, process.defaultApp === true);
 const launch = parseOrReport(launchArgsRaw, process.cwd());
-const shotMode = launchArgsRaw.some((a) => a === '--shot' || a.startsWith('--shot='));
+const shotMode = launchArgsRaw.some((a) => /^--(shot|render)(=|$)/.test(a));
 
 // A bad command line is fatal only for the harness; a person still gets the window.
 if (launch === undefined && (shotMode || launchArgsRaw.some((a) => a.startsWith('--ui-script')))) process.exit(2);
@@ -68,7 +71,9 @@ async function openSchematic(path: string): Promise<void> {
     pendingOpens.push(path);
     return;
   }
-  const opened = await readSchematic(path);
+  const read = await readSchematic(path);
+  const version = read.ok ? workspace.versionOfPath(path) : undefined;
+  const opened = version === undefined ? read : { ...read, version };
   window.webContents.send(Channel.openSchematic, opened);
   if (!opened.ok) shot?.fail(`Could not open ${path}: ${opened.message}`);
 }
@@ -142,8 +147,8 @@ ipcMain.handle(Channel.openPath, (_event, path: unknown) => {
   return undefined;
 });
 
-ipcMain.handle(Channel.submitShot, (_event, png: unknown) => {
-  if (png instanceof Uint8Array) return shot?.write(png);
+ipcMain.handle(Channel.submitShot, (_event, index: unknown, png: unknown) => {
+  if (typeof index === 'number' && png instanceof Uint8Array) return shot?.write(index, png);
   shot?.fail('The window sent a Render that is not PNG bytes');
   return undefined;
 });
@@ -168,6 +173,35 @@ registerFeatureHandlers({
     }),
   ),
   gameFiles,
+  ...(uiScript === undefined ? {} : { takeDialogAnswer: () => uiScript.takeDialogAnswer() }),
+});
+
+/** The tuff-kit checkout the app runs from, if it does: where a Workspace's buildkit link can point. */
+function checkoutDir(): string | undefined {
+  if (app.isPackaged) return undefined;
+  const renderer = repositoryRoot(import.meta.dirname);
+  const checkout = renderer === undefined ? undefined : dirname(renderer);
+  return checkout !== undefined && existsSync(join(checkout, 'buildkit', 'package.json')) ? checkout : undefined;
+}
+
+const workspace = new WorkspaceService({
+  settingFile: join(app.getPath('userData'), 'workspace.json'),
+  checkout: checkoutDir(),
+  targetVersion: TARGET_VERSION,
+  onChange: (change) => sendWorkspaceChange(window, change),
+});
+void workspace.start();
+app.on('quit', () => workspace.close());
+
+registerWorkspaceHandlers({
+  window: () => window,
+  service: workspace,
+  families: new FamilyCache(async () => {
+    const status = await gameFiles;
+    if (!status.ok) throw new Error(status.message);
+    return loadAppCatalog(status.jar, TARGET_VERSION);
+  }),
+  openSchematic: (path) => openSchematic(path),
   ...(uiScript === undefined ? {} : { takeDialogAnswer: () => uiScript.takeDialogAnswer() }),
 });
 

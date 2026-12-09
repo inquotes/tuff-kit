@@ -7,11 +7,11 @@
  * frames the whole build for the image's own shape from the current direction.
  */
 
-import type { TuffkitApi } from '../preload/api';
-import type { View, Viewer } from '../scene';
-import { h } from './dom';
-import type { Modal } from './modal';
-import { loadSetting, saveSetting } from './settings';
+import type { TuffkitApi } from '../preload/api.ts';
+import type { View, Viewer } from '../scene/index.ts';
+import { h } from './dom.ts';
+import type { Modal } from './modal.ts';
+import { loadSetting, saveSetting } from './settings.ts';
 
 const MAX_SIDE = 8192;
 const PREVIEW_BOX = { width: 300, height: 190 };

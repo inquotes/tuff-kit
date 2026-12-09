@@ -1,8 +1,8 @@
-import type { Direction, ModelElement, ModelFace, Vec3 } from '../types';
-import { defaultFaceUv } from './defaultUv';
-import { isNumber, isObject } from './json';
-import { MISSING_TEXTURE } from './missing';
-import type { TextureResolution } from './textures';
+import type { Direction, ModelElement, ModelFace, Vec3 } from '../types.ts';
+import { defaultFaceUv } from './defaultUv.ts';
+import { isNumber, isObject } from './json.ts';
+import { MISSING_TEXTURE } from './missing.ts';
+import type { TextureResolution } from './textures.ts';
 
 const DIRECTIONS: readonly Direction[] = ['down', 'up', 'north', 'south', 'west', 'east'];
 

@@ -1,9 +1,9 @@
-import type { AssetSource, ModelElement, ResolvedModel } from '../types';
-import { parseElements } from './elements';
-import { modelPath, namespaced } from './ids';
-import { readJsonObject } from './json';
-import { MISSING_CUBE, MISSING_MODEL, missingModel } from './missing';
-import { parseTextureSlots, resolveTextureSlots, type TextureSlot } from './textures';
+import type { AssetSource, ModelElement, ResolvedModel } from '../types.ts';
+import { parseElements } from './elements.ts';
+import { modelPath, namespaced } from './ids.ts';
+import { readJsonObject } from './json.ts';
+import { MISSING_CUBE, MISSING_MODEL, missingModel } from './missing.ts';
+import { parseTextureSlots, resolveTextureSlots, type TextureSlot } from './textures.ts';
 
 /** One model file as written, before its parent chain is applied. */
 interface ModelFile {
@@ -32,8 +32,11 @@ export class ModelResolver {
   private readonly files = new Map<string, FileLoad>();
   private readonly models = new Map<string, ResolvedModel>();
   private readonly problemsById = new Map<string, readonly string[]>();
+  private readonly source: AssetSource;
 
-  constructor(private readonly source: AssetSource) {}
+  constructor(source: AssetSource) {
+    this.source = source;
+  }
 
   resolve(modelId: string): ResolvedModel {
     const id = namespaced(modelId);

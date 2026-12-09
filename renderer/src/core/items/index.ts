@@ -18,30 +18,30 @@
  * grey "?" sprite (`FALLBACK_TEXTURE`) and listed by `inspect`.
  */
 
-import type { NbtCompound, NbtValue, AssetSource } from '../types';
-import type { CellQuad, SourceContext } from '../mesh/sources';
-import { entityShade, Pose, TexturePixels } from '../builtin/boxes';
-import type { RgbaImage } from '../atlas/png';
-import { readTextureMeta, crop } from '../atlas/meta';
-import { readColorMap } from '../tint/colormap';
-import { readJsonObject } from '../models/json';
-import { patternAssetsFrom } from '../builtin/banner';
-import { potPatternTextures } from '../builtin/pot';
-import { readHeadProfile, profileKey, type HeadProfile } from '../builtin/headProfile';
-import { assetSkinId, fetchedSkinId } from '../builtin/head';
-import { decodeSkin, delay, fallbackSkinTexture, headRegion, SKIN_WAIT_MS, skinRequest } from '../builtin/headSkin';
-import { defaultSkin } from '../builtin/headProfile';
-import { evaluateModel, type Leaf } from './definitions';
-import { bakeGenerated, bakeElements, type ItemQuad, type SpritePixels } from './geometry';
-import { ItemModelLoader, type ItemModel } from './models';
-import { resolveSpecial, type SpecialDeps, type SpecialDraw } from './specials';
-import { evaluateTint, type TintContext } from './tints';
-import { paletteCandidates, palettedPermutations, permute } from './paletted';
-import { applyItemTransform, composePose, isLeftHand } from './transform';
-import { component, isCompound, nbtKey, parseItemStack, type ItemStack } from './stack';
+import type { NbtCompound, NbtValue, AssetSource } from '../types.ts';
+import type { CellQuad, SourceContext } from '../mesh/sources.ts';
+import { entityShade, Pose, TexturePixels } from '../builtin/boxes.ts';
+import type { RgbaImage } from '../atlas/png.ts';
+import { readTextureMeta, crop } from '../atlas/meta.ts';
+import { readColorMap } from '../tint/colormap.ts';
+import { readJsonObject } from '../models/json.ts';
+import { patternAssetsFrom } from '../builtin/banner.ts';
+import { potPatternTextures } from '../builtin/pot.ts';
+import { readHeadProfile, profileKey, type HeadProfile } from '../builtin/headProfile.ts';
+import { assetSkinId, fetchedSkinId } from '../builtin/head.ts';
+import { decodeSkin, delay, fallbackSkinTexture, headRegion, SKIN_WAIT_MS, skinRequest } from '../builtin/headSkin.ts';
+import { defaultSkin } from '../builtin/headProfile.ts';
+import { evaluateModel, type Leaf } from './definitions.ts';
+import { bakeGenerated, bakeElements, type ItemQuad, type SpritePixels } from './geometry.ts';
+import { ItemModelLoader, type ItemModel } from './models.ts';
+import { resolveSpecial, type SpecialDeps, type SpecialDraw } from './specials.ts';
+import { evaluateTint, type TintContext } from './tints.ts';
+import { paletteCandidates, palettedPermutations, permute } from './paletted.ts';
+import { applyItemTransform, composePose, isLeftHand } from './transform.ts';
+import { component, isCompound, nbtKey, parseItemStack, type ItemStack } from './stack.ts';
 
 export { parseItemStack, type ItemStack };
-export { DEFAULTED_PROPERTIES, EVALUATED_PROPERTIES } from './definitions';
+export { DEFAULTED_PROPERTIES, EVALUATED_PROPERTIES } from './definitions.ts';
 
 /** 26.3's `ItemDisplayContext`, by serialised name. */
 export type ItemDisplayContext =
@@ -176,8 +176,10 @@ class ItemRendererImpl implements ItemRenderer {
   private potPatterns: Map<string, string> | undefined;
   private permutations: ReturnType<typeof palettedPermutations> | undefined;
   private readonly deps: SpecialDeps;
+  private readonly context: SourceContext;
 
-  constructor(private readonly context: SourceContext) {
+  constructor(context: SourceContext) {
+    this.context = context;
     this.assets = context.assets;
     this.loader = new ItemModelLoader(context.assets, context.resolver.models);
     this.pixels = new TexturePixels(context.assets);

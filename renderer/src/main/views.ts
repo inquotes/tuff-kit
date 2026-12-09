@@ -13,9 +13,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import type { View } from '../scene/view';
-import { checkViewName, parseViewFile, serializeView, viewFileName, VIEW_FILE_EXTENSION } from '../scene/viewFile';
-import type { SavedViewEntry, ViewListing, ViewSaveResult } from '../preload/api';
+import type { View } from '../scene/view.ts';
+import { checkViewName, parseViewFile, serializeView, viewFileName, VIEW_FILE_EXTENSION } from '../scene/viewFile.ts';
+import type { SavedViewEntry, ViewListing, ViewSaveResult } from '../preload/api.ts';
 
 export interface ViewFolders {
   /** Read and written. */

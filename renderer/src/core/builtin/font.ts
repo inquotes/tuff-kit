@@ -17,9 +17,9 @@
  * `FontSet`.
  */
 
-import { readJson } from '../assets';
-import { decodeTexture, type RgbaImage } from '../atlas/png';
-import type { AssetSource } from '../types';
+import { readJson } from '../assets/index.ts';
+import { decodeTexture, type RgbaImage } from '../atlas/png.ts';
+import type { AssetSource } from '../types.ts';
 
 /** Where a glyph's quad sits relative to the pen position, in text pixels (y down). */
 export interface GlyphSprite {

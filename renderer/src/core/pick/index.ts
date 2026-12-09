@@ -1,5 +1,5 @@
-export { FULL_BOX, pickBlock, type Box, type CellShape, type PickGrid, type PickHit, type Ray } from './ray';
-export { createShapeLookup, elementBox, partBoxes, type ShapeLookup, type ShapeOptions } from './shapes';
+export { FULL_BOX, pickBlock, type Box, type CellShape, type PickGrid, type PickHit, type Ray } from './ray.ts';
+export { createShapeLookup, elementBox, partBoxes, type ShapeLookup, type ShapeOptions } from './shapes.ts';
 export {
   buildMask,
   clampLayers,
@@ -9,5 +9,5 @@ export {
   regionBlockCounts,
   type InvisibleCell,
   type MaskSettings,
-} from './mask';
-export { componentText, itemName, summarizeBlockEntity, type SummaryLine } from './blockEntity';
+} from './mask.ts';
+export { componentText, itemName, summarizeBlockEntity, type SummaryLine } from './blockEntity.ts';

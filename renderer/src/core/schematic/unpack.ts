@@ -1,4 +1,4 @@
-import { LITTLE_ENDIAN_HOST } from '../nbt';
+import { LITTLE_ENDIAN_HOST } from '../nbt/index.ts';
 
 /** Litematica's entry width for a Block-state table of `tableLength` entries: at least 2 bits. */
 export function bitsPerEntry(tableLength: number): number {

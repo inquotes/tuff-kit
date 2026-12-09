@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import * as layers from './layerState';
+import * as layers from './layerState.ts';
 
 const SIZE_Y = 31;
 const bounds = (s: layers.LayerState) => [s.settings.minY, s.settings.maxY];

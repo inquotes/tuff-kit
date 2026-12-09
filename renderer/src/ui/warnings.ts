@@ -3,8 +3,8 @@
  * how it shows on screen; long lists are cut with a "more" line.
  */
 
-import type { CountedName, LoadReport } from './content/report';
-import { h } from './dom';
+import type { CountedName, LoadReport } from './content/report.ts';
+import { h } from './dom.ts';
 
 const MAX_ROWS = 12;
 

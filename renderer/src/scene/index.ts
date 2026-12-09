@@ -1,4 +1,4 @@
-export { Viewer, type CaptureOptions, type FrameTimings, type WorldRay } from './Viewer';
+export { Viewer, type CaptureOptions, type FrameTimings, type WorldRay } from './Viewer.ts';
 export {
   BUILT_IN_VIEWS,
   DEFAULT_PERSPECTIVE,
@@ -13,12 +13,12 @@ export {
   type View,
   type ViewFraming,
   type ViewProjection,
-} from './view';
-export { disposeObject } from './dispose';
-export { createAtlasTexture } from './atlasTexture';
-export { BlockMeshObject, createBlockMaterials, type BlockLayerName } from './blockMesh';
-export { PortalMeshObject, readPortalLook, type PortalLook } from './portalMesh';
-export { createMarkers, createSelectionOutline, disposeOverlay, type Marker, type MarkerStyle, type WorldBox } from './overlays';
+} from './view.ts';
+export { disposeObject } from './dispose.ts';
+export { createAtlasTexture } from './atlasTexture.ts';
+export { BlockMeshObject, createBlockMaterials, type BlockLayerName } from './blockMesh.ts';
+export { PortalMeshObject, readPortalLook, type PortalLook } from './portalMesh.ts';
+export { createMarkers, createSelectionOutline, disposeOverlay, type Marker, type MarkerStyle, type WorldBox } from './overlays.ts';
 export {
   checkViewName,
   findViewByName,
@@ -27,5 +27,5 @@ export {
   viewFileName,
   VIEW_FILE_EXTENSION,
   type ParsedViewFile,
-} from './viewFile';
-export { containProjection, viewOfPlacement, type CameraPlacement } from './framing';
+} from './viewFile.ts';
+export { containProjection, viewOfPlacement, type CameraPlacement } from './framing.ts';

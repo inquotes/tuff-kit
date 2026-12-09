@@ -7,16 +7,16 @@
  * - `portalSource`: end portal and end gateway surfaces, as portal quads for the starfield material.
  */
 
-import type { BlockModelResolver } from '../blockstates/BlockModelResolver';
-import { TRANSLUCENT, SOLID as SOLID_LAYER } from '../mesh/bake';
-import { COVERAGE_WORDS, SIDE_WORDS } from '../mesh/coverage';
-import type { CellContext, GeometrySource, SourceContext, StatePart } from '../mesh/sources';
-import type { BlockState, BlockVolume } from '../types';
-import { blockFacts } from './blockFacts';
-import { emitFluid, FluidQuadScratch, type FluidLook, type FluidNeighbourhood } from './fluidGeometry';
-import { fluidOf, isFluidBlock, kindOf, WATER } from './fluidState';
-import { emitEndGateway, emitEndPortal } from './portal';
-import { readBlockTag } from './tags';
+import type { BlockModelResolver } from '../blockstates/BlockModelResolver.ts';
+import { TRANSLUCENT, SOLID as SOLID_LAYER } from '../mesh/bake.ts';
+import { COVERAGE_WORDS, SIDE_WORDS } from '../mesh/coverage.ts';
+import type { CellContext, GeometrySource, SourceContext, StatePart } from '../mesh/sources.ts';
+import type { BlockState, BlockVolume } from '../types.ts';
+import { blockFacts } from './blockFacts.ts';
+import { emitFluid, FluidQuadScratch, type FluidLook, type FluidNeighbourhood } from './fluidGeometry.ts';
+import { fluidOf, isFluidBlock, kindOf, WATER } from './fluidState.ts';
+import { emitEndGateway, emitEndPortal } from './portal.ts';
+import { readBlockTag } from './tags.ts';
 
 const ALL_SIDES = 0x3f;
 

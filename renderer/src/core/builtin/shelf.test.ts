@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { memorySource } from '../assets';
-import { BlockModelResolver } from '../blockstates/BlockModelResolver';
-import type { CellContext, CellQuad, StatePart } from '../mesh/sources';
-import type { BlockEntity, BlockState, BlockVolume, NbtCompound } from '../types';
-import type { ItemBounds, ItemStack } from '../items';
-import { Pose } from './boxes';
-import { isShelf, shelfItems, shelfLift, shelfSlotPose, shelfSource } from './shelf';
-import { isVault, VAULT_ITEM_POSE, vaultDisplayItem, vaultSource } from './vault';
+import { memorySource } from '../assets/index.ts';
+import { BlockModelResolver } from '../blockstates/BlockModelResolver.ts';
+import type { CellContext, CellQuad, StatePart } from '../mesh/sources.ts';
+import type { BlockEntity, BlockState, BlockVolume, NbtCompound } from '../types.ts';
+import type { ItemBounds, ItemStack } from '../items/index.ts';
+import { Pose } from './boxes.ts';
+import { isShelf, shelfItems, shelfLift, shelfSlotPose, shelfSource } from './shelf.ts';
+import { isVault, VAULT_ITEM_POSE, vaultDisplayItem, vaultSource } from './vault.ts';
 
 const r = (v: number) => Math.round(v * 1e4) / 1e4 + 0;
 const at = (pose: Pose, x: number, y: number, z: number) => {

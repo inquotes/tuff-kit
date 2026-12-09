@@ -1,4 +1,4 @@
-import type { Vec3 } from '../types';
+import type { Vec3 } from '../types.ts';
 
 /** What `computeLight` needs: the volume's cells and, per state index, how it lights. */
 export interface LightInput {

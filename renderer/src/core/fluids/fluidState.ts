@@ -11,7 +11,7 @@
  *   `SeagrassBlock`, `TallSeagrassBlock`).
  */
 
-import type { BlockState } from '../types';
+import type { BlockState } from '../types.ts';
 
 /** Fluid kinds; `Fluid.isSame` treats the still and flowing forms of one fluid as the same. */
 export const NO_FLUID = 0;

@@ -1,4 +1,4 @@
-import type { TuffkitApi } from '../preload/api';
+import type { TuffkitApi } from '../preload/api.ts';
 
 declare global {
   interface Window {

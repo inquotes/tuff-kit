@@ -13,8 +13,8 @@
  * Per layer the game applies the display transform, then the definition's transformation.
  */
 
-import { Pose } from '../builtin/boxes';
-import type { ItemDisplayContext } from './index';
+import { Pose } from '../builtin/boxes.ts';
+import type { ItemDisplayContext } from './index.ts';
 
 export type V3 = readonly [number, number, number];
 

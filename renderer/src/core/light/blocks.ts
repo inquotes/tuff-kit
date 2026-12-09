@@ -1,5 +1,5 @@
-import type { BlockState } from '../types';
-import { DIMMING_BLOCKS, DIMMING_BRIGHT_SHADE, SOLID_BLOCKS } from './blockData';
+import type { BlockState } from '../types.ts';
+import { DIMMING_BLOCKS, DIMMING_BRIGHT_SHADE, SOLID_BLOCKS } from './blockData.ts';
 
 /**
  * How one block state takes part in lighting, as 26.3 defines it.

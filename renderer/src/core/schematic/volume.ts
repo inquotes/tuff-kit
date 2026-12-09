@@ -1,5 +1,5 @@
-import { NO_REGION, type BlockEntity, type BlockState, type BlockVolume, type Entity, type Schematic, type Vec3 } from '../types';
-import { MAX_CELLS, SchematicError } from './litematic';
+import { NO_REGION, type BlockEntity, type BlockState, type BlockVolume, type Entity, type Schematic, type Vec3 } from '../types.ts';
+import { MAX_CELLS, SchematicError } from './litematic.ts';
 
 const AIR: BlockState = { name: 'minecraft:air', properties: {} };
 

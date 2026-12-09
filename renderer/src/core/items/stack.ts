@@ -4,9 +4,9 @@
  * renderer reads (so everything downstream sees one layout).
  */
 
-import { isCompound } from '../nbt';
-import { namespaced } from '../models/ids';
-import type { NbtCompound, NbtValue } from '../types';
+import { isCompound } from '../nbt/index.ts';
+import { namespaced } from '../models/ids.ts';
+import type { NbtCompound, NbtValue } from '../types.ts';
 
 export interface ItemStack {
   readonly id: string;

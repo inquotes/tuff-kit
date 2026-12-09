@@ -1,11 +1,11 @@
 import { stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import type { ClientJar } from '../../core/types';
-import { downloadVerified, findClientDownload } from './download';
-import { cacheDirFor, launcherCandidates, type Machine } from './locations';
+import type { ClientJar } from '../../core/types.ts';
+import { downloadVerified, findClientDownload } from './download.ts';
+import { cacheDirFor, launcherCandidates, type Machine } from './locations.ts';
 
-export { launcherCandidates, type Candidate, type Machine } from './locations';
+export { launcherCandidates, type Candidate, type Machine } from './locations.ts';
 
 export interface LocateOptions {
   /** Target version, e.g. '26.3'. */

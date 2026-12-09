@@ -1,4 +1,4 @@
-import type { AssetSource } from '../types';
+import type { AssetSource } from '../types.ts';
 
 /**
  * Layers sources so the first one that has a path wins: a resource pack first,

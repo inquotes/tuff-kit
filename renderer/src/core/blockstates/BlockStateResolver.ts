@@ -1,8 +1,8 @@
-import type { AssetSource, BlockState } from '../types';
-import { blockstatePath, namespaced } from '../models/ids';
-import { readJsonObject } from '../models/json';
-import { MISSING_MODEL } from '../models/missing';
-import { parseDefinition, type BlockStateDefinition, type PlacementPart, type VariantEntry } from './definition';
+import type { AssetSource, BlockState } from '../types.ts';
+import { blockstatePath, namespaced } from '../models/ids.ts';
+import { readJsonObject } from '../models/json.ts';
+import { MISSING_MODEL } from '../models/missing.ts';
+import { parseDefinition, type BlockStateDefinition, type PlacementPart, type VariantEntry } from './definition.ts';
 
 export type BlockStateResolution =
   /** An Unknown block: the Target version has no blockstate file for this name. */
@@ -30,8 +30,11 @@ type DefinitionLoad =
 export class BlockStateResolver {
   private readonly definitions = new Map<string, DefinitionLoad>();
   private readonly states = new Map<string, BlockStateResolution>();
+  private readonly source: AssetSource;
 
-  constructor(private readonly source: AssetSource) {}
+  constructor(source: AssetSource) {
+    this.source = source;
+  }
 
   resolve(state: BlockState): BlockStateResolution {
     const key = stateKey(state);

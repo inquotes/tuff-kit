@@ -5,13 +5,13 @@
  * quads its source emits. Water and lava are soft (see `CellShape.soft`).
  */
 
-import type { ModelPart } from '../blockstates/BlockModelResolver';
-import { fluidOf, isFluidBlock } from '../fluids/fluidState';
-import { apply, type Mat3 } from '../mesh/matrix';
-import { elementMatrix, placementMatrix } from '../mesh/rotation';
-import { isAir, isInvisible, type CellContext, type CellQuad, type StatePart } from '../mesh/sources';
-import type { BlockVolume, ModelElement, ModelPlacement, Vec3 } from '../types';
-import { FULL_BOX, type Box, type CellShape } from './ray';
+import type { ModelPart } from '../blockstates/BlockModelResolver.ts';
+import { fluidOf, isFluidBlock } from '../fluids/fluidState.ts';
+import { apply, type Mat3 } from '../mesh/matrix.ts';
+import { elementMatrix, placementMatrix } from '../mesh/rotation.ts';
+import { isAir, isInvisible, type CellContext, type CellQuad, type StatePart } from '../mesh/sources.ts';
+import type { BlockVolume, ModelElement, ModelPlacement, Vec3 } from '../types.ts';
+import { FULL_BOX, type Box, type CellShape } from './ray.ts';
 
 /** Flat elements (rails, dust, ladders) get this much thickness so they can be clicked. */
 const MIN_THICKNESS = 1 / 16;

@@ -5,11 +5,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { openZip } from '../assets/zip';
-import { BlockModelResolver } from '../blockstates/BlockModelResolver';
-import { createTintResolver } from '../tint';
-import { Pose } from '../builtin/boxes';
-import { createItemRenderer, ITEM_DISPLAY_CONTEXTS, type ItemStack } from './index';
+import { openZip } from '../assets/zip.ts';
+import { BlockModelResolver } from '../blockstates/BlockModelResolver.ts';
+import { createTintResolver } from '../tint/index.ts';
+import { Pose } from '../builtin/boxes.ts';
+import { createItemRenderer, ITEM_DISPLAY_CONTEXTS, type ItemStack } from './index.ts';
 
 const JAR = join(homedir(), 'MultiMC/libraries/com/mojang/minecraft/26.3/minecraft-26.3-client.jar');
 

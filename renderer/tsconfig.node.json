@@ -1,0 +1,10 @@
+{
+  // Code that plain `node` runs with no build step (build scripts import it through buildkit),
+  // so it may only use TypeScript syntax that Node can strip: no enums, namespaces or parameter properties.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "erasableSyntaxOnly": true
+  },
+  "include": ["src/core", "src/node"]
+}
