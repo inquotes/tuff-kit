@@ -1,0 +1,5 @@
+allowBuilds:
+  electron: true
+  esbuild: true
+  # Squirrel.Windows support pulled in by electron-builder; we build NSIS, so its postinstall isn't needed.
+  electron-winstaller: false

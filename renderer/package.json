@@ -1,0 +1,43 @@
+{
+  "name": "tuff-kit-renderer",
+  "version": "0.1.0",
+  "private": true,
+  "productName": "tuff-kit",
+  "description": "Desktop viewer that renders Litematica schematics the way Minecraft draws them.",
+  "author": "inquotes",
+  "homepage": "https://github.com/inquotes/tuff-kit",
+  "repository": "github:inquotes/tuff-kit",
+  "license": "MIT",
+  "type": "module",
+  "main": "out/main/index.js",
+  "desktopName": "tuff-kit-viewer.desktop",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "shot": "node scripts/shot.ts",
+    "ui-shot": "node scripts/ui-shot.ts",
+    "dist:dir": "electron-vite build && electron-builder --config electron-builder.config.ts --dir --publish never",
+    "dist:linux": "electron-vite build && electron-builder --config electron-builder.config.ts --linux --publish never",
+    "dist:win": "electron-vite build && electron-builder --config electron-builder.config.ts --win --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "fast-png": "^8.0.0",
+    "fflate": "^0.8.4",
+    "three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}

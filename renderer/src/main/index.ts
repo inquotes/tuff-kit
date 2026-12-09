@@ -1,0 +1,198 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron';
+import { Channel, type StartupInfo } from '../preload/api';
+import { CliError, parseLaunchArgs, userArgs, type LaunchArgs } from './cli';
+import { findGameFiles, registerGameFilesScheme, serveGameFiles } from './gameFiles';
+import { readSchematic } from './openSchematic';
+import { ShotSession } from './shot';
+import { TARGET_VERSION } from './targetVersion';
+import { startAutoUpdate } from './update';
+import { cacheDir } from '../node/gamefiles';
+import { SkinStore } from '../node/skins';
+import { registerFeatureHandlers } from './features';
+import { UiScriptSession } from './uiScript';
+import { resolveViewFolders, ViewStore } from './views';
+
+/** What a second launch hands to the running instance. */
+interface SecondLaunch {
+  readonly args: string[];
+  readonly cwd: string;
+}
+
+function parseOrReport(args: readonly string[], cwd: string): LaunchArgs | undefined {
+  try {
+    return parseLaunchArgs(args, cwd);
+  } catch (error) {
+    if (!(error instanceof CliError)) throw error;
+    console.error(`tuff-kit: ${error.message}`);
+    return undefined;
+  }
+}
+
+const launchArgsRaw = userArgs(process.argv, process.defaultApp === true);
+const launch = parseOrReport(launchArgsRaw, process.cwd());
+const shotMode = launchArgsRaw.some((a) => a === '--shot' || a.startsWith('--shot='));
+
+// A bad command line is fatal only for the harness; a person still gets the window.
+if (launch === undefined && (shotMode || launchArgsRaw.some((a) => a.startsWith('--ui-script')))) process.exit(2);
+
+const shot = launch?.shot === undefined ? undefined : new ShotSession(launch.shot);
+// Dev harness: a script drives the hidden window (`pnpm ui-shot`).
+const uiScript = launch?.uiScript === undefined ? undefined : new UiScriptSession(launch.uiScript, (path) => openSchematic(path));
+
+if (shot !== undefined || uiScript !== undefined) {
+  // A throwaway profile, so harness runs neither touch nor collide with the user's.
+  const profile = mkdtempSync(join(tmpdir(), 'tuff-kit-shot-'));
+  app.setPath('userData', profile);
+  app.on('quit', () => rmSync(profile, { recursive: true, force: true }));
+} else {
+  const handOff: SecondLaunch = { args: launchArgsRaw, cwd: process.cwd() };
+  // The running instance gets our arguments through 'second-instance'.
+  if (!app.requestSingleInstanceLock(handOff)) process.exit(0);
+}
+
+registerGameFilesScheme();
+
+let window: BrowserWindow | undefined;
+let windowReady = false;
+const pendingOpens: string[] = launch?.schematicPath === undefined ? [] : [launch.schematicPath];
+
+const gameFiles = findGameFiles(launch?.clientJarPath, (received, total) => {
+  window?.webContents.send(Channel.gameFilesProgress, received, total);
+});
+
+async function openSchematic(path: string): Promise<void> {
+  if (window === undefined || !windowReady) {
+    pendingOpens.push(path);
+    return;
+  }
+  const opened = await readSchematic(path);
+  window.webContents.send(Channel.openSchematic, opened);
+  if (!opened.ok) shot?.fail(`Could not open ${path}: ${opened.message}`);
+}
+
+function createWindow(): BrowserWindow {
+  const win = new BrowserWindow({
+    width: uiScript?.args.width ?? 1280,
+    height: uiScript?.args.height ?? 800,
+    useContentSize: uiScript !== undefined,
+    minWidth: 640,
+    minHeight: 400,
+    show: false,
+    title: 'tuff-kit',
+    backgroundColor: '#15171b',
+    webPreferences: {
+      preload: join(import.meta.dirname, '../preload/index.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      // A hidden harness window must keep running timers and rendering.
+      backgroundThrottling: shot === undefined && uiScript === undefined,
+    },
+  });
+
+  if (shot === undefined && uiScript === undefined) win.once('ready-to-show', () => win.show());
+  else shot?.watch(win.webContents);
+  uiScript?.watch(win);
+
+  win.webContents.on('will-navigate', (event) => event.preventDefault());
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  if (!app.isPackaged) {
+    win.webContents.on('before-input-event', (_event, input) => {
+      if (input.type === 'keyDown' && input.key === 'F12') win.webContents.toggleDevTools();
+    });
+  }
+
+  const devUrl = process.env['ELECTRON_RENDERER_URL'];
+  if (devUrl !== undefined && !app.isPackaged) void win.loadURL(devUrl);
+  else void win.loadFile(join(import.meta.dirname, '../renderer/index.html'));
+  return win;
+}
+
+ipcMain.handle(Channel.ready, async (): Promise<StartupInfo> => {
+  windowReady = true;
+  const info: StartupInfo = {
+    targetVersion: TARGET_VERSION,
+    gameFiles: await gameFiles,
+    shot: shot?.request ?? null,
+    harness: uiScript !== undefined,
+  };
+  for (const path of pendingOpens.splice(0)) void openSchematic(path);
+  return info;
+});
+
+ipcMain.handle(Channel.showOpenDialog, async () => {
+  if (window === undefined) return;
+  const result = await dialog.showOpenDialog(window, {
+    title: 'Open Schematic',
+    properties: ['openFile'],
+    filters: [
+      { name: 'Litematica Schematic', extensions: ['litematic'] },
+      { name: 'All files', extensions: ['*'] },
+    ],
+  });
+  const path = result.filePaths[0];
+  if (!result.canceled && path !== undefined) await openSchematic(path);
+});
+
+ipcMain.handle(Channel.openPath, (_event, path: unknown) => {
+  if (typeof path === 'string' && path !== '') return openSchematic(path);
+  return undefined;
+});
+
+ipcMain.handle(Channel.submitShot, (_event, png: unknown) => {
+  if (png instanceof Uint8Array) return shot?.write(png);
+  shot?.fail('The window sent a Render that is not PNG bytes');
+  return undefined;
+});
+
+ipcMain.handle(Channel.failShot, (_event, message: unknown) => {
+  shot?.fail(String(message));
+});
+
+const skins = new SkinStore({ dir: join(dirname(cacheDir(TARGET_VERSION)), 'skins'), fetch: globalThis.fetch });
+ipcMain.handle(Channel.fetchSkin, (_event, request: unknown) => skins.get(request));
+
+registerFeatureHandlers({
+  window: () => window,
+  views: new ViewStore(
+    resolveViewFolders({
+      explicit: launch?.viewsDir,
+      packaged: app.isPackaged,
+      mainDir: import.meta.dirname,
+      userData: app.getPath('userData'),
+      resources: app.isPackaged ? process.resourcesPath : undefined,
+      appPath: app.getAppPath(),
+    }),
+  ),
+  gameFiles,
+  ...(uiScript === undefined ? {} : { takeDialogAnswer: () => uiScript.takeDialogAnswer() }),
+});
+
+app.on('second-instance', (_event, _argv, _cwd, data) => {
+  const handOff = data as Partial<SecondLaunch> | undefined;
+  if (handOff?.args !== undefined && handOff.cwd !== undefined) {
+    const path = parseOrReport(handOff.args, handOff.cwd)?.schematicPath;
+    if (path !== undefined) void openSchematic(path);
+  }
+  if (window !== undefined) {
+    if (window.isMinimized()) window.restore();
+    window.focus();
+  }
+});
+
+app.on('window-all-closed', () => app.quit());
+
+void app.whenReady().then(() => {
+  Menu.setApplicationMenu(null);
+  serveGameFiles(gameFiles.then((status) => (status.ok ? status.jar : undefined)));
+  window = createWindow();
+  window.on('closed', () => {
+    window = undefined;
+  });
+  shot?.start();
+  if (uiScript !== undefined) void uiScript.run(window);
+  startAutoUpdate({ headless: shot !== undefined || uiScript !== undefined });
+});
