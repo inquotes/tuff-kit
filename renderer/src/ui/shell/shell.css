@@ -1,0 +1,192 @@
+/* The shell (shell/shell.ts): the rail, the areas beside it, the Workspace empty state, the Version crumb, Settings. */
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+.shell > .area {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+}
+/* Areas set their own display (the Viewer is a grid); hidden must still win. */
+.shell > .area[hidden],
+.area-gate[hidden],
+.area-root[hidden] {
+  display: none !important;
+}
+.area-root {
+  height: 100%;
+  min-height: 0;
+}
+
+/* ---- Rail -------------------------------------------------------------- */
+
+.rail {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 6px;
+  background: var(--rail);
+  border-right: 1px solid var(--border);
+}
+.rail button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 2px;
+  font-size: 11px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-dim);
+}
+.rail button:hover {
+  color: var(--text);
+  background: #1b1e23;
+}
+.rail button[aria-current='true'] {
+  color: #fff;
+  background: var(--sel);
+  border-color: var(--sel-border);
+}
+.rail-icon {
+  font-size: 18px;
+  line-height: 1;
+}
+.rail-dot {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.rail-dot.warn {
+  background: var(--warn);
+}
+.rail-dot[hidden] {
+  display: none;
+}
+
+/* ---- Workspace empty state ------------------------------------------- */
+
+.area-gate {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.gate-card {
+  max-width: 520px;
+  padding: 18px 22px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.gate-card.quiet {
+  border-color: transparent;
+  background: transparent;
+}
+.gate-card h2 {
+  margin: 2px 0 8px;
+  font-size: 17px;
+}
+.gate-card p {
+  margin: 6px 0;
+}
+.gate-card .cap {
+  margin: 0;
+}
+.gate-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* ---- Version crumb (Viewer toolbar) --------------------------------- */
+
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 4px 1px 8px;
+  border: 1px solid var(--sel-border);
+  background: #1f2a3a;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.crumb[hidden] {
+  display: none;
+}
+.crumb select {
+  padding: 1px 4px;
+}
+
+/* ---- Settings -------------------------------------------------------- */
+
+dialog.settings {
+  width: min(560px, calc(100vw - 40px));
+}
+.settings-folder {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+}
+.settings-folder input {
+  flex: 1;
+  min-width: 0;
+}
+.settings-about {
+  margin: 6px 0 10px;
+}
+.settings-status {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: 4px;
+  background: var(--bg);
+}
+.settings-status.ok {
+  border-left-color: var(--ok);
+}
+.settings-status.warn {
+  border-left-color: var(--warn);
+}
+.settings-status p {
+  margin: 2px 0;
+}
+.settings-status.ok strong {
+  color: var(--ok);
+}
+.settings-status.warn strong {
+  color: var(--warn);
+}
+.settings-command {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.settings-command code {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 6px;
+  border-radius: 3px;
+  background: var(--surface-raised);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.settings-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}

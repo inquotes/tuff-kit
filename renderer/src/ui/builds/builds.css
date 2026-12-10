@@ -1,0 +1,715 @@
+/* The Builds area. Loaded by builds/index.ts (`import './builds.css'`); every rule is under .area-builds. */
+
+.area-builds .builds-root {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+.area-builds .h1 {
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.area-builds .accent {
+  color: var(--accent);
+}
+.area-builds .warn-text {
+  color: var(--warn);
+}
+.area-builds .error {
+  color: var(--danger);
+}
+.area-builds .mono {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.area-builds .field-warn {
+  margin: 4px 0 0;
+  color: var(--warn);
+}
+.area-builds .field-warn:empty {
+  display: none;
+}
+
+/* ---- The list of Builds ------------------------------------------------ */
+
+.area-builds .blist {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+.area-builds .blist-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 6px 10px;
+  border-bottom: 1px solid var(--border);
+  min-height: 35px;
+}
+.area-builds .blist-items {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px;
+}
+.area-builds .blist-empty {
+  padding: 4px 6px;
+  margin: 0;
+}
+.area-builds .blist-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.area-builds .blist-foot button.link {
+  align-self: flex-start;
+  font-size: 11px;
+}
+.area-builds .blist-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+}
+.area-builds .list-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 2px;
+  padding: 6px 8px;
+  text-align: left;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+}
+.area-builds .list-item:hover {
+  background: #22262d;
+  border-color: transparent;
+}
+.area-builds .list-item[aria-pressed='true'] {
+  background: var(--sel);
+  border-color: var(--sel-border);
+}
+.area-builds .list-item .grow {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.area-builds .li-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.area-builds .li-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.area-builds .li-sub {
+  font-size: 12px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Thumbnails -------------------------------------------------------- */
+
+.area-builds .thumb {
+  display: block;
+  flex: none;
+  width: 72px;
+  height: 54px;
+  border-radius: 3px;
+  border: 1px solid var(--border);
+  background: center / cover no-repeat;
+}
+.area-builds .thumb.small {
+  width: 52px;
+  height: 39px;
+}
+/* No picture (yet): a quiet tile, no icon. */
+.area-builds .thumb.none {
+  background: linear-gradient(160deg, #20242a, #1a1d22);
+}
+.area-builds .thumb.arriving {
+  background: repeating-linear-gradient(135deg, #1f2836 0 6px, #1a1f27 6px 12px);
+}
+
+/* ---- The detail side --------------------------------------------------- */
+
+.area-builds .bdetail {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 22px 40px;
+}
+.area-builds .bdetail-inner {
+  max-width: 980px;
+}
+.area-builds .card {
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.area-builds .card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.area-builds .card-head .count {
+  font-size: 11px;
+}
+
+/* Head: name and folder, Copy prompt. */
+.area-builds .bhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+.area-builds .bhead-title {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.area-builds .bhead-path {
+  overflow-wrap: anywhere;
+}
+.area-builds .cp {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 0 1 430px;
+  min-width: 0;
+}
+.area-builds .cp .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.area-builds .cp-line {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+/* A hint, not a spinner: the app can't know a Run is going. */
+.area-builds .waiting {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--accent);
+  cursor: help;
+}
+.area-builds .waiting::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+}
+.area-builds .waiting.writing::before {
+  background: var(--accent);
+  animation: builds-pulse 1.4s infinite;
+}
+.area-builds .waiting button {
+  padding: 0 4px;
+}
+@keyframes builds-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+.area-builds .fb-warn {
+  font-size: 12px;
+  color: var(--warn);
+}
+
+.area-builds .page-problems {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid #4a3b22;
+  border-radius: 6px;
+  background: #2a2418;
+  color: var(--warn);
+}
+.area-builds .page-problems p {
+  margin: 2px 0;
+}
+
+/* The Brief summary. */
+.area-builds .kv {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 12px;
+  margin: 0;
+  font-size: 12px;
+}
+.area-builds .kv dt {
+  color: var(--text-dim);
+}
+.area-builds .kv dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.area-builds .kv-palette .palette-strip {
+  margin-top: 3px;
+}
+.area-builds .idea {
+  margin: 10px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.area-builds .brief-problem p {
+  margin: 0 0 6px;
+}
+.area-builds .brief-problem b {
+  color: var(--warn);
+}
+
+/* Versions: rows, newest first; the selected one opens its notes and Feedback right under it. */
+.area-builds .vrow {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 6px 8px;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+.area-builds .vrow:hover {
+  background: #1f232a;
+}
+.area-builds .vrow.sel {
+  background: #1f2a3a;
+}
+.area-builds .vrow:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.area-builds .vrow.writing {
+  cursor: default;
+  color: var(--text-dim);
+}
+.area-builds .vrow.writing:hover {
+  background: none;
+}
+.area-builds .v-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.area-builds .v-name > span:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.area-builds .v-when {
+  font-size: 12px;
+}
+.area-builds .vlist-empty {
+  margin: 4px 0;
+}
+.area-builds .vdetail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  padding: 10px 8px 14px;
+  border-top: 1px solid var(--border);
+  background: #1a1e25;
+  cursor: default;
+}
+.area-builds .vcol {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.area-builds .vcol > .cap {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Notes from the Run (Markdown, made into elements; never HTML). */
+.area-builds .notes {
+  max-height: 340px;
+  min-height: 120px;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.area-builds .notes > :first-child {
+  margin-top: 0;
+}
+.area-builds .notes > :last-child {
+  margin-bottom: 0;
+}
+.area-builds .notes h3,
+.area-builds .notes h4,
+.area-builds .notes h5,
+.area-builds .notes h6 {
+  margin: 10px 0 3px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.area-builds .notes h3 {
+  font-size: 13px;
+  color: var(--text);
+}
+.area-builds .notes p {
+  margin: 0 0 6px;
+}
+.area-builds .notes ul,
+.area-builds .notes ol {
+  margin: 0 0 6px;
+  padding-left: 18px;
+}
+.area-builds .notes li.md-task {
+  list-style: none;
+  margin-left: -14px;
+}
+.area-builds .notes code {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--surface-raised);
+}
+.area-builds .notes pre {
+  margin: 0 0 6px;
+  padding: 6px 8px;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: var(--surface);
+}
+.area-builds .notes pre code {
+  padding: 0;
+  background: none;
+}
+.area-builds .notes blockquote {
+  margin: 0 0 6px;
+  padding-left: 8px;
+  border-left: 3px solid var(--border);
+  color: var(--text-dim);
+}
+.area-builds .notes hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+}
+.area-builds .notes .md-link {
+  color: var(--accent);
+  cursor: help;
+}
+.area-builds .notes .md-image {
+  color: var(--text-dim);
+  font-style: italic;
+}
+.area-builds .notes .md-table {
+  overflow-x: auto;
+  margin-bottom: 6px;
+}
+.area-builds .notes table {
+  border-collapse: collapse;
+}
+.area-builds .notes th,
+.area-builds .notes td {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+/* Feedback. */
+.area-builds .fb-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.area-builds .fb-box textarea {
+  min-height: 160px;
+}
+.area-builds .fb-readonly {
+  min-height: 60px;
+  max-height: 300px;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.area-builds .fb-readonly.empty {
+  color: var(--text-dim);
+  font-style: italic;
+}
+.area-builds .fb-state {
+  font-size: 11px;
+  color: var(--text-dim);
+  overflow-wrap: anywhere;
+}
+.area-builds .fb-state.error {
+  color: var(--danger);
+}
+.area-builds .fb-state.warn {
+  color: var(--warn);
+}
+.area-builds .fb-state button.link {
+  font-size: 11px;
+}
+.area-builds .fb-notice {
+  padding: 5px 8px;
+  border-radius: 4px;
+  background: #22262d;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.area-builds .fb-notice.flash {
+  animation: builds-flash 1.6s ease-out;
+}
+@keyframes builds-flash {
+  0% {
+    background: #3e5576;
+    color: #fff;
+  }
+}
+.area-builds .fb-conflict {
+  padding: 6px 8px;
+  border: 1px solid #4a3b22;
+  border-radius: 4px;
+  background: #2a2418;
+  font-size: 12px;
+}
+.area-builds .fb-conflict p {
+  margin: 0 0 4px;
+}
+.area-builds .fb-conflict b {
+  color: var(--warn);
+}
+.area-builds .fb-theirs {
+  max-height: 120px;
+  overflow: auto;
+  margin: 4px 0;
+  padding: 4px 6px;
+  background: var(--bg);
+  white-space: pre-wrap;
+}
+.area-builds .fb-conflict-buttons {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+/* Empty states. */
+.area-builds .empty-detail {
+  max-width: 560px;
+  padding-top: 24px;
+}
+.area-builds .empty-detail p {
+  color: var(--text-dim);
+}
+.area-builds .loop {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  color: var(--text-dim);
+}
+.area-builds .loop li {
+  margin-bottom: 3px;
+}
+
+/* ---- The Brief form ---------------------------------------------------- */
+
+.area-builds .brief-form .h1 {
+  margin-bottom: 12px;
+}
+.area-builds .form {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 10px 12px;
+  align-items: start;
+}
+.area-builds .form > label {
+  padding-top: 4px;
+  color: var(--text-dim);
+}
+.area-builds .form .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.area-builds .form.dropping {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+}
+.area-builds .f-name {
+  width: 180px;
+}
+.area-builds .f-style {
+  width: min(320px, 100%);
+}
+.area-builds .f-size {
+  width: 52px;
+  text-align: right;
+}
+.area-builds .f-size.bad {
+  border-color: var(--danger);
+}
+.area-builds .f-path {
+  overflow-wrap: anywhere;
+}
+.area-builds .f-palette {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.area-builds .f-palette select {
+  min-width: 150px;
+}
+.area-builds .f-banner {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid #4a3b22;
+  border-radius: 6px;
+  background: #2a2418;
+}
+.area-builds .f-banner p {
+  margin: 0 0 6px;
+}
+.area-builds .f-banner b {
+  color: var(--warn);
+}
+.area-builds .refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.area-builds .ref {
+  position: relative;
+  width: 96px;
+  height: 72px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: #2a3038 center / cover no-repeat;
+}
+.area-builds .ref > span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 1px 4px;
+  font-size: 10px;
+  background: rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.area-builds .ref > i {
+  position: absolute;
+  top: 22px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.area-builds .ref.missing {
+  border-color: #4a3b22;
+}
+.area-builds .ref > button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 1.3;
+  border: 0;
+  background: rgba(0, 0, 0, 0.6);
+}
+.area-builds .ref-new {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #10213a;
+  background: var(--accent);
+}
+.area-builds .ref.add {
+  display: grid;
+  place-items: center;
+  border-style: dashed;
+  color: var(--text-dim);
+  background: transparent;
+}
+
+/* ---- Narrow windows ---------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .area-builds .builds-root {
+    grid-template-columns: 190px minmax(0, 1fr);
+  }
+  .area-builds .bdetail {
+    padding: 12px 14px 32px;
+  }
+  .area-builds .vdetail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .area-builds .vrow {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+  }
+  .area-builds .vrow .thumb {
+    width: 56px;
+    height: 42px;
+  }
+  .area-builds .vrow .v-fb {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .area-builds .vrow .v-open {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+  .area-builds .form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+  .area-builds .form > label {
+    padding-top: 8px;
+  }
+  .area-builds .form > span:empty {
+    display: none;
+  }
+}

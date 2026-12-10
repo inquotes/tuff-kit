@@ -35,6 +35,14 @@ export interface StartupInfo {
   readonly harness?: boolean;
 }
 
+/** What the window asks first, to choose the area it starts in. Answered at once (unlike `ready`). */
+export interface LaunchInfo {
+  /** A Schematic was given on the command line and is being opened. */
+  readonly opensSchematic: boolean;
+  /** A harness drives the window (`--shot`, `--render`, `pnpm ui-shot`). */
+  readonly scripted: boolean;
+}
+
 /** A View saved as a file. */
 export interface SavedViewEntry {
   readonly view: View;
@@ -323,6 +331,8 @@ export interface WorkspaceChange {
 export interface TuffkitApi {
   /** Call once the window is listening; resolves when the client jar has been looked for. */
   ready(): Promise<StartupInfo>;
+  /** How the app was started; answers at once. */
+  launchInfo(): Promise<LaunchInfo>;
   /** Shows the Open dialog; a chosen file arrives through `onOpenSchematic`. */
   showOpenDialog(): Promise<void>;
   /** Opens a file by path; the result arrives through `onOpenSchematic`. */
@@ -400,11 +410,16 @@ export interface TuffkitApi {
   getPrompt(build: string, kind?: PromptKind): Promise<PromptResult>;
   /** The same line, also put on the clipboard. */
   copyPrompt(build: string, kind?: PromptKind): Promise<PromptResult>;
+
+  // --- Thumbnails ---
+  /** A small Render of a complete Version (PNG), made in the background and cached; may take seconds the first time. */
+  readThumbnail(build: string, version: number): Promise<PictureRead>;
 }
 
 /** IPC channel names, shared by main and preload. */
 export const Channel = {
   ready: 'tuffkit:ready',
+  launchInfo: 'tuffkit:launch-info',
   showOpenDialog: 'tuffkit:show-open-dialog',
   openPath: 'tuffkit:open-path',
   openSchematic: 'tuffkit:open-schematic',
@@ -437,4 +452,5 @@ export const Channel = {
   openVersion: 'tuffkit:open-version',
   getPrompt: 'tuffkit:get-prompt',
   copyPrompt: 'tuffkit:copy-prompt',
+  readThumbnail: 'tuffkit:read-thumbnail',
 } as const;

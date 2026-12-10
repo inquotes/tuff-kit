@@ -327,13 +327,22 @@ export class Viewer {
     return encodeReadback(pixels, width, height, transparent);
   }
 
-  /** Schedules one frame; repeated calls before it runs coalesce. */
+  /**
+   * Schedules one frame; repeated calls before it runs coalesce. While the canvas is hidden
+   * (another area is showing) nothing is drawn: showing it again resizes, which draws.
+   */
   requestRender(): void {
     if (this.frameRequest !== undefined) return;
     this.frameRequest = requestAnimationFrame(() => {
       this.frameRequest = undefined;
+      if (this.hidden) return;
       this.renderNow();
     });
+  }
+
+  /** The canvas takes no space (it, or an ancestor, is `display: none`). */
+  get hidden(): boolean {
+    return this.canvas.clientWidth === 0 || this.canvas.clientHeight === 0;
   }
 
   renderNow(): void {
@@ -343,6 +352,9 @@ export class Viewer {
 
   /** Re-reads the canvas's CSS size and the device pixel ratio. Called automatically on resize. */
   resize(): void {
+    // Hidden: keep the last size (and camera aspect) until it is shown again; the ResizeObserver
+    // calls this again then, as the size goes from nothing back to something.
+    if (this.hidden) return;
     const width = Math.max(1, this.canvas.clientWidth);
     const height = Math.max(1, this.canvas.clientHeight);
     this.cssSize.width = width;

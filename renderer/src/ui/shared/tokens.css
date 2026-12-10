@@ -1,0 +1,31 @@
+/*
+ * The colour tokens and fonts every area uses. Loaded first, from styles.css. Areas use these
+ * (var(--surface), var(--sel)…) rather than their own colours, so the window reads as one app.
+ */
+
+:root {
+  color-scheme: dark;
+  /* Surfaces, darkest to lightest. */
+  --bg: #15171b;
+  --rail: #111316;
+  --surface: #1c1f24;
+  --surface-raised: #252930;
+  --border: #2d3239;
+  /* Text. */
+  --text: #d5d9df;
+  --text-dim: #8a929d;
+  /* Meaning. */
+  --accent: #6aa5ff;
+  --danger: #e5736b;
+  --warn: #e5b36b;
+  --ok: #7fc48a;
+  /* The selected or pressed thing (a segmented button, a list row, the area in the rail). */
+  --sel: #2f3c52;
+  --sel-border: #3e5576;
+  /* Fonts. */
+  --font: system-ui, -apple-system, 'Segoe UI', Ubuntu, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', monospace;
+  /* Layout. */
+  --rail-width: 64px;
+  font: 13px/1.4 var(--font);
+}

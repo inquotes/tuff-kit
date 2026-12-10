@@ -6,7 +6,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 
 ## What's here
 
-- [`renderer/`](renderer/): a desktop app for Linux and Windows that opens a Litematica Schematic and draws it the way Minecraft does. See [ADR 0001](docs/adr/0001-own-renderer-as-electron-desktop-app.md) for why it's built from scratch.
+- [`renderer/`](renderer/): a desktop app for Linux and Windows that opens a Litematica Schematic and draws it the way Minecraft does. Its Palettes and Builds areas are where you pick blocks, write Briefs and Feedback, and see the Versions an agent hands back. See [ADR 0001](docs/adr/0001-own-renderer-as-electron-desktop-app.md) for why it's built from scratch.
 - [`buildkit/`](buildkit/): the library a build script calls to make a Schematic (building pieces, hard checks, the `.litematic` writer), and the `tuff-kit` command. Its [README](buildkit/README.md) is the API reference. See [ADR 0002](docs/adr/0002-buildkit-in-typescript.md).
 - [`skills/`](skills/): what an agent follows to turn a Brief into a build: `build` (the workflow) and `style-guide` (how builds should look).
 
@@ -20,7 +20,9 @@ An agent (Claude Code or Codex) makes the Schematic; you give it a Brief and the
    node buildkit/bin/tuff-kit.ts init ~/tuff-kit-work
    ```
 
-2. Save a Palette as `palettes/<name>.yaml` and write a Brief as `builds/<name>/brief.md`:
+   Then choose that folder in the app's **Settings**. (Choosing an empty folder there offers to set it up, which does the same as `init`.)
+
+2. In **Palettes**, click the Families you want and save. In **Builds**, press **New Build** and write the Brief. Both are plain files, `palettes/<name>.yaml` and `builds/<name>/brief.md`, so you can write them by hand too:
 
    ```yaml
    # palettes/tudor-cottage.yaml
@@ -41,12 +43,14 @@ An agent (Claude Code or Codex) makes the Schematic; you give it a Brief and the
    A small spruce-and-cobblestone cottage, about 7 by 9 blocks at the walls, on a cobblestone base.
    ```
 
-3. Start an agent session **in this checkout** and paste one line:
+3. Start an agent session **in this checkout** and paste one line (**Copy prompt** in Builds copies it):
 
    > Use the build skill to start the Build in `/home/you/tuff-kit-work/builds/cottage/`.
 
    The Run writes `build.ts`, Renders it, looks at the images, fixes it, and hands back exactly one Version: `cottage_v001.litematic` with `cottage_v001.notes.md`.
-4. Open the Version in the viewer. Write what you'd change into `cottage_v001.feedback.md`, then paste the same line with **revise** in place of **start**. For a different approach to the same Brief, ask for **a fresh take on** the Build.
+4. The Version shows up in Builds when the Run hands it back. Open it in the Viewer, write what you'd change as Feedback in Builds (saved as `cottage_v001.feedback.md`), and press **Copy prompt** again: the line now says **revise** in place of **start**. For a different approach to the same Brief, choose **Fresh take** first.
+
+The app never starts an agent or talks to one; it only reads and writes the Build folder.
 
 A Palette lists Families, not blocks: `spruce` allows spruce planks, logs, stripped logs and every stair, slab, fence and door made of them. `node buildkit/bin/tuff-kit.ts catalog <family or block>` looks one up, and `node renderer/scripts/catalog.ts --sheet <folder>` writes a page of every Family's colour. The block catalog is computed from your client jar and cached next to it (`blocks.json` in the game-file cache below).
 

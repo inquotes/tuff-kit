@@ -1,0 +1,40 @@
+/* The toast (shared/toast.ts): bottom of the window, centred over the area (not the rail). */
+
+.toast-bar {
+  position: fixed;
+  bottom: 34px;
+  /* Centred between the rail and the right edge; as wide as its text needs, up to that space. */
+  left: var(--rail-width);
+  right: 0;
+  margin: 0 auto;
+  width: fit-content;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - var(--rail-width) - 40px);
+  padding: 6px 8px 6px 12px;
+  border-radius: 6px;
+  background: #252b35;
+  border: 1px solid #3a4352;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.toast-bar[hidden] {
+  display: none;
+}
+.toast-message {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toast-message code {
+  margin: 0 2px;
+}
+.toast-bar .badge-new {
+  margin-right: 6px;
+}
+.toast-bar button {
+  flex: none;
+}

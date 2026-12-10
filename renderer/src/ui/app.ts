@@ -7,7 +7,7 @@
 import type { OpenedSchematic, StartupInfo, TuffkitApi } from '../preload/api.ts';
 import { Viewer, type ProjectionKind, type View } from '../scene/index.ts';
 import { buildContent, type BuiltContent, type GameFiles } from './content/buildContent.ts';
-import { h, type Elements } from './dom.ts';
+import type { Elements } from './dom.ts';
 import { loadGameFiles } from './gameFiles.ts';
 import { Inspector } from './inspect.ts';
 import { Modal } from './modal.ts';
@@ -17,6 +17,7 @@ import { showAbout } from './about.ts';
 import { viewOf, ViewsController, type ViewEntry } from './views.ts';
 import { Visibility } from './visibility.ts';
 import { renderWarnings, warningLines } from './warnings.ts';
+import type { Toast } from './shared/toast.ts';
 
 const DEFAULT_VIEW_KEY = 'built-in:iso-se';
 
@@ -24,9 +25,14 @@ export interface AppHooks {
   /** Main has answered `ready`; called before any Schematic can be shown. */
   onStartup?(startup: StartupInfo): void;
   /** A Schematic is now on screen (the frame has been drawn). */
-  onShown?(content: BuiltContent): void;
+  onShown?(content: BuiltContent, opened: Extract<OpenedSchematic, { ok: true }>): void;
   /** Opening or showing a Schematic failed. */
   onFailed?(message: string): void;
+  /**
+   * Whether the Viewer area is the one showing (the shell knows). Shortcuts that act on the view
+   * only work while it is, and a dropped file that isn't a Schematic is left to the area showing.
+   */
+  viewerShown?(): boolean;
 }
 
 export class App {
@@ -35,7 +41,8 @@ export class App {
   readonly visibility: Visibility;
   readonly inspector: Inspector;
   readonly saveImage: SaveImageDialog;
-  private readonly modal: Modal;
+  /** The one modal dialog, shared with the other areas. */
+  readonly modal: Modal;
   private projection: ProjectionKind = 'perspective';
   /** The View applied to each newly opened Schematic: the last one chosen. */
   private viewKey = DEFAULT_VIEW_KEY;
@@ -48,12 +55,11 @@ export class App {
   private loading = 0;
   private started = false;
   private viewProblems: readonly string[] = [];
-  private toastTimer: number | undefined;
-  private readonly toast = h('div', { class: 'toast', role: 'status', hidden: true });
 
   constructor(
     private readonly api: TuffkitApi,
     private readonly el: Elements,
+    private readonly toast: Toast,
     private readonly hooks: AppHooks = {},
   ) {
     this.viewer = new Viewer(el.canvas);
@@ -95,7 +101,6 @@ export class App {
       },
       saved: (path) => this.showToast(`Saved ${path}`),
     });
-    el.viewport.append(this.toast);
 
     this.buildToolbar();
     this.listenForFiles();
@@ -191,7 +196,7 @@ export class App {
       const drawStart = performance.now();
       this.viewer.renderNow();
       console.info(`tuff-kit: first frame (upload + draw) ${(performance.now() - drawStart).toFixed(1)} ms`);
-      this.hooks.onShown?.(content);
+      this.hooks.onShown?.(content, opened);
     } catch (error) {
       if (ticket === this.openCount) this.fail(`Could not show ${opened.name}: ${errorMessage(error)}`);
     } finally {
@@ -272,13 +277,19 @@ export class App {
     this.el.detailsWarnings.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
+  /**
+   * The Viewer's shortcuts. None of them acts while typing in a text field (another area's
+   * search box or Feedback), and only Ctrl+O and F1 work while another area is showing: the
+   * rest act on the view, which the owner can't see then.
+   */
   private listenForKeys(): void {
     window.addEventListener('keydown', (event) => {
       if (this.modal.isOpen || event.defaultPrevented) return;
       const key = event.key;
       const ctrl = event.ctrlKey || event.metaKey;
       const target = event.target as HTMLElement | null;
-      const typing = target instanceof HTMLInputElement ? !['checkbox', 'radio', 'range', 'button'].includes(target.type) : target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+      if (isTextEntry(target)) return;
+      const inViewer = this.hooks.viewerShown?.() ?? true;
       const run = (action: () => void): void => {
         event.preventDefault();
         action();
@@ -287,24 +298,27 @@ export class App {
       if (ctrl && !event.altKey) {
         const lower = key.toLowerCase();
         if (lower === 'o' && !event.shiftKey) return run(() => void this.api.showOpenDialog());
+        if (!inViewer) return;
         if (lower === 's' && event.shiftKey) return run(() => void this.views.saveCurrent());
         if (lower === 's') return run(() => this.saveImage.open());
         return;
       }
+      if (key === 'F1') return run(() => void showAbout(this.api, this.modal));
+      if (!inViewer) return;
       if (key === 'Escape') {
         if (this.views.menuOpen) return run(() => this.views.closeMenu());
         if (this.inspector.selected !== undefined) return run(() => this.inspector.select(undefined));
         return;
       }
-      if (key === 'F1') return run(() => void showAbout(this.api, this.modal));
-      // The layer keys work everywhere except in text fields.
+      // A focused list (a Version selector) keeps its own arrow and page keys.
+      if (target instanceof HTMLSelectElement) return;
+      // The layer keys work everywhere in the Viewer except in text fields (a focused slider is fine).
       if (key === 'PageUp' || key === 'PageDown') {
-        if (typing) return;
         const delta = key === 'PageUp' ? 1 : -1;
         return run(() => (event.shiftKey ? this.visibility.stepBottom(delta) : this.visibility.stepTop(delta)));
       }
-      if (key === 'Home' && !typing && target?.tagName !== 'INPUT') return run(() => this.visibility.reset());
-      if (typing || event.altKey) return;
+      if (key === 'Home' && target?.tagName !== 'INPUT') return run(() => this.visibility.reset());
+      if (event.altKey) return;
       if (/^[1-9]$/.test(key)) {
         const entry = this.views.list[Number(key) - 1];
         if (entry !== undefined) run(() => this.applyEntry(entry));
@@ -324,8 +338,15 @@ export class App {
     });
   }
 
+  /**
+   * Dropping files: a `.litematic` dropped anywhere opens in the Viewer. Anything else is left to
+   * the area showing: an area that takes a drop (Builds takes pictures) calls `preventDefault` in
+   * its own `dragover`/`drop` listeners, which run before these. In the Viewer, any other file is
+   * tried as a Schematic, as before (and says why it can't be opened).
+   */
   private listenForFiles(): void {
     const hasFiles = (event: DragEvent): boolean => event.dataTransfer?.types.includes('Files') ?? false;
+    const inViewer = (): boolean => this.hooks.viewerShown?.() ?? true;
     let depth = 0;
     window.addEventListener('dragenter', (event) => {
       if (!hasFiles(event)) return;
@@ -338,15 +359,19 @@ export class App {
       if (depth === 0) this.el.app.classList.remove('dragging');
     });
     window.addEventListener('dragover', (event) => {
+      const claimed = event.defaultPrevented;
       // Without this the drop would navigate the window to the file.
       event.preventDefault();
-      if (event.dataTransfer) event.dataTransfer.dropEffect = hasFiles(event) ? 'copy' : 'none';
+      if (!claimed && event.dataTransfer) event.dataTransfer.dropEffect = hasFiles(event) ? 'copy' : 'none';
     });
     window.addEventListener('drop', (event) => {
+      const claimed = event.defaultPrevented;
       event.preventDefault();
       depth = 0;
       this.el.app.classList.remove('dragging');
-      const file = event.dataTransfer?.files[0];
+      if (claimed) return;
+      const files = [...(event.dataTransfer?.files ?? [])];
+      const file = files.find((f) => isSchematicName(f.name)) ?? (inViewer() ? files[0] : undefined);
       if (file === undefined) return;
       const path = this.api.pathForFile(file);
       if (path === '') this.showNotice(`${file.name} is not a file on disk`);
@@ -364,13 +389,19 @@ export class App {
   }
 
   private showToast(message: string): void {
-    this.toast.textContent = message;
-    this.toast.hidden = false;
-    if (this.toastTimer !== undefined) clearTimeout(this.toastTimer);
-    this.toastTimer = window.setTimeout(() => {
-      this.toast.hidden = true;
-    }, 3500);
+    this.toast.show(message, { duration: 3500 });
   }
+}
+
+/** A field that takes typed text: shortcuts must leave its keys alone. */
+function isTextEntry(target: HTMLElement | null): boolean {
+  if (target === null) return false;
+  if (target instanceof HTMLInputElement) return !['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'file'].includes(target.type);
+  return target instanceof HTMLTextAreaElement || target.isContentEditable;
+}
+
+function isSchematicName(name: string): boolean {
+  return name.toLowerCase().endsWith('.litematic');
 }
 
 function errorMessage(error: unknown): string {

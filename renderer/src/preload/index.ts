@@ -9,6 +9,7 @@ function subscribe<A extends unknown[]>(channel: string, listener: (...args: A) 
 
 const api: TuffkitApi = {
   ready: () => ipcRenderer.invoke(Channel.ready),
+  launchInfo: () => ipcRenderer.invoke(Channel.launchInfo),
   showOpenDialog: () => ipcRenderer.invoke(Channel.showOpenDialog),
   openPath: (path) => ipcRenderer.invoke(Channel.openPath, path),
   pathForFile: (file) => webUtils.getPathForFile(file),
@@ -42,6 +43,7 @@ const api: TuffkitApi = {
   openVersion: (build, version) => ipcRenderer.invoke(Channel.openVersion, build, version),
   getPrompt: (build, kind) => ipcRenderer.invoke(Channel.getPrompt, build, kind),
   copyPrompt: (build, kind) => ipcRenderer.invoke(Channel.copyPrompt, build, kind),
+  readThumbnail: (build, version) => ipcRenderer.invoke(Channel.readThumbnail, build, version),
 };
 
 contextBridge.exposeInMainWorld('tuffkit', api);

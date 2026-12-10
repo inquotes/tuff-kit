@@ -3,11 +3,14 @@
  * window (toolbar, side panel, dialogs) as PNGs. The way to look at UI you can't click by hand.
  *
  *   pnpm ui-shot [schematic] --out <window.png> --steps <steps.json> [--size 1280x800]
- *                [--views-dir <dir>] [--client-jar <path>] [--timeout <seconds>] [--no-build]
+ *                [--views-dir <dir>] [--client-jar <path>] [--timeout <seconds>] [--workspace <dir>] [--no-build]
  *
  * The steps file format is documented in src/main/uiScript.ts. `{"capture": "name"}` steps write
  * `<dir of --out>/<name>.png`; the final state is written to --out. Exits 0 when everything was
  * captured, non-zero otherwise (with the window's console on stderr). Never shows a window.
+ *
+ * The window gets a throwaway profile, so it starts with no Workspace unless `--workspace <dir>`
+ * names one (it is remembered in that profile only; the app's own setting is never touched).
  */
 
 import { spawn, spawnSync } from 'node:child_process';
@@ -16,7 +19,7 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 
 const USAGE =
-  'usage: pnpm ui-shot [schematic] --out <window.png> --steps <steps.json> [--size WxH] [--views-dir <dir>] [--client-jar <path>] [--timeout <s>] [--no-build]';
+  'usage: pnpm ui-shot [schematic] --out <window.png> --steps <steps.json> [--size WxH] [--views-dir <dir>] [--client-jar <path>] [--timeout <s>] [--workspace <dir>] [--no-build]';
 const DEFAULT_TIMEOUT_S = 120;
 const GRACE_S = 20;
 

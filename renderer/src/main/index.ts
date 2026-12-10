@@ -1,8 +1,8 @@
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron';
-import { Channel, type StartupInfo } from '../preload/api.ts';
+import { Channel, type LaunchInfo, type StartupInfo } from '../preload/api.ts';
 import { CliError, parseLaunchArgs, userArgs, type LaunchArgs } from './cli.ts';
 import { findGameFiles, registerGameFilesScheme, serveGameFiles } from './gameFiles.ts';
 import { readSchematic } from './openSchematic.ts';
@@ -17,6 +17,7 @@ import { repositoryRoot, resolveViewFolders, ViewStore } from './views.ts';
 import { FamilyCache, loadAppCatalog } from './families.ts';
 import { registerWorkspaceHandlers, sendWorkspaceChange } from './workspaceIpc.ts';
 import { WorkspaceService } from './workspaceService.ts';
+import { renderCommand, ThumbnailMaker } from './thumbnails.ts';
 
 /** What a second launch hands to the running instance. */
 interface SecondLaunch {
@@ -50,6 +51,9 @@ if (shot !== undefined || uiScript !== undefined) {
   const profile = mkdtempSync(join(tmpdir(), 'tuff-kit-shot-'));
   app.setPath('userData', profile);
   app.on('quit', () => rmSync(profile, { recursive: true, force: true }));
+  // `pnpm ui-shot --workspace <dir>`: the harness starts with that Workspace (in its throwaway profile only).
+  const harnessWorkspace = uiScript?.args.workspace;
+  if (harnessWorkspace !== undefined) writeFileSync(join(profile, 'workspace.json'), `${JSON.stringify({ workspace: harnessWorkspace })}\n`);
 } else {
   const handOff: SecondLaunch = { args: launchArgsRaw, cwd: process.cwd() };
   // The running instance gets our arguments through 'second-instance'.
@@ -128,6 +132,11 @@ ipcMain.handle(Channel.ready, async (): Promise<StartupInfo> => {
   return info;
 });
 
+ipcMain.handle(
+  Channel.launchInfo,
+  (): LaunchInfo => ({ opensSchematic: launch?.schematicPath !== undefined, scripted: shot !== undefined || uiScript !== undefined }),
+);
+
 ipcMain.handle(Channel.showOpenDialog, async () => {
   if (window === undefined) return;
   const result = await dialog.showOpenDialog(window, {
@@ -203,6 +212,23 @@ registerWorkspaceHandlers({
   }),
   openSchematic: (path) => openSchematic(path),
   ...(uiScript === undefined ? {} : { takeDialogAnswer: () => uiScript.takeDialogAnswer() }),
+});
+
+// Thumbnails of Versions: background Renders by a copy of this app, cached outside the repo and the
+// Workspace (in a harness run, inside its throwaway profile).
+const thumbnails = new ThumbnailMaker({
+  dir: shot !== undefined || uiScript !== undefined ? join(app.getPath('userData'), 'thumbnails') : join(cacheDir(TARGET_VERSION), 'thumbnails'),
+  jar: async () => {
+    const status = await gameFiles;
+    return status.ok ? status.jar.path : { reason: status.message };
+  },
+  command: (jar, schematic, out) =>
+    renderCommand({ execPath: process.execPath, defaultApp: process.defaultApp === true, appArg: process.argv[1], jar, schematic, out }),
+});
+app.on('quit', () => thumbnails.close());
+ipcMain.handle(Channel.readThumbnail, async (_event, build: unknown, n: unknown) => {
+  const found = await workspace.versionFile(build, n);
+  return found.ok ? thumbnails.get(found.file) : found;
 });
 
 app.on('second-instance', (_event, _argv, _cwd, data) => {

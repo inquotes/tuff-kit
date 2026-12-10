@@ -156,4 +156,11 @@ describe('views folder and the UI script harness', () => {
     expect(() => parseLaunchArgs(['--ui-script', 's.json'], cwd)).toThrow(/--ui-out/);
     expect(() => parseLaunchArgs(['a.litematic', '--ui-script', 's.json', '--ui-out', 'w.png', '--shot', 'a.png'], cwd)).toThrow(/together/);
   });
+
+  it('takes a Workspace for the UI script run only', () => {
+    const args = parseLaunchArgs(['--ui-script', 's.json', '--ui-out', 'w.png', '--workspace', 'ws'], cwd);
+    expect(args.uiScript?.workspace).toBe('/work/ws');
+    expect(parseLaunchArgs(['--ui-script', 's.json', '--ui-out', 'w.png'], cwd).uiScript).not.toHaveProperty('workspace');
+    expect(() => parseLaunchArgs(['a.litematic', '--workspace', '/ws'], cwd)).toThrow(/--ui-script/);
+  });
 });

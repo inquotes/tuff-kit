@@ -4,7 +4,8 @@
  *   tuff-kit-viewer [schematic.litematic] [--client-jar <path>] [--views-dir <path>]
  *   ... --shot <out.png> [--view <name>] [--size <W>x<H>] [--transparent] [--timeout <seconds>]
  *   ... --render <view>=<out.png> [--render <view>=<out.png> …] [--size <W>x<H>] [--transparent] [--timeout <seconds>]
- *   ... --ui-script <steps.json> --ui-out <window.png> [--size <W>x<H>] [--timeout <seconds>]   (dev: drive a hidden window)
+ *   ... --ui-script <steps.json> --ui-out <window.png> [--size <W>x<H>] [--timeout <seconds>] [--workspace <dir>]
+ *                                                     (dev: drive a hidden window; --workspace starts it with that Workspace)
  *
  * Unknown `--switches` are ignored, because Chromium and Electron add their own.
  */
@@ -43,6 +44,8 @@ export interface UiScriptArgs {
   readonly width: number | undefined;
   readonly height: number | undefined;
   readonly timeoutMs: number;
+  /** Absolute path given with `--workspace`: the Workspace the harness window starts with. */
+  readonly workspace?: string | undefined;
 }
 
 export interface LaunchArgs {
@@ -62,7 +65,7 @@ export class CliError extends Error {
 
 export const DEFAULT_SHOT_TIMEOUT_MS = 60_000;
 
-const VALUE_FLAGS = new Set(['--client-jar', '--shot', '--view', '--size', '--timeout', '--views-dir', '--ui-script', '--ui-out']);
+const VALUE_FLAGS = new Set(['--client-jar', '--shot', '--view', '--size', '--timeout', '--views-dir', '--ui-script', '--ui-out', '--workspace']);
 /** Flags that may be given more than once; every value is kept. */
 const LIST_FLAGS = new Set(['--render']);
 const BOOLEAN_FLAGS = new Set(['--transparent']);
@@ -153,7 +156,18 @@ export function parseLaunchArgs(args: readonly string[], cwd: string): LaunchArg
     if (out === undefined) throw new CliError('--ui-script needs --ui-out <window.png>');
     const sizeText = values.get('--size');
     const size = sizeText === undefined ? undefined : parseSize(sizeText);
-    uiScript = { script: abs(uiScriptPath), out: abs(out), width: size?.width, height: size?.height, timeoutMs: timeoutOf() };
+    const workspace = values.get('--workspace');
+    uiScript = {
+      script: abs(uiScriptPath),
+      out: abs(out),
+      width: size?.width,
+      height: size?.height,
+      timeoutMs: timeoutOf(),
+      ...(workspace === undefined ? {} : { workspace: abs(workspace) }),
+    };
+  } else if (values.has('--workspace')) {
+    // A person sets the Workspace in Settings; only the harness, with its throwaway profile, takes it here.
+    throw new CliError('--workspace only works together with --ui-script (the dev harness)');
   } else if (headless) {
     const mode = shotOut !== undefined ? '--shot' : '--render';
     if (shotOut !== undefined && renderTexts.length > 0) throw new CliError('Use either --shot (one Render) or --render (any number), not both');

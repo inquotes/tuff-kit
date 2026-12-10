@@ -4,12 +4,20 @@
  */
 
 import type { App } from './app.ts';
+import type { AreaName } from './shell/areas.ts';
+import type { Shell } from './shell/shell.ts';
 
 export interface TuffkitDebug {
   started(): boolean;
-  /** No load, re-mesh or preview pending. */
+  /** No load, re-mesh, preview or Workspace read pending. */
   idle(): boolean;
   readonly app: App;
+  /** The rail and areas; `shell.store` is the Workspace store. */
+  readonly shell: Shell | undefined;
+  /** The area showing. */
+  area(): AreaName | undefined;
+  /** The toast's text, '' when none is showing. */
+  toast(): string;
   /** Client point of the centre of a cell's top face (volume cell coordinates), for scripted clicks. */
   pointOfCell(x: number, y: number, z: number, face?: 'top' | 'centre'): [number, number];
   /** The selected block, as the Block section shows it. */
@@ -24,7 +32,7 @@ declare global {
   }
 }
 
-export function exposeDebug(app: App): void {
+export function exposeDebug(app: App, shell: Shell | undefined): void {
   const blockAt = (x: number, y: number, z: number): string | undefined => {
     const volume = app.content?.volume;
     if (volume === undefined) return undefined;
@@ -33,9 +41,12 @@ export function exposeDebug(app: App): void {
     return volume.states[volume.cells[x + z * sx + y * sx * sz]!]!.name;
   };
   window.tuffkitDebug = {
-    started: () => app.hasStarted,
-    idle: () => app.idle,
+    started: () => app.hasStarted && (shell === undefined || shell.hasStarted),
+    idle: () => app.idle && (shell === undefined || shell.idle),
     app,
+    shell,
+    area: () => shell?.area,
+    toast: () => document.querySelector<HTMLElement>('.toast-bar:not([hidden]) .toast-message')?.textContent ?? '',
     pointOfCell: (x, y, z, face = 'top') => app.viewer.clientPointOf([x + 0.5, face === 'top' ? y + 1 : y + 0.5, z + 0.5]),
     selected: () => {
       const s = app.inspector.selected;

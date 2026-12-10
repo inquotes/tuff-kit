@@ -1,16 +1,4 @@
-:root {
-  color-scheme: dark;
-  --bg: #15171b;
-  --surface: #1c1f24;
-  --surface-raised: #252930;
-  --border: #2d3239;
-  --text: #d5d9df;
-  --text-dim: #8a929d;
-  --accent: #6aa5ff;
-  --danger: #e5736b;
-  --font: system-ui, -apple-system, 'Segoe UI', Ubuntu, sans-serif;
-  font: 13px/1.4 var(--font);
-}
+@import './shared/tokens.css';
 
 * {
   box-sizing: border-box;
@@ -42,6 +30,9 @@ button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
+.toolbar button {
+  white-space: nowrap;
+}
 button.quiet {
   background: transparent;
   border-color: transparent;
@@ -53,14 +44,16 @@ button.quiet:hover {
 
 .app {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   height: 100%;
 }
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   padding: 5px 8px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -86,8 +79,8 @@ button.quiet:hover {
   border-radius: 0 4px 4px 0;
 }
 .segmented button[aria-pressed='true'] {
-  background: #2f3c52;
-  border-color: #3e5576;
+  background: var(--sel);
+  border-color: var(--sel-border);
   color: #fff;
   position: relative;
 }
@@ -134,7 +127,7 @@ button.quiet:hover {
 
 kbd,
 code {
-  font-family: ui-monospace, 'Cascadia Mono', 'DejaVu Sans Mono', monospace;
+  font-family: var(--mono);
   font-size: 12px;
 }
 kbd {
@@ -244,7 +237,7 @@ kbd {
 }
 #status-game-files.error,
 #status-warnings.has-warnings {
-  color: #e5b36b;
+  color: var(--warn);
 }
 #status-game-files.error {
   color: var(--danger);
@@ -272,13 +265,15 @@ button.icon {
   padding: 2px 7px;
 }
 button.toggle[aria-pressed='true'] {
-  background: #2f3c52;
-  border-color: #3e5576;
+  background: var(--sel);
+  border-color: var(--sel-border);
   color: #fff;
 }
 input[type='text'],
 input[type='number'],
-select {
+input[type='search'],
+select,
+textarea {
   font: inherit;
   color: var(--text);
   background: var(--bg);
@@ -290,7 +285,8 @@ input[type='number'] {
   width: 76px;
 }
 input:focus-visible,
-select:focus-visible {
+select:focus-visible,
+textarea:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 0;
 }
@@ -301,6 +297,59 @@ input[type='checkbox'],
 input[type='radio'] {
   accent-color: var(--accent);
   margin: 0 6px 0 0;
+}
+textarea {
+  resize: vertical;
+  width: 100%;
+  line-height: 1.45;
+}
+button.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+}
+button.link:hover {
+  text-decoration: underline;
+  background: none;
+}
+/* A small uppercase heading (sections, form labels). */
+.cap {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  user-select: none;
+}
+/* Marks a Version the owner hasn't looked at yet. */
+.badge-new {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #10213a;
+  background: var(--accent);
+  border-radius: 8px;
+  padding: 0 6px;
+}
+.pill {
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.pill.ok {
+  color: var(--ok);
+  border-color: #2f4a35;
+  background: #1d2a21;
+}
+.pill.warn {
+  color: var(--warn);
+  border-color: #4a3b22;
+  background: #2a2418;
 }
 label.check {
   display: inline-flex;
@@ -356,7 +405,7 @@ label.check {
 }
 .menu-item[aria-pressed='true'] {
   color: #fff;
-  background: #2f3c52;
+  background: var(--sel);
 }
 .menu-item.strong {
   font-weight: 600;
@@ -389,8 +438,7 @@ label.check {
 
 /* ---- Viewport overlays ------------------------------------------------- */
 
-.layer-badge,
-.toast {
+.layer-badge {
   position: absolute;
   left: 10px;
   padding: 3px 10px;
@@ -403,17 +451,7 @@ label.check {
 .layer-badge {
   top: 10px;
 }
-.toast {
-  left: 50%;
-  top: 10px;
-  transform: translateX(-50%);
-  max-width: calc(100% - 40px);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.layer-badge[hidden],
-.toast[hidden] {
+.layer-badge[hidden] {
   display: none;
 }
 .fatal {
@@ -432,7 +470,7 @@ label.check {
   padding: 0 6px;
   border-radius: 8px;
   background: #4a3b22;
-  color: #e5b36b;
+  color: var(--warn);
   letter-spacing: 0;
 }
 .summary-count:empty {

@@ -10,69 +10,81 @@
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <div class="app" id="app">
-      <header class="toolbar">
-        <button type="button" id="open-button" title="Open a Schematic (Ctrl+O)">Open…</button>
-        <div class="segmented" id="projection" role="group" aria-label="Projection">
-          <button type="button" data-projection="perspective" title="Perspective (P toggles)">Persp</button>
-          <button type="button" data-projection="orthographic" title="Orthographic (P toggles)">Ortho</button>
-        </div>
-        <div class="segmented" id="views" role="group" aria-label="Views"></div>
-        <div class="menu-anchor">
-          <button type="button" id="views-menu-button" aria-haspopup="menu" aria-expanded="false" title="Saved Views, and saving the current one">Views ▾</button>
-          <div class="menu" id="views-menu" role="menu" hidden></div>
-        </div>
+    <div class="shell" id="shell">
+      <nav class="rail" id="rail" aria-label="Areas">
+        <button type="button" data-area="palettes" title="Palettes"><span class="rail-icon" aria-hidden="true">◧</span>Palettes</button>
+        <button type="button" data-area="builds" title="Builds"><span class="rail-icon" aria-hidden="true">▤</span>Builds<span class="rail-dot" hidden></span></button>
+        <button type="button" data-area="viewer" title="Viewer"><span class="rail-icon" aria-hidden="true">◈</span>Viewer</button>
         <span class="spacer"></span>
-        <button type="button" id="invisible-button" class="toggle" aria-pressed="false" title="Show invisible blocks (barrier, light, structure void…) as labelled outlines (I)">Invisible</button>
-        <button type="button" id="save-image-button" title="Save the current View as a PNG image (Ctrl+S)">Save image…</button>
-        <button type="button" id="panel-button" class="quiet" title="Show or hide the side panel">Panel</button>
-        <button type="button" id="about-button" class="quiet icon" title="About tuff-kit (F1)" aria-label="About tuff-kit">ⓘ</button>
-      </header>
-
-      <main class="workspace">
-        <div class="viewport" id="viewport">
-          <canvas id="canvas"></canvas>
-          <div class="empty-state" id="empty-state">
-            <p class="empty-title">Drop a <code>.litematic</code> here</p>
-            <p>or press <kbd>Ctrl</kbd>+<kbd>O</kbd> to open a Schematic</p>
+        <button type="button" id="settings-button" title="Settings"><span class="rail-icon" aria-hidden="true">⚙</span>Settings<span class="rail-dot warn" hidden></span></button>
+      </nav>
+      <section class="area area-palettes" id="area-palettes" aria-label="Palettes"></section>
+      <section class="area area-builds" id="area-builds" aria-label="Builds"></section>
+      <div class="app area area-viewer" id="app">
+        <header class="toolbar">
+          <button type="button" id="open-button" title="Open a Schematic (Ctrl+O)">Open…</button>
+          <span class="crumb" id="version-crumb" hidden></span>
+          <div class="segmented" id="projection" role="group" aria-label="Projection">
+            <button type="button" data-projection="perspective" title="Perspective (P toggles)">Persp</button>
+            <button type="button" data-projection="orthographic" title="Orthographic (P toggles)">Ortho</button>
           </div>
-          <div class="busy" id="busy" hidden>Loading…</div>
-          <div class="layer-badge" id="layer-badge" hidden></div>
-          <div class="notice" id="notice" hidden>
-            <span id="notice-text"></span>
-            <button type="button" class="quiet" id="notice-close" title="Dismiss">✕</button>
+          <div class="segmented" id="views" role="group" aria-label="Views"></div>
+          <div class="menu-anchor">
+            <button type="button" id="views-menu-button" aria-haspopup="menu" aria-expanded="false" title="Saved Views, and saving the current one">Views ▾</button>
+            <div class="menu" id="views-menu" role="menu" hidden></div>
           </div>
-          <div class="drop-overlay" id="drop-overlay">Drop to open</div>
-        </div>
+          <span class="spacer"></span>
+          <button type="button" id="invisible-button" class="toggle" aria-pressed="false" title="Show invisible blocks (barrier, light, structure void…) as labelled outlines (I)">Invisible</button>
+          <button type="button" id="save-image-button" title="Save the current View as a PNG image (Ctrl+S)">Save image…</button>
+          <button type="button" id="panel-button" class="quiet" title="Show or hide the side panel">Panel</button>
+          <button type="button" id="about-button" class="quiet icon" title="About tuff-kit (F1)" aria-label="About tuff-kit">ⓘ</button>
+        </header>
 
-        <aside class="side-panel" id="side-panel">
-          <details open id="details-block">
-            <summary>Block</summary>
-            <div class="section-body" id="section-block"></div>
-          </details>
-          <details open id="details-layers">
-            <summary>Layers</summary>
-            <div class="section-body" id="section-layers"></div>
-          </details>
-          <details open id="details-regions">
-            <summary>Regions</summary>
-            <div class="section-body" id="section-regions"></div>
-          </details>
-          <details id="details-warnings">
-            <summary>Warnings <span class="summary-count" id="warnings-count"></span></summary>
-            <div class="section-body" id="section-warnings"></div>
-          </details>
-        </aside>
-      </main>
+        <main class="workspace">
+          <div class="viewport" id="viewport">
+            <canvas id="canvas"></canvas>
+            <div class="empty-state" id="empty-state">
+              <p class="empty-title">Drop a <code>.litematic</code> here</p>
+              <p>or press <kbd>Ctrl</kbd>+<kbd>O</kbd> to open a Schematic</p>
+            </div>
+            <div class="busy" id="busy" hidden>Loading…</div>
+            <div class="layer-badge" id="layer-badge" hidden></div>
+            <div class="notice" id="notice" hidden>
+              <span id="notice-text"></span>
+              <button type="button" class="quiet" id="notice-close" title="Dismiss">✕</button>
+            </div>
+            <div class="drop-overlay" id="drop-overlay">Drop to open</div>
+          </div>
 
-      <footer class="status-bar">
-        <span id="status-name">No Schematic</span>
-        <span id="status-size"></span>
-        <span id="status-blocks"></span>
-        <button type="button" class="status-link" id="status-warnings" title="Show the load report"></button>
-        <span class="spacer"></span>
-        <span id="status-game-files"></span>
-      </footer>
+          <aside class="side-panel" id="side-panel">
+            <details open id="details-block">
+              <summary>Block</summary>
+              <div class="section-body" id="section-block"></div>
+            </details>
+            <details open id="details-layers">
+              <summary>Layers</summary>
+              <div class="section-body" id="section-layers"></div>
+            </details>
+            <details open id="details-regions">
+              <summary>Regions</summary>
+              <div class="section-body" id="section-regions"></div>
+            </details>
+            <details id="details-warnings">
+              <summary>Warnings <span class="summary-count" id="warnings-count"></span></summary>
+              <div class="section-body" id="section-warnings"></div>
+            </details>
+          </aside>
+        </main>
+
+        <footer class="status-bar">
+          <span id="status-name">No Schematic</span>
+          <span id="status-size"></span>
+          <span id="status-blocks"></span>
+          <button type="button" class="status-link" id="status-warnings" title="Show the load report"></button>
+          <span class="spacer"></span>
+          <span id="status-game-files"></span>
+        </footer>
+      </div>
     </div>
     <dialog class="modal" id="modal"></dialog>
     <script type="module" src="./main.ts"></script>
