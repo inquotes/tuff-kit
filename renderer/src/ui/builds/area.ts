@@ -247,7 +247,7 @@ export class BuildsArea {
         'ol',
         { class: 'loop' },
         h('li', {}, 'Write the Brief.'),
-        h('li', {}, 'Copy prompt, and paste the line into an agent session started in the tuff-kit checkout.'),
+        h('li', {}, 'Copy prompt, and run the line in an agent session started in the tuff-kit folder (not the Build folder).'),
         h('li', {}, 'The Version the Run hands back shows up here; open it in the Viewer.'),
         h('li', {}, 'Write Feedback on it, and Copy prompt again.'),
       ),
@@ -292,7 +292,7 @@ export class BuildsArea {
         h(
           'p',
           { class: 'dim vlist-empty' },
-          'No Versions yet. Copy the prompt and paste it into an agent session in the tuff-kit checkout; the Version shows up here when the Run hands it back.',
+          'No Versions yet. Copy the prompt and run it in an agent session started in the tuff-kit folder; the Version shows up here when the Run hands it back.',
         ),
       );
     }

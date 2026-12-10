@@ -216,7 +216,7 @@ export function promptBlock(info: PromptBlockInfo): HTMLElement {
   }
   const copy = h(
     'button',
-    { type: 'button', class: 'primary', 'data-key': 'copy-prompt', title: 'Copies one line to paste into an agent session started in the tuff-kit checkout' },
+    { type: 'button', class: 'primary', 'data-key': 'copy-prompt', title: 'Copies one line to paste into an agent session started in the tuff-kit folder (not the Build folder)' },
     info.copying ? 'Copying…' : 'Copy prompt',
   );
   copy.disabled = info.copying;
@@ -229,6 +229,10 @@ export function promptBlock(info: PromptBlockInfo): HTMLElement {
     parts.push(h('div', { class: view.watching.writing ? 'waiting writing' : 'waiting', title: view.watching.title }, h('span', {}, view.watching.text), stop));
   }
   if (view.warning !== undefined) parts.push(h('div', { class: 'fb-warn' }, view.warning));
+  // The skills live in the tuff-kit folder, so a session started anywhere else (the Build folder, say) doesn't
+  // have them. The path in the line reads like "go here", so say where to run it right above the line.
+  const outcome = view.showChoice ? 'add a Version to the Build' : 'create the Build';
+  parts.push(h('div', { class: 'cp-where' }, `Run the prompt in the tuff-kit folder to ${outcome} in your Workspace:`));
   parts.push(h('div', { class: 'cp-line', title: 'The line Copy prompt gives' }, info.line ?? ' '));
   return h('div', { class: 'cp' }, ...parts);
 }
