@@ -68,7 +68,7 @@ Types: `Pos = [x, y, z]`; `Material = string | Mix` (a block, a Family ID, or a 
 
 **`b.door(pos, material, { outside, hinge?, open? })`**: a door, both halves, lower half at `pos`. `material` is a door or anything of its Family (`'spruce'`, `'spruce_door'`). `outside` is the side of the wall that faces out: the door sits flush with that face and opens inward. A front door is `{ outside: 'south' }`. Two doors side by side make a double door.
 
-**`b.window(from, to, material, { outside?, setBack?, reveal? })`**: fills a flat rectangle in a wall (the corners share x or share z) with `material`: `'glass_pane'` (panes join up by themselves) or `'air'` for an open hole. `{ outside: 'south', setBack: 1 }` sets it 1 block back from the wall face: the rectangle becomes air and the window goes 1 block further in. Around it, behind the face, a reveal lines the recess beside, above and below the window, where nothing is placed yet. A pane with no reveal beside it draws as a thin post. The reveal is the wall-face block next to each spot, or `reveal` for one block (or Mix) all round.
+**`b.window(from, to, material, { outside?, setBack?, reveal? })`**: fills a flat rectangle in a wall (the corners share x or share z) with `material`: `'glass_pane'` (panes join up by themselves) or `'air'` for an open hole. `{ outside: 'south', setBack: 1 }` sets it 1 block back from the wall face: the rectangle becomes air and the window goes 1 block further in. Around it, behind the face, a reveal lines the recess beside, above and below the window, where nothing is placed yet. A pane with no reveal beside it draws as a thin post. A set-back window and its reveal take a row of cells inside the room, at window height. The reveal is the wall-face block next to each spot, or `reveal` for one block (or Mix) all round.
 
 **`b.gableRoof(from, to, material, { ridge?, overhang?, gable?, cap? })`** → `{ eaveY, ridgeY }`: a gable roof of stairs. `from` and `to` are the corners of the **walls' top layer** (same y). From there:
 - The slopes rise one block per block from the eaves to the ridge. The eaves hang `overhang` blocks (default 1) out past the walls on all four sides, and `overhang` blocks lower than the first course on the walls. So with overhang 1, the eave stairs are level with the walls' top layer, and the course above the wall line sits on the walls. The walls must reach `from.y`, or the roof doesn't close: saving warns if it doesn't.
@@ -157,13 +157,13 @@ b.hollowBox([0, 2, 0], [6, 5, 8], infill, { top: false, bottom: false });
 b.frame([0, 2, 0], [6, 5, 8], 'dark_oak_log', { postEvery: 3, postsAt: { south: [1, 3] }, beamsAt: [2, 5], beams: 'stripped_spruce_log' });
 b.floor([1, 0, 1], [5, 0, 7], 'spruce_planks');
 
-// Door (between the posts at x = 1 and 3), step, and windows set 1 block back between the posts.
+// Door (between the posts at x = 1 and 3), step, and windows between the posts.
 b.door([2, 1, 8], 'spruce', { outside: 'south' });
 b.setBlock([2, 0, 9], b.shaped('cobblestone', 'stairs', { facing: 'north' }));
-b.window([4, 3, 8], [5, 4, 8], 'glass_pane', { outside: 'south', setBack: 1 });
+b.window([4, 3, 8], [5, 4, 8], 'glass_pane');
 for (const z of [1, 4]) {
-  b.window([0, 3, z], [0, 4, z + 1], 'glass_pane', { outside: 'west', setBack: 1 });
-  b.window([6, 3, z], [6, 4, z + 1], 'glass_pane', { outside: 'east', setBack: 1 });
+  b.window([0, 3, z], [0, 4, z + 1], 'glass_pane');
+  b.window([6, 3, z], [6, 4, z + 1], 'glass_pane');
 }
 
 // Roof on the walls' top layer (y = 5), ridge running north-south, gable at the front.

@@ -22,7 +22,7 @@ Your working directory is the tuff-kit checkout; every command below runs from t
 
 You write `build.ts`, anything in `scratch/`, and the notes of the one Version this Run makes. Everything else is read-only to you: `brief.md`, Feedback files, earlier Versions and their notes, the Palette in `<workspace>/palettes/`, and every file in the tuff-kit checkout. When buildkit has a bug or lacks a piece, work around it in `build.ts` with `setBlock` and `fill`, and tell the user about the gap at the end.
 
-**Scope:** the exterior. Inside there is a floor, a door and hollow, walkable space; no furniture and no lighting. The front of a build is its south face.
+**Scope:** the exterior, and an inside that works: a floor on every storey, a staircase between storeys, a fireplace behind each chimney, a door onto walkable space (style-guide principle 13). No furniture. The front of a build is its south face.
 
 ## 1. Read
 
@@ -31,7 +31,7 @@ Every Run reads:
 - **`<build>/brief.md`**: frontmatter (`palette`, `size` as the largest W x H x D, `style`, `references`) and the idea in the user's words. Open every reference picture (`references` and anything in `refs/`) with your image-reading tool and look at it.
 - **`buildkit/README.md`**, all of it: the API, the coordinates, what buildkit sets for you, the hard checks and `make-version`. It is the only API reference; read `buildkit/src/` only where it leaves you unsure.
 - **The style-guide skill** (`skills/style-guide/SKILL.md` and its `principles.md`). Every decision about which block takes which role and how walls and roof are shaped comes from it; this skill doesn't repeat it.
-- **`node buildkit/bin/tuff-kit.ts catalog --build <build>`**: the Palette's Families darkest first, each block with its value, colour and busyness. This is the ladder of style-guide step 1. `catalog <block>` gives one block's hue and chroma. The command also finds the Minecraft client jar and builds the block catalog, so it is the first thing to fail when setup is missing.
+- **`node buildkit/bin/tuff-kit.ts catalog --build <build>`**: the Palette's Families darkest first, each block with its value, colour and busyness. This is the ladder of style-guide step 2. `catalog <block>` gives one block's hue and chroma. The command also finds the Minecraft client jar and builds the block catalog, so it is the first thing to fail when setup is missing.
 - **`ls <build>`**: which Versions and Feedback files exist.
 
 Then, by kind of Run:
@@ -46,7 +46,7 @@ If the kind doesn't fit the folder (start, but Versions exist: do a fresh take; 
 
 ## 2. Plan
 
-Follow style-guide steps 1 and 2: the ladder, then the roles. Then the shape: footprint and height from the Brief (the size limit counts everything, overhangs, chimney and steps included), where the door and windows go, the roof. Keep the plan as a few lines; it becomes the first section of the notes.
+Follow style-guide steps 1 to 3: the shape, the ladder, then the roles. The shape comes first and takes its size from the Brief (the size limit counts everything, overhangs, chimney and steps included): the volumes, the storeys, the roof, where the door and windows go. Keep the plan as a few lines; it becomes the first section of the notes.
 
 - **Revise:** plan one change per Feedback item and nothing else. The user judged the whole Version; what the Feedback leaves alone, keep, unless it is broken. Changes nobody asked for make the next Feedback harder to give.
 - **Fresh take:** choose an approach that looks clearly different from every earlier Version: another roof form, footprint, massing or role assignment, not the same house in other blocks.
@@ -64,7 +64,7 @@ Write it against buildkit, as in the README's example. The next Run will edit th
 - `await b.save()` once, at the end.
 - Plain TypeScript that `node` runs by stripping the types: no `enum` or `namespace`.
 
-The Views never see inside, so check the inside from your coordinates: a floor everywhere inside the walls, the door opening onto air, and at least 2 blocks of air above the floor everywhere inside.
+The Views never see inside, so check the inside from your coordinates: a floor everywhere inside the walls, the door opening onto air, at least 2 blocks of air above the floor everywhere inside, and the walk of style-guide principle 13 from the door to every storey.
 
 ## 4. Check loop
 
@@ -75,14 +75,14 @@ One round:
 3. **Look.** Open all four PNGs with your image-reading tool. For each, first write a sentence or two describing what you actually see, then judge it against the list below. The summary and the hard checks say nothing about how the build looks; only the images do.
 4. **Fix** `build.ts` for everything the look found, and start the next round.
 
-The four Views: **front-left** (perspective from the south-west: the front and the west side), **front-right** (from the south-east: the front and the east side), **side** (flat, from the east, south on the left), **top-down** (flat, north at the top). No View shows the back (north) wall; in a round where you change it, also Render `--views back,iso-nw` as a second command (`--views` replaces the four, it doesn't add to them). Any built-in View name works there: `front`, `back`, `left`, `right`, `top`, `iso-ne`, `iso-nw`, `iso-se`, `iso-sw`, each also with `-ortho`.
+The four Views: **front-left** (perspective from the south-west: the front and the west side), **front-right** (from the south-east: the front and the east side), **side** (flat, from the east, south on the left), **top-down** (flat, north at the top). The two front Views look down from above, so eaves and jetties hide much of the walls: in every round, also Render `--views front,left,right` as a second command (`--views` replaces the four, it doesn't add to them) and judge the walls there. No View shows the back (north) wall; in a round where you change it, add `back,iso-nw` to that second command. Any built-in View name works there: `front`, `back`, `left`, `right`, `top`, `iso-ne`, `iso-nw`, `iso-se`, `iso-sw`, each also with `-ortho`.
 
 What to look for, in this order:
 
 1. **Broken.** Sky through a wall or roof that should be closed; a roof that doesn't meet the walls or the gables; stairs facing the wrong way or upside down; a door missing its top half or blocked; a window that shows as wall, or a pane drawn as a thin post (a pane with nothing beside it to join is one, in the game too); a window cut through a post or beam you meant to keep; stray blocks; anything mirrored or off by one against the coordinates you meant.
 2. **The Brief.** Does it read as what the Brief describes: the kind of building, its size, its character, the reference pictures? Are the proportions right: base, walls and roof?
 3. **The Feedback** (revise). Point at the place in a Render where each item is answered. If you can't point at it, it isn't done.
-4. **The style guide.** Run every principle's **Check** on the View it names.
+4. **The style guide.** Run every principle's **Check** on the View it names. On a revise, fix only what fails in the parts this Run changed; a Check that fails in a part the Feedback left alone goes into the notes, unfixed, for the user to judge.
 
 When a Render shows something you didn't expect, find its cause in `build.ts` before changing anything (wrong coordinates, a later call overwriting an earlier one); a temporary `console.log(b.getBlock(pos))` before `save()` answers "what is actually at this spot".
 
@@ -102,7 +102,7 @@ Once a Version exists, this Run's building is over; anything you notice after th
 
 Then fill in the notes' two AGENT sections, replacing each `<!-- AGENT … -->` comment and leaving the facts above them alone:
 
-- **Which blocks went where, and why**: the plan from step 2 in a few lines, then the role plan of style-guide step 3 (each role, its blocks with their values, the value gaps between roles that touch), then the openings, the accent and every bridging block from outside the Palette with why. Name any principle the build departs from, and why.
+- **Which blocks went where, and why**: the plan from step 2 in a few lines, then the role plan of style-guide step 4 (each role, its blocks with their values, the value gaps between roles that touch), then the openings, the accent and every bridging block from outside the Palette with why. Name any principle the build departs from, and why.
 - **What changed since the last Version** (the heading names it, e.g. `What changed since cottage_v002`): for a start, "First Version." and the approach in two or three lines. For a revise, one line per Feedback item, saying what you did or why you didn't, then any other change and its reason. For a fresh take, how this approach differs from the earlier Versions. End this section with anything you saw in the last Renders and left as it is.
 
 ## 6. Report
