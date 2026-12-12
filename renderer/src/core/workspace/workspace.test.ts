@@ -96,6 +96,18 @@ describe('Brief', () => {
     );
   });
 
+  it('omits size for automatic sizing and preserves individual limits', () => {
+    const auto = parseBrief('---\nname: hut\npalette: p\n---\nA tiny hut.', 'brief.md');
+    expect(auto).not.toHaveProperty('size');
+    expect(serializeBrief(auto)).not.toContain('size:');
+    expect(parseBrief(serializeBrief(auto), 'brief.md')).toEqual(auto);
+    for (const size of [{ width: 19, depth: 20 }, { height: 12 }, { depth: 5 }]) {
+      const limited = { ...auto, size };
+      expect(parseBrief(serializeBrief(limited), 'brief.md')).toStrictEqual(limited);
+    }
+    expect(serializeBrief({ ...auto, size: { width: 19, depth: 20 } })).toContain('size: 19 x auto x 20\n');
+  });
+
   it('quotes free text that YAML would read differently', () => {
     for (const style of ['', 'true', '12', 'a: b', 'tudor # cottage', ' padded ', '[x]', 'say "hi"', 'null', 'line\nbreak']) {
       const b = { ...brief, style, references: ['refs/a b.png', 'refs/c,d.png', 'refs/[e].png'] };
@@ -124,7 +136,8 @@ describe('Brief', () => {
     expect(problem(head('name: x\npalette: p\nsize: [9'))).toMatch(/^builds\/x\/brief\.md: line \d+: invalid YAML/);
     expect(problem(head('palette: p\nsize: 9x9x9'))).toMatch(/"name" is missing/);
     expect(problem(head('name: x\nsize: 9x9x9'))).toMatch(/"palette" is missing/);
-    expect(problem(head('name: x\npalette: p'))).toMatch(/"size" must be .* like 9x12x9$/);
+    expect(problem(head('name: x\npalette: p\nsize: 19 x auto x 0'))).toMatch(/"size" must be/);
+    expect(problem(head('name: x\npalette: p\nsize: null'))).toMatch(/"size" must be/);
     expect(problem(head('name: x\npalette: p\nsize: 9x0x9'))).toMatch(/"size" must be .*\(found "9x0x9"\)/);
     expect(problem(head('name: x\npalette: p\nsize: 9'))).toMatch(/"size" must be/);
     expect(problem(head('name: x\npalette: p\nsize: 9x9x9\nreferences: [front.png]'))).toMatch(/"references": "front.png" is not a file under refs\//);

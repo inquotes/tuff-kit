@@ -7,7 +7,7 @@
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { writeLitematic } from '../../renderer/src/core/schematic/index.ts';
-import { LAYOUT } from '../../renderer/src/core/workspace/index.ts';
+import { formatSize, LAYOUT } from '../../renderer/src/core/workspace/index.ts';
 import { BuildError } from './blocks.ts';
 import type { Build, BuildReport } from './build.ts';
 
@@ -73,14 +73,19 @@ export async function saveBuild(build: Build, options: { readonly quiet?: boolea
   return { file, report, bytes };
 }
 
+/** The measured size and any user limits, shared by the summary and Version notes. */
+export function reportSize(report: BuildReport, axes: string): string {
+  const limit = report.limit === undefined ? 'no size limits in the Brief' : `the Brief allows ${formatSize(report.limit, ' x ')}`;
+  return `${formatSize(report.size, ' x ')} (${axes}); ${limit}`;
+}
+
 /** The summary printed after each save, for the agent to read. */
 export function formatSummary(file: string, report: BuildReport, options: { renderHint?: boolean; cwd?: string } = {}): string {
   const cwd = options.cwd ?? process.cwd();
   const shown = relative(cwd, file).startsWith('..') ? file : relative(cwd, file) || file;
-  const s = report.size;
   const lines: string[] = [];
   lines.push(`Saved ${shown}`);
-  lines.push(`  size     ${s.width} x ${s.height} x ${s.depth} (W x H x D, x y z); the Brief allows ${report.limit.width} x ${report.limit.height} x ${report.limit.depth}`);
+  lines.push(`  size     ${reportSize(report, 'W x H x D, x y z')}`);
   lines.push(`  corner   your (${report.min.join(', ')}) is (0, 0, 0) in the Schematic`);
   lines.push(`  blocks   ${report.blockCount}: ${report.byFamily.map(([f, n]) => `${f} ${n}${report.palette.families.includes(f) ? '' : ' (not in Palette)'}`).join(', ')}`);
   lines.push('Checks:');

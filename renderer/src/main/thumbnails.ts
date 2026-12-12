@@ -8,10 +8,11 @@
  * app restarts; the window shows its quiet placeholder meanwhile.
  */
 
-import { spawn } from 'node:child_process';
+import type { ChildProcess } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { spawnHeadless } from '../node/shotProfile.ts';
 import type { PictureRead } from '../preload/api.ts';
 
 /** Pixel size of a thumbnail Render (4:3, about 2.5× the largest tile it fills). */
@@ -46,8 +47,8 @@ export function renderCommand(input: RenderCommandInput): { readonly exe: string
       ...prefix,
       '--client-jar',
       input.jar,
-      '--render',
-      `front-left=${input.out}`,
+      // Windows Electron rejects a standalone "front-left=C:\..." argument.
+      `--render=front-left=${input.out}`,
       '--size',
       `${THUMBNAIL_SIZE.width}x${THUMBNAIL_SIZE.height}`,
       '--timeout',
@@ -77,7 +78,7 @@ export class ThumbnailMaker {
   private readonly pending = new Map<string, Promise<PictureRead>>();
   private readonly failed = new Map<string, string>();
   private closed = false;
-  private readonly children = new Set<ReturnType<typeof spawn>>();
+  private readonly children = new Set<ChildProcess>();
 
   constructor(options: ThumbnailMakerOptions) {
     this.options = options;
@@ -144,9 +145,7 @@ export class ThumbnailMaker {
 
   private spawnChild(exe: string, args: string[]): Promise<{ code: number | null; stderr: string }> {
     return new Promise((resolve) => {
-      const env = { ...process.env };
-      delete env['ELECTRON_RUN_AS_NODE'];
-      const child = spawn(exe, args, { env, stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+      const child = spawnHeadless(exe, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
       this.children.add(child);
       let stderr = '';
       child.stderr?.on('data', (chunk: Buffer) => {

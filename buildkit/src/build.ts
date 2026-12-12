@@ -28,7 +28,7 @@ export interface BuildSetup {
 export interface BuildReport {
   readonly build: string;
   readonly palette: { readonly name: string; readonly strict: boolean; readonly families: readonly string[] };
-  readonly limit: BriefSize;
+  readonly limit?: Brief['size'];
   readonly size: BriefSize;
   /** The minimum corner in the script's coordinates; it becomes (0, 0, 0) in the Schematic. */
   readonly min: Pos;

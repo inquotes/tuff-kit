@@ -348,18 +348,18 @@ export async function statusOf(dir: string | undefined, canLinkBuildkit: boolean
 export function draftOf(input: unknown): BriefDraft | string {
   if (typeof input !== 'object' || input === null) return 'The window sent something that is not a Brief';
   const i = input as Record<string, unknown>;
-  const size = i['size'] as Record<string, unknown> | undefined;
+  const size = i['size'];
   const strings = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
   if (typeof i['name'] !== 'string') return 'The Brief has no name';
   if (typeof i['palette'] !== 'string') return 'The Brief names no Palette';
-  if (typeof size !== 'object' || size === null) return 'The Brief has no size';
+  if (size !== undefined && (typeof size !== 'object' || size === null || Array.isArray(size))) return 'Invalid size limits';
   if (typeof i['style'] !== 'string' || typeof i['body'] !== 'string') return 'The Brief\'s style and idea must be text';
   if (!strings(i['references'])) return 'references must be a list of paths';
   if (i['addPictures'] !== undefined && !strings(i['addPictures'])) return 'addPictures must be a list of paths';
   return {
     name: i['name'],
     palette: i['palette'],
-    size: { width: size['width'] as number, height: size['height'] as number, depth: size['depth'] as number },
+    ...(size === undefined ? {} : { size: { ...size } }),
     style: i['style'],
     body: i['body'],
     references: [...(i['references'] as string[])],

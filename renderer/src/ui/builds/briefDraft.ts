@@ -5,6 +5,7 @@
 
 import type { BriefInput, WorkspaceBrief } from '../../preload/api.ts';
 import { nameProblem, slugify } from '../../core/workspace/names.ts';
+import { sizeLimitOf } from '../../core/workspace/size.ts';
 
 /** A picture picked or dropped, to be copied into `refs/` on save. */
 export interface AddedPicture {
@@ -31,17 +32,15 @@ export interface BriefDraft {
 }
 
 export const PICTURE_EXTENSIONS: readonly string[] = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
-/** The size a new Brief starts with. */
-export const DEFAULT_SIZE = { width: 9, height: 12, depth: 9 } as const;
 const MAX_SIZE = 4096;
 
 export function emptyDraft(palette = ''): BriefDraft {
   return {
     name: '',
     palette,
-    width: String(DEFAULT_SIZE.width),
-    height: String(DEFAULT_SIZE.height),
-    depth: String(DEFAULT_SIZE.depth),
+    width: '',
+    height: '',
+    depth: '',
     style: '',
     body: '',
     references: [],
@@ -53,9 +52,9 @@ export function draftFromBrief(brief: WorkspaceBrief): BriefDraft {
   return {
     name: brief.name,
     palette: brief.palette,
-    width: String(brief.size.width),
-    height: String(brief.size.height),
-    depth: String(brief.size.depth),
+    width: String(brief.size?.width ?? ''),
+    height: String(brief.size?.height ?? ''),
+    depth: String(brief.size?.depth ?? ''),
     style: brief.style,
     body: brief.body,
     references: [...brief.references],
@@ -85,7 +84,7 @@ export interface DraftCheck {
 /** Why a size field's text isn't a size limit, or undefined. */
 export function sizeFieldProblem(text: string): string | undefined {
   const t = text.trim();
-  if (t === '') return 'is empty';
+  if (t === '') return undefined;
   if (!/^\d+$/.test(t)) return `"${t}" is not a whole number`;
   const n = Number(t);
   if (n < 1) return 'must be 1 or more';
@@ -150,10 +149,12 @@ export function draftChanged(draft: BriefDraft, initial: BriefDraft): boolean {
 
 /** What `createBuild` / `updateBrief` take. Check the draft first: this assumes it is valid. */
 export function briefInputOf(draft: BriefDraft): BriefInput {
+  const limit = (text: string) => text.trim() === '' ? undefined : Number(text);
+  const size = sizeLimitOf({ width: limit(draft.width), height: limit(draft.height), depth: limit(draft.depth) });
   return {
     name: draft.name.trim(),
     palette: draft.palette,
-    size: { width: Number(draft.width.trim()), height: Number(draft.height.trim()), depth: Number(draft.depth.trim()) },
+    ...(size === undefined ? {} : { size }),
     style: draft.style.trim(),
     body: draft.body,
     references: [...draft.references],

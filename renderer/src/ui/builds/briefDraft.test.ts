@@ -15,9 +15,24 @@ const newContext: DraftContext = { isNew: true, takenNames: new Set(['cottage', 
 const editContext: DraftContext = { isNew: false, takenNames: new Set(['cottage']), palettes: new Set(['tudor-cottage']), originalPalette: 'tudor-cottage' };
 
 describe('checkDraft', () => {
-  it('accepts a complete new Brief', () => {
-    const check = checkDraft({ ...emptyDraft('nether-keep'), name: 'barn' }, newContext);
-    expect(check.ok).toBe(true);
+  it('starts without limits and lets an existing Brief return to automatic sizing', () => {
+    const draft = { ...emptyDraft('nether-keep'), name: 'barn' };
+    expect(draft).toMatchObject({ width: '', height: '', depth: '' });
+    expect(checkDraft(draft, newContext).ok).toBe(true);
+    expect(briefInputOf(draft)).not.toHaveProperty('size');
+    expect(draftFromBrief(briefInputOf(draft))).toEqual(draft);
+    const edited = { ...draftFromBrief(brief), width: '', height: ' ', depth: '' };
+    expect(draftChanged(edited, draftFromBrief(brief))).toBe(true);
+    expect(checkDraft(edited, editContext).ok).toBe(true);
+    expect(briefInputOf(edited)).not.toHaveProperty('size');
+  });
+
+  it('keeps a footprint without asking for a height', () => {
+    const draft = { ...emptyDraft('nether-keep'), name: 'barn', width: '19', depth: '20' };
+    expect(checkDraft(draft, newContext).ok).toBe(true);
+    const input = briefInputOf(draft);
+    expect(input.size).toStrictEqual({ width: 19, depth: 20 });
+    expect(draftFromBrief(input)).toEqual(draft);
   });
 
   it('wants a name, a valid one, and a free one', () => {
@@ -38,7 +53,7 @@ describe('checkDraft', () => {
 
   it('wants size limits that are positive whole numbers', () => {
     const check = checkDraft({ ...emptyDraft('nether-keep'), name: 'barn', width: '0', height: '2.5', depth: '' }, newContext);
-    expect(check.problems.size).toBe('Width must be 1 or more; Height "2.5" is not a whole number; Depth is empty. Size limits are whole numbers of blocks.');
+    expect(check.problems.size).toBe('Width must be 1 or more; Height "2.5" is not a whole number. Size limits are whole numbers of blocks.');
     expect(sizeFieldProblem(' 12 ')).toBeUndefined();
     expect(sizeFieldProblem('-3')).toBe('"-3" is not a whole number');
     expect(sizeFieldProblem('99999')).toMatch(/at most/);

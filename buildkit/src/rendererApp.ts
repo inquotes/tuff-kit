@@ -14,6 +14,7 @@ import { existsSync } from 'node:fs';
 import { readdir, readFile, rename, rm, stat, utimes } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { delimiter, join, relative, resolve, sep } from 'node:path';
+import { spawnHeadless } from '../../renderer/src/node/shotProfile.ts';
 
 /** The checkout's `renderer/` package. */
 export const RENDERER_ROOT = resolve(import.meta.dirname, '..', '..', 'renderer');
@@ -190,10 +191,8 @@ export function startApp(mainScript: string, appArgs: readonly string[], options
   const electron = electronBinary(options.root);
   const [command, args] =
     plan.kind === 'xvfb' ? [plan.xvfbRun, ['-a', electron, mainScript, ...appArgs]] : [electron, [mainScript, ...appArgs]];
-  const env = { ...process.env };
-  delete env['ELECTRON_RUN_AS_NODE'];
   const group = process.platform !== 'win32';
-  const child = spawn(command, args, { cwd: options.cwd, env, stdio: ['ignore', 'pipe', 'pipe'], detached: group });
+  const child = spawnHeadless(command, args, { cwd: options.cwd, stdio: ['ignore', 'pipe', 'pipe'], detached: group });
   const kill = (): void => {
     try {
       if (group && child.pid !== undefined) process.kill(-child.pid, 'SIGKILL');

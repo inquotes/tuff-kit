@@ -60,7 +60,7 @@ export function renderWarnings(section: HTMLElement, report: LoadReport | undefi
     group('Reading the Schematic', undefined, [...report.readerWarnings]);
     const entities = report.entities;
     if (entities !== undefined) {
-      group('Entities drawn as placeholders', 'Drawn as labelled boxes the size of the mob.', counted(entities.placeholders));
+      group('Entities drawn as placeholders', 'Drawn as labeled boxes the size of the mob.', counted(entities.placeholders));
       group(
         'Entities drawn without some parts',
         undefined,

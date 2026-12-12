@@ -242,7 +242,7 @@ export class BuildsArea {
       'div',
       { class: 'empty-detail' },
       h('div', { class: 'h1' }, 'No Builds yet'),
-      h('p', {}, 'A Build starts with a Brief: the idea in your own words, a Palette, a size limit and any reference pictures.'),
+      h('p', {}, 'Describe your idea and choose a Palette. You can also add size limits and reference pictures.'),
       h(
         'ol',
         { class: 'loop' },

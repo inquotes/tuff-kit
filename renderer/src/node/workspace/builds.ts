@@ -6,19 +6,12 @@
 import { copyFile, mkdir, readdir, readFile, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
-  LAYOUT, nameProblem, referenceProblem, serializeBrief, versionFileName, WorkspaceFileError, type Brief, type BriefSize,
+  LAYOUT, nameProblem, referenceProblem, serializeBrief, versionFileName, WorkspaceFileError, type Brief,
 } from '../../core/workspace/index.ts';
 import { buildDir, writeBrief } from './index.ts';
 
 /** A Brief as the app's form gives it: the Brief's fields, plus pictures to copy in. */
-export interface BriefDraft {
-  readonly name: string;
-  readonly palette: string;
-  readonly size: BriefSize;
-  readonly style: string;
-  readonly body: string;
-  /** References to keep, as the Brief writes them (`refs/front.png`). */
-  readonly references: readonly string[];
+export interface BriefDraft extends Brief {
   /** Pictures to copy into `refs/` and add after `references`: absolute paths the user picked. */
   readonly addPictures?: readonly string[];
 }
@@ -156,7 +149,8 @@ function checkedBuildDir(workspaceDir: string, name: string): string {
 function briefOf(draft: BriefDraft, added: readonly string[]): Brief {
   const references = [...draft.references];
   for (const r of added) if (!references.includes(r)) references.push(r);
-  return { name: draft.name, palette: draft.palette, size: draft.size, style: draft.style, references, body: draft.body };
+  const { name, palette, size, style, body } = draft;
+  return { name, palette, ...(size === undefined ? {} : { size }), style, references, body };
 }
 
 /** Throws `invalid` when the draft (with stand-ins for the pictures still to copy) isn't a Brief. */

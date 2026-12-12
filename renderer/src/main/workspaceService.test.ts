@@ -139,6 +139,22 @@ describe('reading and writing', () => {
     expect(service.versionOfPath(path.join(root, 'cottage_v002.litematic'))).toBeUndefined();
   });
 
+  it('creates, limits and clears an automatically sized Build on disk', async () => {
+    await service.savePalette({ name: 'tudor-cottage', families: ['spruce'], strict: false }, false);
+    const { size, ...auto } = brief();
+    const file = path.join(ws, 'builds', 'cottage', 'brief.md');
+    expect(await service.createBuild(auto)).toMatchObject({ ok: true, brief: auto });
+    expect(await readFile(file, 'utf8')).not.toContain('size:');
+    const footprint = { width: 19, depth: 20 };
+    expect(await service.updateBrief({ ...auto, size: footprint })).toMatchObject({ ok: true });
+    const read = await service.read();
+    if (!read.ok) throw new Error('not read');
+    expect(read.workspace.builds[0]!.brief?.size).toStrictEqual(footprint);
+    expect(await service.updateBrief({ ...auto, size })).toMatchObject({ ok: true, brief: { size } });
+    expect(await service.updateBrief(auto)).toMatchObject({ ok: true });
+    expect(await readFile(file, 'utf8')).not.toContain('size:');
+  });
+
   it('shows a malformed Brief as a problem on its Build', async () => {
     await mkdir(path.join(ws, 'builds', 'hut'), { recursive: true });
     await writeFile(path.join(ws, 'builds', 'hut', 'brief.md'), '---\nname: hut\nsize: [9\n---\n');

@@ -30,6 +30,22 @@ const ids = (filters: Partial<PickerFilters>) =>
   pickFamilies(index, { ...DEFAULT_FILTERS, ...filters }).groups.flatMap((g) => g.families.map((f) => f.id));
 
 describe('the picker filters', () => {
+  it('keeps cube materials even when the Family also contains detail blocks', () => {
+    const coral = family('dead_brain_coral', { value: 45 }, [member('Dead Brain Coral', 'other'), member('Dead Brain Coral Block', 'full')]);
+    const leaves = family('oak_leaves', { value: 46 }, [member('Oak Leaves', 'leaves')]);
+    const fungus = family('warped_fungus', { value: 47 }, [member('Warped Fungus', 'other'), member('Potted Warped Fungus', 'other')]);
+    const candle = family('blue_candle', { value: 48 }, [member('Blue Candle', 'other')]);
+    const entries = indexFamilies([coral, leaves, fungus, candle, calcite, deepslate, water]);
+    const shown = (filters: Partial<PickerFilters>) =>
+      pickFamilies(entries, { ...DEFAULT_FILTERS, sort: 'name', ...filters }).groups.flatMap((g) => g.families);
+
+    expect(shown({})).toEqual([calcite, coral, deepslate, leaves]);
+    expect(shown({ details: true })).toEqual([candle, calcite, coral, deepslate, leaves, fungus]);
+    expect(shown({ technical: true })).toEqual([calcite, coral, deepslate, leaves, water]);
+    expect(shown({ query: 'candle' })).toEqual([]);
+    expect(shown({ query: 'candle', details: true })).toEqual([candle]);
+  });
+
   it('hides technical Families unless asked', () => {
     expect(ids({})).not.toContain('barrier');
     expect(ids({})).not.toContain('water');

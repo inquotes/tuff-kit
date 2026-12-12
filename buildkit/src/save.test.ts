@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseLitematic } from '../../renderer/src/core/schematic/index.ts';
 import { describePalette } from './commands/catalog.ts';
+import { notesText } from './commands/makeVersion.ts';
 import { formatSummary, MAKE_VERSION_ENV, type SavedReport } from './save.ts';
 import { testBuild, testCatalog, testPalette } from './testing.ts';
 
@@ -21,6 +22,20 @@ afterEach(() => {
 });
 
 describe('save', () => {
+  it('reports the measured size without imposing a default footprint', async () => {
+    const b = testBuild({ dir: tempDir(), brief: { size: undefined } });
+    b.fill([0, 0, 0], [22, 0, 25], 'cobblestone');
+    const { report, file, bytes } = await b.save({ quiet: true });
+    expect(report.ok).toBe(true);
+    expect(report.size).toEqual({ width: 23, height: 1, depth: 26 });
+    expect(formatSummary(file, report)).toContain('23 x 1 x 26 (W x H x D, x y z); no size limits in the Brief');
+    const notes = notesText({
+      build: report.build, number: 1, report: { ...report, saves: 1 }, git: { commit: 'abc', dirty: false },
+      now: new Date(), schematicBytes: bytes, script: new Uint8Array(),
+    });
+    expect(notes).toContain('23 x 1 x 26 (W x H x D); no size limits in the Brief');
+  });
+
   it("writes work in progress into the Build's scratch folder", async () => {
     const dir = tempDir();
     const b = testBuild({ dir });

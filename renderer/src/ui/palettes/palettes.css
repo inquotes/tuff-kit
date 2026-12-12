@@ -242,7 +242,7 @@
   color: var(--danger);
 }
 
-/* A Family's swatch: its colour, its band along the bottom, a ✓ when it is in the Palette. */
+/* A Family's swatch: its color, its band along the bottom, a ✓ when it is in the Palette. */
 .area-palettes .sw {
   position: relative;
   flex: none;
@@ -312,18 +312,20 @@
   height: 9px;
 }
 .area-palettes .pk-grid.tiles .sw > b,
-.area-palettes .similar.named .sw > b {
+.area-palettes .similar .sw > b {
   display: block;
-  position: absolute;
-  left: 5px;
-  right: 5px;
-  top: 4px;
   font-size: 11px;
   font-weight: 600;
   line-height: 1.15;
   text-align: left;
   color: var(--ink);
   text-shadow: 0 0 2px var(--halo), 0 0 4px var(--halo);
+}
+.area-palettes .pk-grid.tiles .sw > b {
+  position: absolute;
+  left: 5px;
+  right: 5px;
+  top: 4px;
   overflow: hidden;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -425,19 +427,28 @@
   font-weight: 600;
 }
 .area-palettes .similar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 6px;
+  padding: 4px 2px;
+}
+.area-palettes .similar .sw {
   display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  padding: 3px 2px;
-}
-.area-palettes .similar.named {
-  gap: 5px;
-}
-.area-palettes .similar.named .sw {
-  width: 76px;
-  height: 44px;
+  align-items: flex-start;
+  width: auto;
+  height: auto;
+  min-height: 48px;
   margin: 0;
+  /* Keep the check and color band below even a multi-line name. */
+  padding: 4px 5px 19px;
+  overflow-wrap: anywhere;
   border-radius: 4px;
+}
+.area-palettes .similar .sw.on::after {
+  place-items: end;
+  padding: 0 4px 5px;
+  font-size: 12px;
+  line-height: 1;
 }
 
 /* ---- Narrow and wide windows ------------------------------------------- */

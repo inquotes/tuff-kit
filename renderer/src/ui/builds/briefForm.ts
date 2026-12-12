@@ -12,7 +12,7 @@ import { paletteStrip } from '../shared/paletteStrip.ts';
 import { code, type Toast } from '../shared/toast.ts';
 import type { Navigation } from '../shell/areas.ts';
 import type { WorkspaceStore } from '../workspace/store.ts';
-import { addPictures, briefInputOf, checkDraft, draftChanged, draftFromBrief, emptyDraft, fileNameOf, type BriefDraft, type DraftCheck } from './briefDraft.ts';
+import { addPictures, briefInputOf, checkDraft, draftChanged, draftFromBrief, emptyDraft, fileNameOf, sizeFieldProblem, type BriefDraft, type DraftCheck } from './briefDraft.ts';
 import { plural } from './domHelpers.ts';
 
 export type FormMode =
@@ -86,7 +86,7 @@ export class BriefForm {
     this.styleInput.value = this.draft.style;
     this.idea.value = this.draft.body;
     this.sizeInputs = (['width', 'height', 'depth'] as const).map((key) => {
-      const input = h('input', { type: 'text', inputmode: 'numeric', class: 'f-size', 'aria-label': key, 'data-key': `f-${key}` });
+      const input = h('input', { type: 'text', inputmode: 'numeric', class: 'f-size', placeholder: 'Auto', 'aria-label': key, 'data-key': `f-${key}` });
       input.value = this.draft[key];
       input.addEventListener('input', () => this.set({ [key]: input.value }));
       input.addEventListener('blur', () => this.touch('size'));
@@ -110,11 +110,14 @@ export class BriefForm {
       h('div', {}, h('div', { class: 'row' }, this.nameInput, this.nameHint), this.nameError),
       h('label', {}, 'Palette'),
       h('div', {}, this.paletteRow, this.paletteError),
-      h('label', {}, 'Size limit'),
+      h('label', {}, 'Size limits'),
       h(
         'div',
         {},
-        h('div', { class: 'row' }, w!, h('span', { class: 'dim' }, 'W ×'), hgt!, h('span', { class: 'dim' }, 'H ×'), d!, h('span', { class: 'dim' }, 'D'), h('span', { class: 'dim' }, 'blocks, largest allowed')),
+        h('div', { class: 'row' },
+          h('label', {}, 'Width (X) ', w!), h('label', {}, 'Height (Y) ', hgt!), h('label', {}, 'Depth (Z) ', d!),
+        ),
+        h('div', { class: 'dim' }, 'Optional. Enter a maximum in blocks or leave it blank for the agent to choose from your idea.'),
         this.sizeError,
       ),
       h('label', {}, 'Style'),
@@ -246,7 +249,7 @@ export class BriefForm {
 
     this.drawPalette(check);
     this.sizeError.textContent = show('size') ? (check.problems.size ?? '') : '';
-    for (const input of this.sizeInputs) input.classList.toggle('bad', show('size') && check.problems.size !== undefined && input.value.trim() !== '' && !/^\d+$/.test(input.value.trim()));
+    for (const input of this.sizeInputs) input.classList.toggle('bad', show('size') && sizeFieldProblem(input.value) !== undefined);
     this.drawRefs();
     this.drawBanner();
 
@@ -450,7 +453,7 @@ export class BriefForm {
     const check = this.check();
     if (!check.ok) {
       this.refresh();
-      const first = check.problems.name !== undefined && this.mode.kind === 'new' ? this.nameInput : check.problems.size !== undefined ? this.sizeInputs.find((i) => !/^\d+$/.test(i.value.trim()) || Number(i.value) < 1) : undefined;
+      const first = check.problems.name !== undefined && this.mode.kind === 'new' ? this.nameInput : this.sizeInputs.find((i) => sizeFieldProblem(i.value) !== undefined);
       (first ?? this.paletteRow.querySelector<HTMLElement>('select, button'))?.focus();
       return;
     }

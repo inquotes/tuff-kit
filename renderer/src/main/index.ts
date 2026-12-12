@@ -1,5 +1,4 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { app, BrowserWindow, dialog, ipcMain, Menu } from 'electron';
 import { Channel, type LaunchInfo, type StartupInfo } from '../preload/api.ts';
@@ -10,6 +9,7 @@ import { ShotSession } from './shot.ts';
 import { TARGET_VERSION } from '../core/targetVersion.ts';
 import { startAutoUpdate } from './update.ts';
 import { cacheDir } from '../node/gamefiles/index.ts';
+import { createShotProfile } from '../node/shotProfile.ts';
 import { SkinStore } from '../node/skins/index.ts';
 import { registerFeatureHandlers } from './features.ts';
 import { UiScriptSession } from './uiScript.ts';
@@ -48,9 +48,20 @@ const uiScript = launch?.uiScript === undefined ? undefined : new UiScriptSessio
 
 if (shot !== undefined || uiScript !== undefined) {
   // A throwaway profile, so harness runs neither touch nor collide with the user's.
-  const profile = mkdtempSync(join(tmpdir(), 'tuff-kit-shot-'));
+  const supplied = process.env['TUFFKIT_SHOT_PROFILE'];
+  delete process.env['TUFFKIT_SHOT_PROFILE'];
+  const profile = supplied ?? createShotProfile();
   app.setPath('userData', profile);
-  app.on('quit', () => rmSync(profile, { recursive: true, force: true }));
+  // Direct invocations without a launcher can only make a best-effort cleanup on quit.
+  if (supplied === undefined) {
+    app.once('quit', () => {
+      try {
+        rmSync(profile, { recursive: true, force: true });
+      } catch (error) {
+        console.warn('Could not remove temporary screenshot profile', error);
+      }
+    });
+  }
   // `pnpm ui-shot --workspace <dir>`: the harness starts with that Workspace (in its throwaway profile only).
   const harnessWorkspace = uiScript?.args.workspace;
   if (harnessWorkspace !== undefined) writeFileSync(join(profile, 'workspace.json'), `${JSON.stringify({ workspace: harnessWorkspace })}\n`);

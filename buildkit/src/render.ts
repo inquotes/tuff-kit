@@ -97,7 +97,8 @@ export async function render(options: RenderOptions): Promise<RenderResult> {
   try {
     const appArgs = [
       schematic,
-      ...files.flatMap((f) => ['--render', `${f.view}=${f.path}`]),
+      // Keep the switch attached so Windows Electron accepts drive-letter paths.
+      ...files.map((f) => `--render=${f.view}=${f.path}`),
       '--size',
       `${size.width}x${size.height}`,
       '--timeout',

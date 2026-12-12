@@ -7,6 +7,7 @@ import type { ClientJar } from '../core/types.ts';
 import type { SkinRequest, SkinResponse } from '../core/builtin/headSkin.ts';
 import type { View } from '../scene/view.ts';
 import type { Shape } from '../core/catalog/types.ts';
+import type { Brief } from '../core/workspace/brief.ts';
 
 /** Where the window finds the client jar's bytes, or why there are none. */
 export type GameFilesStatus =
@@ -141,15 +142,7 @@ export interface WorkspaceVersion {
   readonly hasFeedback: boolean;
 }
 
-export interface WorkspaceBrief {
-  readonly name: string;
-  readonly palette: string;
-  readonly size: { readonly width: number; readonly height: number; readonly depth: number };
-  readonly style: string;
-  /** `refs/front.png`; read one with `readReference`. */
-  readonly references: readonly string[];
-  readonly body: string;
-}
+export type WorkspaceBrief = Brief;
 
 export interface WorkspaceBuild {
   readonly name: string;
@@ -216,12 +209,7 @@ export type PaletteRead =
   | { readonly ok: false; readonly message: string };
 
 /** What the Brief form hands over: the Brief's fields, plus pictures to copy into `refs/`. */
-export interface BriefInput {
-  readonly name: string;
-  readonly palette: string;
-  readonly size: { readonly width: number; readonly height: number; readonly depth: number };
-  readonly style: string;
-  readonly body: string;
+export interface BriefInput extends WorkspaceBrief {
   /** References to keep, as the Brief writes them (`refs/front.png`). Dropped ones stay on disk. */
   readonly references: readonly string[];
   /** Pictures to copy in and add: absolute paths from `chooseReferencePictures` or a dropped file's `pathForFile`. */

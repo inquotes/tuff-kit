@@ -6,6 +6,7 @@
 
 import type { WorkspaceBuild, WorkspaceVersion } from '../../preload/api.ts';
 import { versionId } from '../../core/workspace/names.ts';
+import { formatSize } from '../../core/workspace/size.ts';
 import { h } from '../dom.ts';
 import { paletteStrip } from '../shared/paletteStrip.ts';
 import { newBadge } from '../shared/toast.ts';
@@ -103,8 +104,8 @@ export function briefCard(info: BriefSummaryInfo): HTMLElement[] {
       { class: 'kv' },
       h('dt', {}, 'Palette'),
       h('dd', { class: 'kv-palette' }, ...paletteValue),
-      h('dt', {}, 'Size limit'),
-      h('dd', {}, `${brief.size.width} × ${brief.size.height} × ${brief.size.depth}`),
+      h('dt', {}, 'Size limits'),
+      h('dd', {}, brief.size === undefined ? 'Auto' : `${formatSize(brief.size, ' × ')} (X × Y × Z)`),
       h('dt', {}, 'Style'),
       h('dd', {}, brief.style === '' ? h('span', { class: 'dim' }, 'not given') : brief.style),
       h('dt', {}, 'References'),

@@ -36,6 +36,14 @@ describe('palette check', () => {
 });
 
 describe('size check', () => {
+  it('checks only the supplied axes, including overhangs', () => {
+    const b = testBuild({ brief: { size: { width: 19, depth: 20 } } });
+    b.fill([0, 0, 0], [18, 30, 19], 'cobblestone');
+    expect(check(b, 'size')).toMatchObject({ ok: true, message: expect.stringContaining('19 x auto x 20') });
+    b.setBlock([19, 30, 0], 'cobblestone');
+    expect(check(b, 'size')).toMatchObject({ ok: false, message: expect.stringContaining('width 20 > 19') });
+  });
+
   it('passes at exactly the limit and fails one over, naming the axis and its range', () => {
     const b = testBuild({ brief: { size: { width: 3, height: 2, depth: 4 } } });
     b.fill([-1, 5, 10], [1, 6, 13], 'cobblestone');

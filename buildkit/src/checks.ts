@@ -4,7 +4,7 @@
  */
 
 import type { Catalog } from '../../renderer/src/core/catalog/index.ts';
-import type { BriefSize } from '../../renderer/src/core/workspace/index.ts';
+import { formatSize, type BriefSize, type SizeLimit } from '../../renderer/src/core/workspace/size.ts';
 import type { FinalState } from './finish.ts';
 import { comparePos, formatPos, key, STEP, unkey } from './grid.ts';
 import type { Pos } from './materials.ts';
@@ -88,10 +88,11 @@ export function checkPalette(byFamily: readonly (readonly [string, number])[], p
 }
 
 /** The bounding box of every placed block fits the Brief's W x H x D (x, y, z; never rotated). */
-export function checkSize(bounds: Bounds, limit: BriefSize): CheckResult {
+export function checkSize(bounds: Bounds, limit?: SizeLimit): CheckResult {
   const s = bounds.size;
-  const sizeText = `${s.width} x ${s.height} x ${s.depth}`;
-  const limitText = `${limit.width} x ${limit.height} x ${limit.depth}`;
+  const sizeText = formatSize(s, ' x ');
+  if (limit === undefined) return { name: 'size', ok: true, message: `${sizeText} (W x H x D), no size limits in the Brief` };
+  const limitText = formatSize(limit, ' x ');
   const over: string[] = [];
   const axes = [
     ['width', 'x', 0],
@@ -99,7 +100,8 @@ export function checkSize(bounds: Bounds, limit: BriefSize): CheckResult {
     ['depth', 'z', 2],
   ] as const;
   for (const [name, axis, a] of axes) {
-    if (s[name] > limit[name]) over.push(`${name} ${s[name]} > ${limit[name]} (${axis} ${bounds.min[a]}..${bounds.max[a]})`);
+    const max = limit[name];
+    if (max !== undefined && s[name] > max) over.push(`${name} ${s[name]} > ${max} (${axis} ${bounds.min[a]}..${bounds.max[a]})`);
   }
   if (over.length === 0) return { name: 'size', ok: true, message: `${sizeText} (W x H x D) fits the Brief's ${limitText}` };
   return { name: 'size', ok: false, message: `${sizeText} (W x H x D) is bigger than the Brief's ${limitText}: ${over.join(', ')}` };

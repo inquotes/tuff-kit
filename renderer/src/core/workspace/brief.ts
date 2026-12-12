@@ -12,24 +12,16 @@
  *   A small two-room cottage on a stone base…
  */
 import { nameProblem } from './names.ts';
+import { formatSize, parseSize, sizeLimitOf, type SizeLimit } from './size.ts';
 import { checkKeys, flowList, parseMapping, scalar, WorkspaceFileError } from './yaml.ts';
-
-/** The largest the Build may be, in blocks. */
-export interface BriefSize {
-  /** x */
-  readonly width: number;
-  /** y */
-  readonly height: number;
-  /** z */
-  readonly depth: number;
-}
 
 export interface Brief {
   /** The Build's name, which is also its folder's name. */
   readonly name: string;
   /** Name of a saved Palette (`palettes/<palette>.yaml`). */
   readonly palette: string;
-  readonly size: BriefSize;
+  /** Omit to let the agent choose all three dimensions from the idea. */
+  readonly size?: SizeLimit;
   /** Free text until style guides exist. '' when not given. */
   readonly style: string;
   /** Reference pictures, as paths inside the Build folder under `refs/` (`refs/front.png`). */
@@ -41,20 +33,6 @@ export interface Brief {
 const KEYS = ['name', 'palette', 'size', 'style', 'references'] as const;
 const OPEN = /^---[ \t]*\r?\n/;
 const CLOSE = /^---[ \t]*(?:\r?\n|$)/m;
-const SIZE = /^\s*(\d+)\s*[x×X]\s*(\d+)\s*[x×X]\s*(\d+)\s*$/;
-
-/** Parses `9x12x9` (W×H×D; `×` and spaces allowed). Undefined when it isn't one. */
-export function parseSize(text: string): BriefSize | undefined {
-  const m = SIZE.exec(text);
-  if (!m) return undefined;
-  const [width, height, depth] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  if (!(width >= 1 && height >= 1 && depth >= 1)) return undefined;
-  return { width, height, depth };
-}
-
-export function formatSize(size: BriefSize): string {
-  return `${size.width}x${size.height}x${size.depth}`;
-}
 
 /** Why `path` can't be a reference, or undefined: a relative path under `refs/`, `/`-separated, no `..`. */
 export function referenceProblem(path: string): string | undefined {
@@ -91,7 +69,7 @@ export function parseBrief(text: string, file: string): Brief {
 
 /** Checks a Brief's fields; returns it with its own copies of them. */
 export function checkBrief(
-  b: { name: unknown; palette: unknown; size: unknown; style: unknown; references: unknown; body: unknown },
+  b: { name: unknown; palette: unknown; size?: unknown; style: unknown; references: unknown; body: unknown },
   file: string,
 ): Brief {
   const fail = (problem: string): never => {
@@ -103,12 +81,15 @@ export function checkBrief(
   if (typeof b.palette !== 'string') fail('"palette" is missing (the name of a saved Palette, like tudor-cottage)');
   const paletteBad = nameProblem(b.palette as string);
   if (paletteBad) fail(`"palette": ${paletteBad}`);
-  const size = b.size as Partial<BriefSize> | undefined;
-  if (
-    typeof size !== 'object' || size === null ||
-    ![size.width, size.height, size.depth].every((n) => Number.isSafeInteger(n) && (n as number) >= 1)
-  ) {
-    fail(`"size" must be the largest width x height x depth in blocks, like 9x12x9${b.size === undefined ? '' : ` (found ${JSON.stringify(b.size)})`}`);
+  let size: SizeLimit | undefined;
+  if (b.size !== undefined) {
+    if (
+      typeof b.size !== 'object' || b.size === null || Array.isArray(b.size) ||
+      Object.entries(b.size).some(([key, n]) => !['width', 'height', 'depth'].includes(key) || !Number.isSafeInteger(n) || n < 1)
+    ) {
+      fail(`"size" must be the largest width x height x depth in blocks, like 9x12x9 or 19 x auto x 20 (found ${JSON.stringify(b.size)})`);
+    }
+    size = sizeLimitOf(b.size as SizeLimit);
   }
   if (typeof b.style !== 'string') fail('"style" must be text');
   if (!Array.isArray(b.references) || !b.references.every((r) => typeof r === 'string')) fail('"references" must be a list of paths, like [refs/front.png]');
@@ -120,7 +101,7 @@ export function checkBrief(
   return {
     name: b.name as string,
     palette: b.palette as string,
-    size: { width: size!.width!, height: size!.height!, depth: size!.depth! },
+    ...(size === undefined ? {} : { size }),
     style: b.style as string,
     references: [...(b.references as string[])],
     body: b.body as string,
@@ -134,7 +115,7 @@ export function serializeBrief(brief: Brief): string {
     '---',
     `name: ${b.name}`,
     `palette: ${b.palette}`,
-    `size: ${formatSize(b.size)}`,
+    ...(b.size === undefined ? [] : [`size: ${formatSize(b.size)}`]),
     `style: ${scalar(b.style)}`,
     `references: ${flowList(b.references)}`,
     '---',

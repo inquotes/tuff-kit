@@ -20,11 +20,13 @@ export interface PickerFilters {
   /** The Family must have every one of these shapes. */
   readonly shapes: readonly Shape[];
   readonly oneBlock: OneBlockMode;
+  /** Include Families without a cube-shaped block, such as candles and fungi. */
+  readonly details: boolean;
   /** Show technical Families (air, barrier, fluids, portals, command blocks…). */
   readonly technical: boolean;
 }
 
-export const DEFAULT_FILTERS: PickerFilters = { query: '', sort: 'hue', shapes: [], oneBlock: 'all', technical: false };
+export const DEFAULT_FILTERS: PickerFilters = { query: '', sort: 'hue', shapes: [], oneBlock: 'all', details: false, technical: false };
 
 /** The "has" chips, in the order shown: the shapes a builder asks for. */
 export const SHAPE_CHIPS: readonly Shape[] = ['stairs', 'slab', 'wall', 'pillar', 'fence', 'door', 'trapdoor', 'pane', 'carpet', 'leaves'];
@@ -55,6 +57,7 @@ export interface IndexedFamily {
   /** Lowercase name, id (also with spaces for underscores) and every member's name. */
   readonly text: string;
   readonly oneBlock: boolean;
+  readonly hasCube: boolean;
   readonly technical: boolean;
 }
 
@@ -63,6 +66,7 @@ export function indexFamilies(families: readonly FamilyEntry[]): IndexedFamily[]
     family,
     text: [family.name, family.id, family.id.replaceAll('_', ' '), ...family.members.map((m) => m.name)].join('\n').toLowerCase(),
     oneBlock: isOneBlock(family),
+    hasCube: family.shapes.some((shape) => shape === 'full' || shape === 'pillar' || shape === 'leaves'),
     technical: isTechnical(family),
   }));
 }
@@ -72,8 +76,13 @@ export function queryWords(query: string): string[] {
   return query.toLowerCase().split(/\s+/).filter((w) => w !== '');
 }
 
+/** The grid and color suggestions share these limits. Technical Families have their own opt-in. */
+export function isVisible(entry: IndexedFamily, filters: PickerFilters): boolean {
+  return entry.technical ? filters.technical : entry.hasCube || filters.details;
+}
+
 export function matches(entry: IndexedFamily, filters: PickerFilters, words: readonly string[]): boolean {
-  if (entry.technical && !filters.technical) return false;
+  if (!isVisible(entry, filters)) return false;
   if (filters.oneBlock === 'hide' && entry.oneBlock) return false;
   if (filters.oneBlock === 'only' && !entry.oneBlock) return false;
   for (const shape of filters.shapes) if (!entry.family.shapes.includes(shape)) return false;
@@ -95,7 +104,7 @@ export interface FamilyGroup {
   readonly families: readonly FamilyEntry[];
 }
 
-/** Below this CIELAB chroma a Family reads as grey, white or black, whatever its hue angle. */
+/** Below this CIELAB chroma a Family reads as gray, white or black, whatever its hue angle. */
 export const NEUTRAL_CHROMA = 9;
 
 /**
@@ -153,7 +162,7 @@ export function groupFamilies(families: readonly FamilyEntry[], sort: SortKey): 
     }));
   } else {
     const order = ['neutrals', 'reds', 'oranges', 'browns', 'yellows', 'greens', 'cyans', 'blues', 'purples'];
-    const labels: Record<string, string> = { neutrals: 'Neutrals (greys, whites, blacks)', browns: 'Browns', ...Object.fromEntries(HUE_GROUPS.map((g) => [g.key, g.label])) };
+    const labels: Record<string, string> = { neutrals: 'Neutrals (grays, whites, blacks)', browns: 'Browns', ...Object.fromEntries(HUE_GROUPS.map((g) => [g.key, g.label])) };
     const buckets = new Map<string, FamilyEntry[]>(order.map((k) => [k, []]));
     for (const f of families) buckets.get(hueGroupOf(f))!.push(f);
     groups = order.map((key) => ({ key, label: labels[key]!, families: buckets.get(key)! }));

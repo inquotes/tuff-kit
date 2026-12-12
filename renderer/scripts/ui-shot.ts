@@ -13,10 +13,11 @@
  * names one (it is remembered in that profile only; the app's own setting is never touched).
  */
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { spawnHeadless } from '../src/node/shotProfile.ts';
 
 const USAGE =
   'usage: pnpm ui-shot [schematic] --out <window.png> --steps <steps.json> [--size WxH] [--views-dir <dir>] [--client-jar <path>] [--timeout <s>] [--workspace <dir>] [--no-build]';
@@ -69,10 +70,8 @@ const mainScript = join(root, process.env['TUFFKIT_OUT'] ?? 'out', 'main', 'inde
 if (!existsSync(mainScript)) die(`${mainScript} is missing; run without --no-build`);
 
 const electron = createRequire(import.meta.url)('electron') as unknown as string;
-const env = { ...process.env };
-delete env['ELECTRON_RUN_AS_NODE'];
 const group = process.platform !== 'win32';
-const child = spawn(electron, [mainScript, ...appArgs], { cwd, env, stdio: ['ignore', 'inherit', 'inherit'], detached: group });
+const child = spawnHeadless(electron, [mainScript, ...appArgs], { cwd, stdio: ['ignore', 'inherit', 'inherit'], detached: group });
 
 function killApp(): void {
   try {
@@ -91,19 +90,21 @@ const killer = setTimeout(() => {
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
     killApp();
-    process.exit(130);
+    process.exitCode = 130;
   });
 }
 
 child.on('error', (error) => {
   clearTimeout(killer);
-  die(`could not start Electron: ${error.message}`);
+  process.stderr.write(`ui-shot: could not start Electron: ${error.message}\n`);
+  process.exitCode = 2;
 });
 child.on('exit', (code, signal) => {
   clearTimeout(killer);
   // Chromium helpers left in the group go too.
   killApp();
-  if (code === 0) process.exit(0);
+  // Let the launcher finish removing the temporary profile before Node exits.
+  if (code === 0 || process.exitCode === 130) return;
   process.stderr.write(`ui-shot: failed (${signal ?? `exit code ${code}`})\n`);
-  process.exit(code === null || code === 0 ? 1 : code);
+  process.exitCode = code ?? 1;
 });

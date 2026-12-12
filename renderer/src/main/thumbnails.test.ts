@@ -21,7 +21,7 @@ describe('renderCommand', () => {
     const { exe, args } = renderCommand({ ...base, defaultApp: true, appArg: 'out/main/index.js' });
     expect(exe).toBe('/x/electron');
     expect(args[0]).toBe('out/main/index.js');
-    expect(args).toContain('front-left=/c/t.png');
+    expect(args).toContain('--render=front-left=/c/t.png');
     expect(args.slice(-2)).toEqual(['--', '/w/a.litematic']);
   });
   it('runs the packaged app directly', () => {

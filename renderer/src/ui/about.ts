@@ -42,7 +42,7 @@ export async function showAbout(api: TuffkitApi, modal: Modal): Promise<void> {
         h('dd', {}, h('code', { class: 'path' }, info.viewsDir)),
       ),
       h('p', { class: 'disclaimer' }, DISCLAIMER),
-      h('p', {}, 'tuff-kit is free software under the MIT licence. Minecraft’s own textures and models are read from your copy of the game and are not part of tuff-kit.'),
+      h('p', {}, 'tuff-kit is free software under the MIT license. Minecraft’s own textures and models are read from your copy of the game and are not part of tuff-kit.'),
       h('details', { class: 'notices' }, h('summary', {}, 'Third-party notices'), h('pre', {}, info.notices.trim())),
     ],
     buttons: [{ label: 'Close', primary: true }],

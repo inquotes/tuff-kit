@@ -10,10 +10,11 @@
  * timeout plus a grace period.
  */
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
+import { spawnHeadless } from '../src/node/shotProfile.ts';
 
 const USAGE =
   'usage: pnpm shot <schematic> --out <file.png> [--view <name>] [--size WxH] [--client-jar <path>] [--transparent] [--timeout <s>] [--no-build]';
@@ -61,11 +62,9 @@ const mainScript = join(root, process.env['TUFFKIT_OUT'] ?? 'out', 'main', 'inde
 if (!existsSync(mainScript)) die(`${mainScript} is missing; run without --no-build`);
 
 const electron = createRequire(import.meta.url)('electron') as unknown as string;
-const env = { ...process.env };
-delete env['ELECTRON_RUN_AS_NODE'];
 // Its own process group on POSIX, so a kill takes Chromium's helper processes with it.
 const group = process.platform !== 'win32';
-const child = spawn(electron, [mainScript, ...appArgs], { cwd, env, stdio: ['ignore', 'inherit', 'inherit'], detached: group });
+const child = spawnHeadless(electron, [mainScript, ...appArgs], { cwd, stdio: ['ignore', 'inherit', 'inherit'], detached: group });
 
 function killApp(): void {
   try {
@@ -84,17 +83,19 @@ const killer = setTimeout(() => {
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
     killApp();
-    process.exit(130);
+    process.exitCode = 130;
   });
 }
 
 child.on('error', (error) => {
   clearTimeout(killer);
-  die(`could not start Electron: ${error.message}`);
+  process.stderr.write(`shot: could not start Electron: ${error.message}\n`);
+  process.exitCode = 2;
 });
 child.on('exit', (code, signal) => {
   clearTimeout(killer);
-  if (code === 0) process.exit(0);
+  // Let the launcher finish removing the temporary profile before Node exits.
+  if (code === 0 || process.exitCode === 130) return;
   process.stderr.write(`shot: failed (${signal ?? `exit code ${code}`})\n`);
-  process.exit(code === null || code === 0 ? 1 : code);
+  process.exitCode = code ?? 1;
 });

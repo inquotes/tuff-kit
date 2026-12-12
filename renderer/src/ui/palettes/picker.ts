@@ -1,5 +1,5 @@
 /**
- * The Family picker: its tools (search, sort, "has" shape chips, one-block and technical filters,
+ * The Family picker: its tools (search, sort, "has" shape chips, one-block, detail and technical filters,
  * swatches or named tiles, a count), the grouped swatch grid where a click adds or removes a
  * Family, and the detail column for the Family hovered or last clicked.
  *
@@ -15,7 +15,7 @@ import { h } from '../dom.ts';
 import { familyBand, styleSwatch, type FamilyLookup } from '../shared/family.ts';
 import { closeInColour } from './closeColour.ts';
 import {
-  DEFAULT_FILTERS, indexFamilies, isOneBlock, memberMatches, pickFamilies, queryWords, SHAPE_CHIPS, suggestionsFor, type IndexedFamily,
+  DEFAULT_FILTERS, indexFamilies, isOneBlock, isVisible, memberMatches, pickFamilies, queryWords, SHAPE_CHIPS, suggestionsFor, type IndexedFamily,
   type OneBlockMode, type PickerFilters, type SortKey, type SwatchSize,
 } from './pickerModel.ts';
 
@@ -32,7 +32,7 @@ type ListingState = { readonly kind: 'loading' } | { readonly kind: 'failed'; re
 
 const SORTS: readonly (readonly [SortKey, string])[] = [['hue', 'Hue'], ['value', 'Value'], ['name', 'Name']];
 const SIZES: readonly (readonly [SwatchSize, string, string])[] = [
-  ['swatch', 'Swatches', 'Colour only; hover one for its name and blocks'],
+  ['swatch', 'Swatches', 'Show colors only. Hover for names and blocks.'],
   ['tile', 'Named', 'Bigger swatches with the Family name on them'],
 ];
 const ONE_BLOCK: readonly (readonly [OneBlockMode, string])[] = [['all', 'All Families'], ['hide', 'Hide one-block Families'], ['only', 'Only one-block Families']];
@@ -40,7 +40,6 @@ const ONE_BLOCK: readonly (readonly [OneBlockMode, string])[] = [['all', 'All Fa
 export class FamilyPicker {
   readonly element: HTMLElement;
   private filters: PickerFilters = DEFAULT_FILTERS;
-  private size: SwatchSize = 'swatch';
   private listing: ListingState = { kind: 'loading' };
   private index: IndexedFamily[] = [];
   private byId = new Map<string, FamilyEntry>();
@@ -67,6 +66,7 @@ export class FamilyPicker {
 
   constructor(private readonly host: PickerHost) {
     this.element = h('section', { class: 'picker', 'aria-label': 'Family picker' }, this.tools(), h('div', { class: 'pk-body' }, this.grid, this.detail));
+    this.setSize('tile');
 
     this.grid.addEventListener('click', (event) => {
       const swatch = (event.target as Element).closest<HTMLElement>('.sw[data-family]');
@@ -159,19 +159,24 @@ export class FamilyPicker {
     for (const [value, label] of ONE_BLOCK) this.oneBlockSelect.append(h('option', { value, selected: value === this.filters.oneBlock }, label));
     this.oneBlockSelect.addEventListener('change', () => this.setFilters({ oneBlock: this.oneBlockSelect.value as OneBlockMode }));
 
+    const detailsBox = h('input', { type: 'checkbox' });
+    detailsBox.checked = this.filters.details;
+    detailsBox.addEventListener('change', () => this.setFilters({ details: detailsBox.checked }));
+    const details = h('label', { class: 'check', title: 'Also show Families without a full cube, such as candles, flowers and fungi' }, detailsBox, 'Include details');
+
     this.technicalBox.checked = this.filters.technical;
     this.technicalBox.addEventListener('change', () => this.setFilters({ technical: this.technicalBox.checked }));
     const technical = h('label', { class: 'check', title: 'Air, barrier, light, structure blocks, fluids, fire, portals, command blocks, spawners' }, this.technicalBox, 'technical');
 
     const size = h('div', { class: 'segmented', role: 'group', 'aria-label': 'Swatch size' });
     for (const [key, label, title] of SIZES) {
-      const button = h('button', { type: 'button', title, 'aria-pressed': String(key === this.size) }, label);
+      const button = h('button', { type: 'button', title }, label);
       button.addEventListener('click', () => this.setSize(key));
       this.sizeButtons.set(key, button);
       size.append(button);
     }
 
-    return h('div', { class: 'pk-tools' }, this.search, sort, chips, this.oneBlockSelect, technical, size, this.count);
+    return h('div', { class: 'pk-tools' }, this.search, sort, chips, this.oneBlockSelect, details, technical, size, this.count);
   }
 
   private setFilters(change: Partial<PickerFilters>): void {
@@ -194,20 +199,21 @@ export class FamilyPicker {
   }
 
   private setSize(size: SwatchSize): void {
-    this.size = size;
     for (const [key, button] of this.sizeButtons) button.setAttribute('aria-pressed', String(key === size));
     this.grid.classList.toggle('tiles', size === 'tile');
   }
 
   // --- Grid ------------------------------------------------------------------------------------
 
-  private makeSwatch(family: FamilyEntry): HTMLButtonElement {
+  private makeSwatch(family: FamilyEntry, location: 'grid' | 'detail' = 'grid'): HTMLButtonElement {
     const one = isOneBlock(family);
+    const picked = this.host.isPicked(family.id);
+    const title = one ? family.name : `${family.name} · ${family.members.length} blocks`;
     const swatch = h('button', {
       type: 'button',
       class: one ? 'sw one' : 'sw',
-      'data-family': family.id,
-      title: one ? family.name : `${family.name} · ${family.members.length} blocks`,
+      [location === 'grid' ? 'data-family' : 'data-toggle']: family.id,
+      title: location === 'grid' ? title : `${family.name} · Click to ${picked ? 'remove from' : 'add to'} Palette`,
       'aria-label': family.name,
     });
     styleSwatch(swatch, family);
@@ -218,7 +224,7 @@ export class FamilyPicker {
       bar.style.background = band;
       swatch.append(bar);
     }
-    if (this.host.isPicked(family.id)) swatch.classList.add('on');
+    if (picked) swatch.classList.add('on');
     return swatch;
   }
 
@@ -272,7 +278,7 @@ export class FamilyPicker {
   /** Redraws the detail column when what it shows changed (or always, with `force`). */
   private renderDetail(force = false): void {
     const id = this.hovered ?? this.focused;
-    const key = `${this.listing.kind}|${id ?? ''}|${id !== undefined && this.host.isPicked(id)}|${this.filters.query}|${this.filters.technical}`;
+    const key = `${this.listing.kind}|${id ?? ''}|${id !== undefined && this.host.isPicked(id)}|${this.filters.query}|${this.filters.details}|${this.filters.technical}`;
     if (!force && key === this.detailKey) return;
     this.detailKey = key;
     this.detail.replaceChildren(...this.detailBody(id));
@@ -304,8 +310,8 @@ export class FamilyPicker {
       return h('div', { class: memberMatches(m.name, words) ? 'mem hit' : 'mem', title: `${m.id} · value ${m.value.toFixed(1)}` }, chip, h('span', { class: 'n' }, m.name), h('span', { class: 's' }, m.shape.replaceAll('_', ' ')));
     });
 
-    const candidates = this.index.filter((e) => this.filters.technical || !e.technical).map((e) => e.family);
-    const near = closeInColour(family, candidates).map((f) => this.miniSwatch(f));
+    const candidates = this.index.filter((e) => isVisible(e, this.filters)).map((e) => e.family);
+    const near = closeInColour(family, candidates).map((f) => this.makeSwatch(f, 'detail'));
 
     return [
       hero,
@@ -318,7 +324,7 @@ export class FamilyPicker {
         h('dt', {}, 'Value'),
         h('dd', {}, family.value.toFixed(1), family.members.length > 1 ? h('span', { class: 'dim' }, ` (blocks ${low.toFixed(0)}–${high.toFixed(0)})`) : undefined),
         h('dt', {}, 'Hue'),
-        h('dd', {}, `${family.hue.toFixed(0)}°`, family.chroma < 9 ? h('span', { class: 'dim' }, ' (grey: hue hardly shows)') : undefined),
+        h('dd', {}, `${family.hue.toFixed(0)}°`, family.chroma < 9 ? h('span', { class: 'dim' }, ' (gray, little visible hue)') : undefined),
         h('dt', {}, 'Chroma'),
         h('dd', {}, family.chroma.toFixed(1)),
         h('dt', {}, 'Shapes'),
@@ -326,7 +332,7 @@ export class FamilyPicker {
       ),
       h('div', { class: 'cap fd-sec' }, family.members.length === 1 ? '1 block' : `${family.members.length} blocks, darkest first`),
       h('div', { class: 'fd-members' }, ...members),
-      h('div', { class: 'cap fd-sec' }, 'Close in colour'),
+      h('div', { class: 'cap fd-sec' }, 'Close in color'),
       h('div', { class: 'similar' }, ...near),
     ];
   }
@@ -340,28 +346,7 @@ export class FamilyPicker {
     ];
     if (this.host.isPicked(id)) body.push(h('div', { class: 'fd-act' }, h('button', { type: 'button', class: 'small', 'data-toggle': id }, 'Remove from Palette')));
     const maybe = suggestionsFor(id, this.index);
-    if (maybe.length > 0) body.push(h('div', { class: 'cap fd-sec' }, 'Did you mean'), h('div', { class: 'similar named' }, ...maybe.map((f) => this.miniSwatch(f, true))));
+    if (maybe.length > 0) body.push(h('div', { class: 'cap fd-sec' }, 'Did you mean'), h('div', { class: 'similar' }, ...maybe.map((f) => this.makeSwatch(f, 'detail'))));
     return body;
-  }
-
-  /** A small swatch in the detail column; a click adds or removes it (hovering it leaves the detail as it is). */
-  private miniSwatch(family: FamilyEntry, named = false): HTMLElement {
-    const one = isOneBlock(family);
-    const swatch = h('button', {
-      type: 'button',
-      class: `sw${one ? ' one' : ''}${this.host.isPicked(family.id) ? ' on' : ''}`,
-      'data-toggle': family.id,
-      title: `${family.name}${this.host.isPicked(family.id) ? ' (in the Palette: click to remove)' : ': click to add'}`,
-      'aria-label': family.name,
-    });
-    styleSwatch(swatch, family);
-    if (named) swatch.append(h('b', {}, family.name));
-    const band = familyBand(family);
-    if (band !== '') {
-      const bar = h('i', {});
-      bar.style.background = band;
-      swatch.append(bar);
-    }
-    return swatch;
   }
 }

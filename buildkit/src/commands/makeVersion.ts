@@ -15,7 +15,7 @@ import { LAYOUT, versionDisplayName, versionFileName, versionId } from '../../..
 import { readBuild } from '../../../renderer/src/node/workspace/index.ts';
 import type { Command, CommandIo } from '../command.ts';
 import { UsageError } from '../command.ts';
-import { formatSummary, MAKE_VERSION_ENV, type SavedReport, type VersionTarget } from '../save.ts';
+import { formatSummary, MAKE_VERSION_ENV, reportSize, type SavedReport, type VersionTarget } from '../save.ts';
 import { CHECKOUT } from './init.ts';
 
 const USAGE = `usage: tuff-kit make-version <build-dir>
@@ -154,7 +154,7 @@ export function notesText(f: { build: string; number: number; report: SavedRepor
 - Made: ${f.now.toISOString().replace(/\.\d+Z$/, 'Z')}
 - tuff-kit: ${f.git.commit} (${dirty})
 - Palette: ${r.palette.name} (strict: ${r.palette.strict}): ${r.palette.families.join(', ')}
-- Size: ${r.size.width} x ${r.size.height} x ${r.size.depth} (W x H x D); the Brief allows ${r.limit.width} x ${r.limit.height} x ${r.limit.depth}
+- Size: ${reportSize(r, 'W x H x D')}
 - Blocks: ${r.blockCount}
   - by Family: ${r.byFamily.map(([fam, n]) => `${fam} ${n}${r.palette.families.includes(fam) ? '' : ' (bridging, not in the Palette)'}`).join(', ')}
   - by block: ${r.byBlock.map(([b, n]) => `${b} ${n}`).join(', ')}
