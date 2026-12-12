@@ -2,7 +2,7 @@
 
 buildkit is the library a Build's script (`build.ts`) uses to make a Minecraft build as a Litematica Schematic (`.litematic`). The script places blocks and pieces (walls, frames, doors, roofs). Saving runs the hard checks and writes the Schematic. You then Render it to PNGs, look at them, edit the script and run it again. When it is right, `tuff-kit make-version` turns it into the Build's next numbered Version.
 
-Words used here: a **Workspace** holds `palettes/` and `builds/`. A **Build** is one folder, `builds/<name>/`, holding `brief.md`, `build.ts`, its Versions and a `scratch/` folder. The **Brief** gives the Build's idea, its **Palette** and its size limit. A Palette is a list of **Families**; a Family is one material in every shape (`spruce` = spruce planks, logs, stripped logs, stairs, slabs, fences, doors…). The Target version is Minecraft 26.3.
+Words used here: a **Workspace** holds `palettes/` and `builds/`. A **Build** is one folder, `builds/<name>/`, holding `brief.md`, `build.ts`, its Versions and a `scratch/` folder. The **Brief** gives the Build's idea, its **Palette** and any size limits. A Palette is a list of **Families**; a Family is one material in every shape (`spruce` = spruce planks, logs, stripped logs, stairs, slabs, fences, doors…). The Target version is Minecraft 26.3.
 
 ## Running a build script
 
@@ -18,7 +18,7 @@ node <tuff-kit>/buildkit/bin/tuff-kit.ts render scratch/cottage.litematic --out 
 
 Minecraft's axes: **+x is east, +y is up, +z is south**. **The front of a build is its south face** (highest z); the fixed Views look at it from the south. Positions are `[x, y, z]` arrays of whole numbers. Use any coordinates you like: saving moves the build so its lowest north-west corner is `(0, 0, 0)`, and messages use your own coordinates. Boxes are given by two corners, both included, in any order, as in `/fill`.
 
-Width is x, height is y and depth is z. The Brief's size limit `9x12x11` means at most 9 in x, 12 in y and 11 in z. The Build is never turned to make it fit.
+Width is x, height is y and depth is z. If the Brief omits `size`, choose dimensions from the idea and references. A limit of `19 x auto x 20` allows up to 19 in x and 20 in z with height left open. A limit of `9x12x11` means at most 9 in x, 12 in y and 11 in z. The Build is never turned to make it fit.
 
 ## Writing blocks
 
@@ -110,7 +110,7 @@ It still writes when a check fails (so you can Render it), but the script then e
 
 **Hard checks** (a Version can't be made unless all pass):
 - **palette**: every block's Family is in the Palette. Air is always allowed. With `strict: true`, any other Family fails. With `strict: false`, other Families are allowed as a few bridging blocks and listed with their counts; keep them few. Glass is a Family too.
-- **size**: the box around every placed block (overhangs, chimneys and steps included) is at most the Brief's W x H x D.
+- **size**: measures the box around every placed block (overhangs, chimneys and steps included) and checks each maximum the Brief specifies.
 - **floating**: every block joins the ground through other blocks, face to face (touching only at an edge or corner doesn't count). The ground is the lowest layer of placed blocks. Failures list each loose group with its position.
 
 Warnings (they don't block a Version) point at things that are allowed but probably wrong, such as walls that stop short of the roof or a door with no room for its upper half.

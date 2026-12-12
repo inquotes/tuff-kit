@@ -31,18 +31,18 @@ When the footprint is under about 9 x 9 there is no room for a wing: a gabled po
 
 **Check:** in the top-down View the outline is not a plain rectangle, or the roof shows ridges at two heights; in a front three-quarter View at least two volumes are told apart by their height and their roof.
 
-## 2. Tall, and as big as the Brief allows
+## 2. Tall and sized for the purpose
 
 The builds the owner liked are tall for their footprint (10 x 22 x 10, 13 x 28 x 21, 13 x 25 x 18 as W x H x D) and never cramped; "too small" is the commonest complaint.
 
-- **Size follows purpose.** A build someone lives or works in (a starter home, storage, a farm enclosure) needs rooms: at least 7 x 9 inside the main volume's walls, and two storeys. A Brief whose limit is under about 15 on its longest side gives a **filler build**: one small room that makes a place in the world feel lived in. When such a Brief asks for a home, storage or an enclosure, build the filler and say in the report that the limit is too small for the purpose.
-- Use the Brief's size limit: the longest side of the build reaches at least 80% of the limit, the height at least 80%.
-- A house has two storeys whenever the height limit is 14 or more. A storey is 4-5 blocks from floor to floor.
+- **Size follows purpose.** Choose each open dimension from the idea and reference pictures. A build someone lives or works in (a starter home, storage, a farm enclosure) needs rooms at least 7 x 9 inside the main volume's walls, and two storeys. When both width and depth are limited to under about 15, make a **filler build** with one small room that makes a place in the world feel lived in. When such a Brief asks for a home, storage or an enclosure, build the filler and say in the report that the limit is too small for the purpose.
+- When the Brief limits both width and depth, aim for at least 80% of the longer limit on the longest side. When it limits height, aim for at least 80% of that height. Open dimensions have no percentage target.
+- A house has two storeys whenever height is open or the height limit is 14 or more. A storey is 4-5 blocks from floor to floor.
 - The roof, eaves to ridge, is a third to a half of the total height.
 - The build is at least as tall as its gable end is wide.
 - When the height limit can't hold everything, give up in this order: the ridge-end lift, the dormers, the chimney's height above the ridge, the raised floor. Keep a base of 2 courses and panels 3 tall.
 
-**Check:** in the side View the build is at least as tall as the gable end is wide, and the roof takes a third to a half of that height; the summary's size is within 80% of the Brief's limit on its longest side and its height.
+**Check:** in the side View the build is at least as tall as the gable end is wide, and the roof takes a third to a half of that height. Compare the summary's size with the intended scale and any applicable 80% targets.
 
 ## 3. A roof that turns
 

@@ -27,7 +27,7 @@ A Family's own `value` is only its representative block (planks, or the plain st
 
 ## Steps
 
-1. **Plan the shape** from principles 1-7, before any block is chosen: the volumes and where each stands, the storeys and their heights, the roof (ridges, dormers, chimney), where the structure shows, the entrance, and inside, the staircase and the fireplace (principle 13). Done when the plan names at least two volumes, gives every one its size and height, and fits the Brief's size limit.
+1. **Plan the shape** from principles 1-7, before any block is chosen: the volumes and where each stands, the storeys and their heights, the roof (ridges, dormers, chimney), where the structure shows, the entrance, and inside, the staircase and the fireplace (principle 13). Done when the plan names at least two volumes, gives every one its size and height, and fits any size limits in the Brief.
 2. **Build the ladder.** List every `full` and `pillar` block of the Palette's Families with its value and busy and its Family's hue and chroma, sorted by value. Done when every Family in the Palette has its rows.
 3. **Assign roles** from the ladder, following principles 4 and 8-12: base, frame, infill, roof, roof trim, accent. The frame, the trim and the accent get one block each; base, infill and roof get the three to five blocks of principle 10. Shaped parts (stairs, slabs, fences, trapdoors, doors) come from those blocks' `variants` or the same Family.
 4. **Write the plan** into the Version's notes: the shape plan, then each role with its blocks and their values, and the value gap between roles that touch (base-infill, frame-infill, infill-roof, roof-frame).

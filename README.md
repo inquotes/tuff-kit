@@ -24,6 +24,8 @@ An agent (Claude Code or Codex) makes the Schematic; you give it a Brief and the
 
 2. In **Palettes**, click the Families you want and save. In **Builds**, press **New Build** and write the Brief. Both are plain files, `palettes/<name>.yaml` and `builds/<name>/brief.md`, so you can write them by hand too:
 
+   Leave **Size limits** blank to let the agent choose dimensions from your idea and reference pictures. For a typical house it can start around 19 × 20 blocks (X × Z) and adjust to suit the design. Enter a maximum only where you need one. For example, set width and depth and leave height on Auto.
+
    ```yaml
    # palettes/tudor-cottage.yaml
    name: tudor-cottage
@@ -36,12 +38,13 @@ An agent (Claude Code or Codex) makes the Schematic; you give it a Brief and the
    ---
    name: cottage
    palette: tudor-cottage
-   size: 11x12x13      # largest W x H x D
    style: tudor cottage
    references: []      # pictures under refs/
    ---
    A small spruce-and-cobblestone cottage, about 7 by 9 blocks at the walls, on a cobblestone base.
    ```
+
+   In a handwritten Brief, omit `size` for automatic sizing. Use `size: 19 x auto x 20` to limit the footprint or `size: 11x12x13` to limit all three dimensions (width, height, depth).
 
 3. Start an agent session **in this checkout** and paste one line (**Copy prompt** in Builds copies it):
 

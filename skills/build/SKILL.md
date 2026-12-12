@@ -13,7 +13,7 @@ Your working directory is the tuff-kit checkout; every command below runs from t
 
 | File | Who writes it |
 |---|---|
-| `brief.md` | The user. The idea, the Palette, the size limit, the style, the reference pictures. |
+| `brief.md` | The user. The idea, the Palette, any size limits, the style, the reference pictures. |
 | `refs/` | The user. Reference pictures. |
 | `build.ts` | You. The script that makes the build with buildkit. |
 | `scratch/` | You, and `build.ts`'s `save()`. Work in progress and check Renders; never a Version. |
@@ -28,7 +28,7 @@ You write `build.ts`, anything in `scratch/`, and the notes of the one Version t
 
 Every Run reads:
 
-- **`<build>/brief.md`**: frontmatter (`palette`, `size` as the largest W x H x D, `style`, `references`) and the idea in the user's words. Open every reference picture (`references` and anything in `refs/`) with your image-reading tool and look at it.
+- **`<build>/brief.md`**: frontmatter (`palette`, optional `size` in W x H x D order, `style`, `references`) and the idea in the user's words. Open every reference picture (`references` and anything in `refs/`) with your image-reading tool and look at it.
 - **`buildkit/README.md`**, all of it: the API, the coordinates, what buildkit sets for you, the hard checks and `make-version`. It is the only API reference; read `buildkit/src/` only where it leaves you unsure.
 - **The style-guide skill** (`skills/style-guide/SKILL.md` and its `principles.md`). Every decision about which block takes which role and how walls and roof are shaped comes from it; this skill doesn't repeat it.
 - **`node buildkit/bin/tuff-kit.ts catalog --build <build>`**: the Palette's Families darkest first, each block with its value, colour and busyness. This is the ladder of style-guide step 2. `catalog <block>` gives one block's hue and chroma. The command also finds the Minecraft client jar and builds the block catalog, so it is the first thing to fail when setup is missing.
@@ -46,7 +46,11 @@ If the kind doesn't fit the folder (start, but Versions exist: do a fresh take; 
 
 ## 2. Plan
 
-Follow style-guide steps 1 to 3: the shape, the ladder, then the roles. The shape comes first and takes its size from the Brief (the size limit counts everything, overhangs, chimney and steps included): the volumes, the storeys, the roof, where the door and windows go. Keep the plan as a few lines; it becomes the first section of the notes.
+Follow style-guide steps 1 to 3. Plan the shape first, then the ladder and the roles. Include the chosen dimensions and why they suit the Brief in the few lines of plan that go into the notes.
+
+- When `size` is absent, choose all dimensions yourself. When an axis says `auto`, choose that dimension. Use the idea, scale cues, reference pictures, rooms and storeys. Don't ask the user for an estimate.
+- For a typical house with no scale cues, start around **19 wide by 20 deep (X by Z)**. Adjust freely for the request. A tiny shop needs less space and a sprawling manor needs more. Work out height (Y) from the storeys, roof and chimney.
+- Each number in `size` is a hard maximum for that axis, including overhangs, chimney and steps. For example, `19 x auto x 20` limits width and depth and leaves height open.
 
 - **Revise:** plan one change per Feedback item and nothing else. The user judged the whole Version; what the Feedback leaves alone, keep, unless it is broken. Changes nobody asked for make the next Feedback harder to give.
 - **Fresh take:** choose an approach that looks clearly different from every earlier Version: another roof form, footprint, massing or role assignment, not the same house in other blocks.
