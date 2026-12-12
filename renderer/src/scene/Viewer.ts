@@ -1,6 +1,6 @@
 /**
  * The 3D viewport: shows one piece of content on a canvas, frames it with Views,
- * lets the mouse orbit, pan and zoom, and captures Renders at an exact size.
+ * supports orbit and free flight, and captures Renders at an exact size.
  *
  * Knows nothing about the app's UI or Electron; everything is drivable from code so
  * a hidden window can produce Renders on its own. Renders on demand only.
@@ -21,6 +21,7 @@ import {
   type Texture,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { flyCamera, type FlightMotion } from './flight.ts';
 import {
   containProjection,
   frameView,
@@ -88,6 +89,7 @@ export class Viewer {
   private orthoHalfHeight = 10;
   private camera: AnyCamera = this.perspective;
   private readonly controls: OrbitControls;
+  private flight: { motion: FlightMotion; lastTime: number } | undefined;
   private sphere: PlainSphere = EMPTY_SPHERE;
   private content: Object3D | undefined;
   private frameRequest: number | undefined;
@@ -183,7 +185,33 @@ export class Viewer {
     this.requestRender();
   }
 
-  /** Called whenever the user moves the camera with the mouse (not for `applyView`). Returns a function that stops listening. */
+  get flying(): boolean {
+    return !this.controls.enabled;
+  }
+
+  /** Keep OrbitControls' target current even while its mouse handlers are disabled. */
+  setFlying(enabled: boolean): void {
+    this.controls.enabled = !enabled;
+    this.flight = undefined;
+  }
+
+  lookAround(yaw: number, pitch: number): void {
+    if (!this.flying) return;
+    flyCamera(this.camera.position, this.controls.target, this.sphere.center, this.controls.maxDistance, { yaw, pitch });
+    this.controls.update();
+  }
+
+  setFlightMotion(motion: FlightMotion): void {
+    if (!this.flying) return;
+    if (!motion.forward && !motion.right && !motion.up) {
+      this.flight = undefined;
+      return;
+    }
+    this.flight = { motion, lastTime: this.flight?.lastTime ?? performance.now() };
+    this.requestRender();
+  }
+
+  /** Called whenever the user moves the camera. Returns a function that stops listening. */
   onCameraChange(listener: () => void): () => void {
     this.changeListeners.add(listener);
     return () => this.changeListeners.delete(listener);
@@ -333,10 +361,21 @@ export class Viewer {
    */
   requestRender(): void {
     if (this.frameRequest !== undefined) return;
-    this.frameRequest = requestAnimationFrame(() => {
+    this.frameRequest = requestAnimationFrame((now) => {
+      if (this.hidden) {
+        this.frameRequest = undefined;
+        return;
+      }
+      if (this.flight !== undefined) {
+        // Limit the step after a stalled frame, e.g. while loading a large Schematic.
+        const seconds = Math.max(0, Math.min(0.1, (now - this.flight.lastTime) / 1000));
+        this.flight.lastTime = now;
+        flyCamera(this.camera.position, this.controls.target, this.sphere.center, this.controls.maxDistance, { motion: this.flight.motion, seconds });
+        this.controls.update();
+      }
       this.frameRequest = undefined;
-      if (this.hidden) return;
       this.renderNow();
+      if (this.flight !== undefined) this.requestRender();
     });
   }
 
@@ -440,7 +479,8 @@ export class Viewer {
 
   /** Tightens near/far around the content for depth precision, wherever the camera is. */
   private fitDepthRange(camera: AnyCamera): void {
-    const distance = camera.position.distanceTo(new Vector3(...this.sphere.center));
+    // Clipping planes measure depth along the gaze, even when looking past the build.
+    const distance = new Vector3(...this.sphere.center).sub(camera.position).dot(camera.getWorldDirection(new Vector3()));
     const reach = this.sphere.radius + 1;
     if (camera instanceof PerspectiveCamera) {
       camera.near = Math.max(0.05, distance - reach);

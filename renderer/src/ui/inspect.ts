@@ -138,6 +138,14 @@ export class Inspector {
   private listen(canvas: HTMLCanvasElement): void {
     let down: { x: number; y: number; time: number; id: number } | undefined;
     canvas.addEventListener('pointerdown', (event) => {
+      if (this.viewer.flying) {
+        down = undefined;
+        if (event.button === 0) {
+          const rect = canvas.getBoundingClientRect();
+          this.pickAt(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        }
+        return;
+      }
       down = event.button === 0 && !event.ctrlKey && !event.shiftKey && !event.metaKey ? { x: event.clientX, y: event.clientY, time: performance.now(), id: event.pointerId } : undefined;
     });
     canvas.addEventListener('pointermove', (event) => {

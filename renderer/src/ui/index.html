@@ -28,6 +28,7 @@
             <button type="button" data-projection="perspective" title="Perspective (P toggles)">Persp</button>
             <button type="button" data-projection="orthographic" title="Orthographic (P toggles)">Ortho</button>
           </div>
+          <button type="button" id="fly-button" class="toggle" aria-pressed="false" aria-keyshortcuts="F" title="Fly through the build (F)" disabled>Fly</button>
           <div class="segmented" id="views" role="group" aria-label="Views"></div>
           <div class="menu-anchor">
             <button type="button" id="views-menu-button" aria-haspopup="menu" aria-expanded="false" title="Saved Views, and saving the current one">Views ▾</button>
@@ -42,7 +43,19 @@
 
         <main class="workspace">
           <div class="viewport" id="viewport">
-            <canvas id="canvas"></canvas>
+            <canvas id="canvas" tabindex="-1"></canvas>
+            <div class="flight" id="flight" hidden>
+              <div class="crosshair"></div>
+              <div class="flight-help">
+                <span><kbd>WASD</kbd> Move</span>
+                <span><kbd>Space</kbd> Up</span>
+                <span><kbd>Shift</kbd> Down</span>
+                <span>Mouse to look</span>
+                <span>Click to inspect</span>
+                <span>Scroll for speed · <strong id="flight-speed"></strong></span>
+                <span><kbd>Esc</kbd> Exit</span>
+              </div>
+            </div>
             <div class="empty-state" id="empty-state">
               <p class="empty-title">Drop a <code>.litematic</code> here</p>
               <p>or press <kbd>Ctrl</kbd>+<kbd>O</kbd> to open a Schematic</p>

@@ -132,7 +132,10 @@ export class Shell implements Navigation {
     // Focus left in a hidden area would take keys nowhere.
     const focused = document.activeElement;
     if (previous !== undefined && focused instanceof HTMLElement && this.elementOf(previous).contains(focused)) focused.blur();
-    if (previous === 'viewer') this.app.views.closeMenu();
+    if (previous === 'viewer') {
+      this.app.flight.stop();
+      this.app.views.closeMenu();
+    }
     if (previous !== undefined) this.handleOf(previous)?.hidden?.();
     this.handleOf(area)?.shown?.();
     document.body.dataset['area'] = area;

@@ -54,6 +54,12 @@ The app never starts an agent or talks to one; it only reads and writes the Buil
 
 A Palette lists Families, not blocks: `spruce` allows spruce planks, logs, stripped logs and every stair, slab, fence and door made of them. `node buildkit/bin/tuff-kit.ts catalog <family or block>` looks one up, and `node renderer/scripts/catalog.ts --sheet <folder>` writes a page of every Family's colour. The block catalog is computed from your client jar and cached next to it (`blocks.json` in the game-file cache below).
 
+### Flying through a build
+
+Open a Schematic in the Viewer and click **Fly** or press **F**. Flight uses perspective and lets you pass through walls and floors. Move the mouse to look around and click to identify the block under the crosshair.
+
+Use **W/S** to fly forward or backward along your line of sight, **A/D** to strafe, **Space** to rise and **Shift** to descend. Scroll to change speed. Press **Esc** or **F** to return to orbit at your current position. Choose a preset View to frame the whole build again.
+
 ### Skills
 
 Skills live once in `skills/<name>/` in the Agent Skills `SKILL.md` format. `.claude/skills` and `.agents/skills` are relative symlinks to `skills/`, so Claude Code and Codex both find them when a session starts in the checkout; a new skill needs no new link. On Windows, clone with symlinks turned on (Developer Mode, then `git clone -c core.symlinks=true …`), or the links arrive as text files and neither agent sees the skills.

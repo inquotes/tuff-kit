@@ -8,6 +8,7 @@ import type { OpenedSchematic, StartupInfo, TuffkitApi } from '../preload/api.ts
 import { Viewer, type ProjectionKind, type View } from '../scene/index.ts';
 import { buildContent, type BuiltContent, type GameFiles } from './content/buildContent.ts';
 import type { Elements } from './dom.ts';
+import { FlightControls } from './flight.ts';
 import { loadGameFiles } from './gameFiles.ts';
 import { Inspector } from './inspect.ts';
 import { Modal } from './modal.ts';
@@ -40,6 +41,7 @@ export class App {
   readonly views: ViewsController;
   readonly visibility: Visibility;
   readonly inspector: Inspector;
+  readonly flight: FlightControls;
   readonly saveImage: SaveImageDialog;
   /** The one modal dialog, shared with the other areas. */
   readonly modal: Modal;
@@ -102,11 +104,20 @@ export class App {
       saved: (path) => this.showToast(`Saved ${path}`),
     });
 
+    this.flight = new FlightControls(this.viewer, el, {
+      enterPerspective: () => {
+        this.views.closeMenu();
+        this.setProjection('perspective');
+      },
+      failed: () => this.showToast('Could not capture the mouse. Click Fly to try again.'),
+    });
     this.buildToolbar();
     this.listenForFiles();
     this.listenForKeys();
     this.listenForErrors();
-    this.viewer.onCameraChange(() => this.views.markActive(undefined));
+    this.viewer.onCameraChange(() => {
+      if (this.views.activeKey !== undefined) this.views.markActive(undefined);
+    });
     el.noticeClose.addEventListener('click', () => this.hideNotice());
     el.panelButton.addEventListener('click', () => el.app.classList.toggle('panel-collapsed'));
     el.statusWarnings.addEventListener('click', () => this.openWarnings());
@@ -157,6 +168,7 @@ export class App {
   }
 
   private async show(opened: OpenedSchematic): Promise<void> {
+    this.flight.stop();
     const ticket = ++this.openCount;
     if (!opened.ok) {
       this.fail(`Could not open ${opened.path}: ${opened.message}`);
@@ -188,6 +200,7 @@ export class App {
       this.visibility.show(content.volume);
       if (previous !== undefined) previous.dispose();
       this.el.app.classList.add('has-content');
+      this.el.flyButton.disabled = false;
       showContentInfo(this.el, content.info);
       this.renderWarnings();
       // The View last chosen or saved; the default if it is gone.
@@ -212,6 +225,7 @@ export class App {
 
   /** Applies a View from the list; a saved View brings its own projection. */
   applyEntry(entry: ViewEntry): void {
+    this.flight.stop();
     if (entry.kind === 'saved') this.projection = entry.saved.view.projection.kind;
     this.viewKey = entry.key;
     this.viewer.applyView(viewOf(entry, this.projection));
@@ -221,6 +235,7 @@ export class App {
 
   /** Applies a View object directly (dev harness, shot driver). */
   applyView(view: View): void {
+    this.flight.stop();
     this.projection = view.projection.kind;
     this.viewer.applyView(view);
     this.markProjection();
@@ -229,6 +244,7 @@ export class App {
 
   private setProjection(kind: ProjectionKind): void {
     if (kind === this.projection) return;
+    if (kind === 'orthographic') this.flight.stop();
     this.projection = kind;
     this.viewer.setProjection(kind);
     this.markProjection();
@@ -290,6 +306,10 @@ export class App {
       const target = event.target as HTMLElement | null;
       if (isTextEntry(target)) return;
       const inViewer = this.hooks.viewerShown?.() ?? true;
+      if (inViewer && this.flight.keyDown(event)) {
+        event.preventDefault();
+        return;
+      }
       const run = (action: () => void): void => {
         event.preventDefault();
         action();
@@ -319,6 +339,10 @@ export class App {
       }
       if (key === 'Home' && target?.tagName !== 'INPUT') return run(() => this.visibility.reset());
       if (event.altKey) return;
+      if (key === 'f' || key === 'F') {
+        if (!event.repeat) run(() => this.flight.toggle());
+        return;
+      }
       if (/^[1-9]$/.test(key)) {
         const entry = this.views.list[Number(key) - 1];
         if (entry !== undefined) run(() => this.applyEntry(entry));

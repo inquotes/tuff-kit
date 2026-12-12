@@ -5,6 +5,9 @@ export interface Elements {
   readonly viewport: HTMLElement;
   readonly openButton: HTMLButtonElement;
   readonly projectionGroup: HTMLElement;
+  readonly flyButton: HTMLButtonElement;
+  readonly flight: HTMLElement;
+  readonly flightSpeed: HTMLElement;
   readonly viewsGroup: HTMLElement;
   readonly panelButton: HTMLButtonElement;
   readonly busy: HTMLElement;
@@ -45,6 +48,9 @@ export function findElements(): Elements {
     viewport: byId('viewport', HTMLElement),
     openButton: byId('open-button', HTMLButtonElement),
     projectionGroup: byId('projection', HTMLElement),
+    flyButton: byId('fly-button', HTMLButtonElement),
+    flight: byId('flight', HTMLElement),
+    flightSpeed: byId('flight-speed', HTMLElement),
     viewsGroup: byId('views', HTMLElement),
     panelButton: byId('panel-button', HTMLButtonElement),
     busy: byId('busy', HTMLElement),

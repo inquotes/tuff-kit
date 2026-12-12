@@ -438,6 +438,48 @@ label.check {
 
 /* ---- Viewport overlays ------------------------------------------------- */
 
+.flight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(white, white) center / 2px 100% no-repeat,
+              linear-gradient(white, white) center / 100% 2px no-repeat;
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
+}
+.flight-help {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  padding: 7px 12px;
+  border-radius: 5px;
+  background: rgba(21, 23, 27, 0.9);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.flight-help kbd {
+  color: white;
+  border-color: #596271;
+}
+.flight-help strong {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
 .layer-badge {
   position: absolute;
   left: 10px;
