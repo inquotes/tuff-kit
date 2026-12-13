@@ -59,9 +59,9 @@ A Palette lists Families, not blocks: `spruce` allows spruce planks, logs, strip
 
 ### Flying through a build
 
-Open a Schematic in the Viewer and click **Fly** or press **F**. Flight uses perspective and lets you pass through walls and floors. Move the mouse to look around and click to identify the block under the crosshair.
+Open a Schematic in the Viewer and click **Fly** or press **F**. Flight uses a 70° vertical field of view and lets you pass through walls and floors. Move the mouse to look around and click to identify the block under the crosshair.
 
-Use **W/S** to fly forward or backward along your line of sight, **A/D** to strafe, **Space** to rise and **Shift** to descend. Scroll to change speed. Press **Esc** or **F** to return to orbit at your current position. Choose a preset View to frame the whole build again.
+Use **W/S** to fly forward or backward along your line of sight, **A/D** to strafe, **Space** to rise and **Shift** to descend. Scroll to change speed. Press **Esc** or **F** to return to orbit at your current position with the previous field of view. Choose a preset View to frame the whole build again.
 
 ### Skills
 

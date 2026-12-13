@@ -73,6 +73,8 @@ type AnyCamera = PerspectiveCamera | OrthographicCamera;
 
 /** Framed when nothing is loaded, so the empty sky still has a sensible camera. */
 const EMPTY_SPHERE: PlainSphere = { center: [0, 0, 0], radius: 8 };
+/** Vertical degrees. Orbit Views are framed for seeing the build from a distance. */
+const FLIGHT_FOV = 70;
 
 export class Viewer {
   readonly canvas: HTMLCanvasElement;
@@ -84,6 +86,7 @@ export class Viewer {
   private readonly changeListeners = new Set<() => void>();
   private readonly sky: Texture;
   private readonly perspective = new PerspectiveCamera();
+  private orbitFov = this.perspective.fov;
   private readonly orthographic = new OrthographicCamera();
   /** Orthographic half-height at zoom 1; the controls zoom by changing `camera.zoom`. */
   private orthoHalfHeight = 10;
@@ -189,10 +192,15 @@ export class Viewer {
     return !this.controls.enabled;
   }
 
-  /** Keep OrbitControls' target current even while its mouse handlers are disabled. */
+  /** Switch lenses in place, preserving the orbit View's own FOV for the return trip. */
   setFlying(enabled: boolean): void {
+    if (enabled === this.flying) return;
+    if (enabled) this.orbitFov = this.perspective.fov;
     this.controls.enabled = !enabled;
     this.flight = undefined;
+    this.perspective.fov = enabled ? FLIGHT_FOV : this.orbitFov;
+    this.perspective.updateProjectionMatrix();
+    this.requestRender();
   }
 
   lookAround(yaw: number, pitch: number): void {
