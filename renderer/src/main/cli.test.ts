@@ -13,6 +13,14 @@ describe('userArgs', () => {
 });
 
 describe('parseLaunchArgs', () => {
+  it('opts into a meadow photograph only for a single opaque shot with its own camera', () => {
+    const args = ['house.litematic', '--shot', 'photo.png', '--meadow'];
+    expect(parseLaunchArgs(args, cwd).shot?.meadow).toBe(true);
+    expect(() => parseLaunchArgs([...args, '--transparent'], cwd)).toThrow(/--meadow/);
+    expect(() => parseLaunchArgs([...args, '--view', 'front'], cwd)).toThrow(/--meadow/);
+    expect(() => parseLaunchArgs(['house.litematic', '--render', 'front=photo.png', '--meadow'], cwd)).toThrow(/--meadow/);
+  });
+
   it('accepts nothing', () => {
     expect(parseLaunchArgs([], cwd)).toEqual({ schematicPath: undefined, clientJarPath: undefined, shot: undefined });
   });

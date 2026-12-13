@@ -15,6 +15,7 @@ import { TARGET_VERSION } from '../core/targetVersion.ts';
 import { repositoryRoot, type ViewStore } from './views.ts';
 
 export interface FeatureContext {
+  readonly exportFolder: (source: string) => Promise<string | undefined>;
   readonly window: () => BrowserWindow | undefined;
   readonly views: ViewStore;
   readonly gameFiles: Promise<GameFilesStatus>;
@@ -22,7 +23,7 @@ export interface FeatureContext {
   readonly takeDialogAnswer?: () => string | null | undefined;
 }
 
-/** Where Save image starts: the folder of the last image saved this session, else Pictures. */
+/** Fallback for files outside the Workspace, before falling back to Pictures. */
 let lastImageDir: string | undefined;
 
 export function registerFeatureHandlers(context: FeatureContext): void {
@@ -44,17 +45,18 @@ export function registerFeatureHandlers(context: FeatureContext): void {
     return context.views.remove(file);
   });
 
-  ipcMain.handle(Channel.saveImage, async (_event, png: unknown, suggested: unknown): Promise<SaveImageResult> => {
+  ipcMain.handle(Channel.saveImage, async (_event, png: unknown, suggested: unknown, source: unknown): Promise<SaveImageResult> => {
     if (!(png instanceof Uint8Array) || png.length < 8) return { ok: false, canceled: false, message: 'The window sent an image that is not PNG bytes' };
     const name = safeFileName(typeof suggested === 'string' ? suggested : 'render.png');
     let path: string | undefined;
     const answer = context.takeDialogAnswer?.();
     if (answer !== undefined) path = answer ?? undefined;
     else {
+      const folder = typeof source === 'string' ? await context.exportFolder(source).catch(() => undefined) : undefined;
       const win = context.window();
       const options = {
         title: 'Save image',
-        defaultPath: join(lastImageDir ?? app.getPath('pictures'), name),
+        defaultPath: join(folder ?? lastImageDir ?? app.getPath('pictures'), name),
         filters: [{ name: 'PNG image', extensions: ['png'] }],
         properties: ['showOverwriteConfirmation' as const],
       };

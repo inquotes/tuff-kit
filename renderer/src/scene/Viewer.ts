@@ -33,10 +33,13 @@ import {
   type Sphere as PlainSphere,
 } from './framing.ts';
 import { encodeReadback } from './png.ts';
+import { renderPhotograph, type PhotoScene } from './photograph.ts';
 import { createSkyTexture } from './sky.ts';
 import { DEFAULT_PERSPECTIVE, type ProjectionKind, type View, type ViewFraming } from './view.ts';
 
 export interface CaptureOptions {
+  /** A separate outdoor scene with its own portrait camera. */
+  readonly photograph?: PhotoScene;
   /** Exact size of the Render in pixels, whatever the canvas size. */
   readonly width: number;
   readonly height: number;
@@ -349,7 +352,8 @@ export class Viewer {
       if (transparent) this.scene.background = null;
       this.overlayRoot.visible = overlays;
       this.renderer.setClearColor(0x000000, 0);
-      this.renderer.render(this.scene, camera);
+      if (options.photograph) renderPhotograph(this.renderer, options.photograph, aspect);
+      else this.renderer.render(this.scene, camera);
       // Read in the same task as the draw: the drawing buffer isn't preserved after it.
       pixels = new Uint8Array(width * height * 4);
       gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);

@@ -1,5 +1,10 @@
 /* The Builds area. Loaded by builds/index.ts (`import './builds.css'`); every rule is under .area-builds. */
 
+.area-builds .v-open {
+  display: flex;
+  gap: 6px;
+}
+
 .area-builds .builds-root {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);

@@ -1,5 +1,5 @@
 /**
- * What Palettes and Builds show instead of themselves while there is no usable Workspace: why,
+ * What Palettes, Builds and Studio show while there is no usable Workspace: why,
  * and the way to one (Settings, or setting the folder up right here).
  */
 
@@ -14,13 +14,14 @@ export interface GateContext {
   readonly openSettings: () => void;
 }
 
-const KEPT: Record<'palettes' | 'builds', string> = {
+const KEPT = {
+  studio: 'Studio photographs are kept with each Build',
   palettes: 'Palettes are kept in your Workspace',
   builds: 'Builds are kept in your Workspace',
 };
 
 /** Fills `target` with the empty state for this status (nothing while it is still unknown). */
-export function renderGate(target: HTMLElement, area: 'palettes' | 'builds', status: WorkspaceStatus | undefined, context: GateContext): void {
+export function renderGate(target: HTMLElement, area: keyof typeof KEPT, status: WorkspaceStatus | undefined, context: GateContext): void {
   const settings = (label: string, primary = false): HTMLButtonElement => {
     const button = h('button', { type: 'button', class: primary ? 'primary' : undefined }, label);
     button.addEventListener('click', () => context.openSettings());

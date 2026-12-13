@@ -712,6 +712,32 @@ dialog.save-image {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin-top: 8px;
+}
+.image-form.meadow,
+.meadow-angle[hidden] {
+  display: none;
+}
+.meadow-angle {
+  margin-top: 8px;
+}
+.meadow-angle input {
+  flex: 1;
+  min-width: 0;
+}
+.meadow-angle output {
+  min-width: 3ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.preview-frame.meadow {
+  height: min(460px, 55vh);
+}
+.preview-frame.meadow img {
+  max-height: 100%;
+  max-width: 100%;
+  width: auto;
+  height: auto;
 }
 .field-row {
   display: flex;

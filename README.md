@@ -63,6 +63,58 @@ Open a Schematic in the Viewer and click **Fly** or press **F**. Flight uses a 7
 
 Use **W/S** to fly forward or backward along your line of sight, **A/D** to strafe, **Space** to rise and **Shift** to descend. Scroll to change speed. Press **Esc** or **F** to return to orbit at your current position with the previous field of view. Choose a preset View to frame the whole build again.
 
+### Photographing a build
+
+Open **Studio** from the rail or beside a Version in **Builds**. Pick a Build and Version. The studio always uses the whole Schematic, independent of the Viewer’s hidden layers and inspection camera.
+
+* In **Camera**, drag the portrait to reframe it, scroll to zoom, or hold Shift and drag to orbit and tilt. Lower **Tilt** for a street-level view. Adjust **Field of view** to change perspective. **Thirds** toggles a guide that stays out of the PNG.
+* In **Scene**, choose a location. **Variation** gives a repeatable planting pattern. Turn the Build in quarter turns or shift its location by whole blocks.
+* In **Light**, start with Golden hour, Clear day, Misty morning or Blue hour. Adjust the sun, exposure, mist and warmth.
+
+**Save photo** keeps a named composition in `builds/<build>/photos/<name>.json`. Choose another Version of the same Build to try the same framing there. **Duplicate** or **Save as…** makes a second composition. **+ New** starts from the defaults.
+
+**Export PNG** renders the current preview, including unsaved adjustments, at 1000 × 1500. For a batch, check the photographs you want and choose **Export selected** to render their saved settings. **Open folder** leads to `builds/<build>/exports/v002/` for Version 2.
+
+PNG names start with the Version, Build, landscape and framing, as in `v002_trading-hall_lakeside_custom.png`. A distinct composition name follows, as in `v002_fletcher-house_flower-meadow_standard_hero.png`. Studio adds `_02`, `_03` and so on to preserve previous exports. Hover over **Export PNG** or a saved photograph to preview the name before numbering.
+
+**Standard** means the camera and Build rotation match the selected Version’s defaults. Changing orbit, tilt, zoom, field of view, either framing shift or Build rotation gives **Custom**. Lighting, landscape, variation and placement shifts alone keep the same label. The Viewer suggests the same naming format for meadow photos of versioned Schematics. Saved compositions keep their short, Version-independent JSON names.
+
+Landscapes fit Schematics up to 64 blocks along each axis. They assume the lowest layer sits on the ground and the original front faces south. A path follows an existing dirt path, steps or door, falling back to the middle. Scenery is generated locally for the photograph and never written into the Schematic.
+
+#### Studio locations
+
+| Location | What appears in the photograph |
+| --- | --- |
+| Flower meadow | Rolling hills, wildflowers, oaks and birches |
+| Spruce forest | Tall evergreens, mossy rocks, ferns and mushrooms |
+| Cherry grove | Broad pink canopies, azaleas and fallen petals |
+| Lakeside | A dock, reeds, lily pads and rippled reflections of the Build and sky |
+| Mountain valley | Exposed rock, conifers and two ridges with snowcapped peaks |
+| Autumn woodland | Amber and red trees, pumpkins, leaf litter and a winding trail |
+
+For a lake reflection, start facing the entrance at about 4° tilt. Try a negative **Vertical shift** to leave more room for water below the Build. For a valley, lower **Mist** to bring out the cliffs.
+
+The location list and saved settings live in [photo.ts](renderer/src/core/photo.ts). [landscapes.ts](renderer/src/core/landscapes.ts) generates a separate 3D block volume from the location, variation, placement and Build footprint. It leaves a clearing for the Build, keeps the view open on the camera side and extends the foreground for a narrow lens. Changing the camera sector or crossing the narrow-lens threshold can change the scenery.
+
+[buildContent.ts](renderer/src/ui/content/buildContent.ts) turns these blocks into textured geometry using the game files. It keeps the two most recent terrain meshes in memory for that loaded Version. Other combinations and reopened Versions regenerate locally from their settings. The JSON files hold the composition, so there is no separate landscape Schematic or background image to move with a Build.
+
+The [portrait renderer](renderer/src/scene/photograph.ts) combines the two meshes with sky, shadows, mist, depth of field and color grading. Lakeside renders another view from a camera mirrored across the water surface and samples it with small ripples. Only the generated lake gets this reflection. The Studio preview, gallery and PNGs use the same renderer at different resolutions.
+
+#### Quick meadow export from the Viewer
+
+Open a Schematic in the Viewer, choose **Save image**, then set **Scene** to **Flower meadow · Golden hour**. Adjust **Tilt** from 2° to 28° in the portrait preview. A lower angle shows more of the front, while a higher angle reveals the roof. **Auto** restores the suggested angle for the build (5° to 10°). Each time you open the dialog it starts with the automatic angle.
+
+Choose **Save** to export a 1000 × 1500 PNG. The landscape appears only in the image. Your Schematic and the regular inspection Views stay unchanged.
+
+The Viewer camera frames the visible blocks from the southeast, so show all layers for a complete exterior. For a Workspace Version the save dialog starts in that Version’s export folder.
+
+To export with automatic tilt from this checkout, run these commands in `renderer/` with its dependencies installed.
+
+```sh
+pnpm build
+pnpm shot path/to/house.litematic --meadow --out house.meadow.png --no-build
+```
+
 ### Skills
 
 Skills live once in `skills/<name>/` in the Agent Skills `SKILL.md` format. `.claude/skills` and `.agents/skills` are relative symlinks to `skills/`, so Claude Code and Codex both find them when a session starts in the checkout; a new skill needs no new link. On Windows, clone with symlinks turned on (Developer Mode, then `git clone -c core.symlinks=true …`), or the links arrive as text files and neither agent sees the skills.

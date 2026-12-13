@@ -150,7 +150,7 @@ export interface WatcherOptions {
 interface VersionTrack {
   /** Versions announced complete (or complete when first seen), by number. */
   readonly complete: Set<number>;
-  /** Schematic files seen but not complete yet, by number. */
+  /** Schematic files awaiting completion, including replacements of an announced Version. */
   readonly writing: Set<number>;
 }
 
@@ -312,10 +312,21 @@ export class WorkspaceWatcher {
         const role = buildFileRole(build, file);
         if (role?.role !== 'schematic') continue;
         present.add(role.number);
-        if (track.complete.has(role.number)) continue;
-        const full = path.join(this.dir, LAYOUT.builds, build, file);
         const stable = fresh || sameStamp(before?.files.get(file), stamp);
+        const replacing = track.complete.has(role.number);
+        if (replacing && stable && !track.writing.has(role.number)) continue;
+        const full = path.join(this.dir, LAYOUT.builds, build, file);
         const complete = stable && (await this.options.checks.state(full, stamp)) === 'complete';
+        // Keep showing the last complete Version during an in-place rewrite. Only refresh
+        // once the replacement is ready, without counting it as another arrival.
+        if (replacing) {
+          if (!stable) track.writing.add(role.number);
+          else {
+            track.writing.delete(role.number);
+            if (complete) events.push({ type: 'version-updated', build, number: role.number });
+          }
+          continue;
+        }
         if (complete) {
           track.complete.add(role.number);
           track.writing.delete(role.number);

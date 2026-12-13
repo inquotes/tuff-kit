@@ -136,7 +136,12 @@ export function createBlockMaterials(atlas: Texture, lightmap: Texture): Record<
 export class BlockMeshObject extends Group {
   private readonly materials: Record<BlockLayerName, ShaderMaterial>;
   private readonly lightmap: DataTexture;
-  private readonly meshes: Mesh[] = [];
+  private readonly meshes: Mesh<BufferGeometry, ShaderMaterial>[] = [];
+
+  /** Borrow the current layers for photography. This object owns their buffers. */
+  get blockLayers(): readonly Mesh<BufferGeometry, ShaderMaterial>[] {
+    return this.meshes;
+  }
 
   constructor(atlas: Texture, buffers: MeshBuffers, bounds: Sphere) {
     super();

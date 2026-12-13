@@ -2,7 +2,7 @@
  * Command-line arguments of the app. Pure: no Electron, so it can be unit-tested.
  *
  *   tuff-kit-viewer [schematic.litematic] [--client-jar <path>] [--views-dir <path>]
- *   ... --shot <out.png> [--view <name>] [--size <W>x<H>] [--transparent] [--timeout <seconds>]
+ *   ... --shot <out.png> [--meadow | --view <name> [--transparent]] [--size <W>x<H>] [--timeout <seconds>]
  *   ... --render <view>=<out.png> [--render <view>=<out.png> …] [--size <W>x<H>] [--transparent] [--timeout <seconds>]
  *   ... --ui-script <steps.json> --ui-out <window.png> [--size <W>x<H>] [--timeout <seconds>] [--workspace <dir>]
  *                                                     (dev: drive a hidden window; --workspace starts it with that Workspace)
@@ -26,6 +26,7 @@ export interface ShotTarget {
  * every target in order, write the PNGs and quit.
  */
 export interface ShotArgs {
+  readonly meadow?: boolean;
   /** At least one; every `out` is different. */
   readonly renders: readonly ShotTarget[];
   readonly width: number | undefined;
@@ -68,8 +69,8 @@ export const DEFAULT_SHOT_TIMEOUT_MS = 60_000;
 const VALUE_FLAGS = new Set(['--client-jar', '--shot', '--view', '--size', '--timeout', '--views-dir', '--ui-script', '--ui-out', '--workspace']);
 /** Flags that may be given more than once; every value is kept. */
 const LIST_FLAGS = new Set(['--render']);
-const BOOLEAN_FLAGS = new Set(['--transparent']);
-const SHOT_ONLY_FLAGS = ['--view', '--size', '--transparent', '--timeout'];
+const BOOLEAN_FLAGS = new Set(['--transparent', '--meadow']);
+const SHOT_ONLY_FLAGS = ['--view', '--size', '--transparent', '--timeout', '--meadow'];
 
 /** Reads `<view>=<out.png>`. The View is everything before the first `=`, so the path may hold one. */
 export function parseRenderTarget(text: string, abs: (path: string) => string): ShotTarget {
@@ -139,6 +140,10 @@ export function parseLaunchArgs(args: readonly string[], cwd: string): LaunchArg
   const shotOut = values.get('--shot');
   const renderTexts = lists.get('--render') ?? [];
   const headless = shotOut !== undefined || renderTexts.length > 0;
+  const meadow = booleans.has('--meadow');
+  if (meadow && (!shotOut || values.has('--view') || booleans.has('--transparent'))) {
+    throw new CliError('--meadow requires --shot and sets its own camera and background. Omit --view and --transparent.');
+  }
 
   const uiScriptPath = values.get('--ui-script');
   const timeoutOf = (): number => {
@@ -184,6 +189,7 @@ export function parseLaunchArgs(args: readonly string[], cwd: string): LaunchArg
     const size = sizeText === undefined ? undefined : parseSize(sizeText);
     const timeoutMs = timeoutOf();
     shot = {
+      ...(meadow ? { meadow } : {}),
       renders,
       width: size?.width,
       height: size?.height,

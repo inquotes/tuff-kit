@@ -1,7 +1,7 @@
 /**
  * Dev screenshot harness: Render a Schematic to a PNG with the real app in a hidden window.
  *
- *   pnpm shot <schematic> --out <file.png> [--view <name>] [--size 1280x800]
+ *   pnpm shot <schematic> --out <file.png> [--view <name> | --meadow] [--size 1280x800]
  *             [--client-jar <path>] [--transparent] [--timeout <seconds>] [--no-build]
  *
  * Builds the app (unless --no-build), starts it with `--shot`, and exits with the
@@ -17,7 +17,7 @@ import { join } from 'node:path';
 import { spawnHeadless } from '../src/node/shotProfile.ts';
 
 const USAGE =
-  'usage: pnpm shot <schematic> --out <file.png> [--view <name>] [--size WxH] [--client-jar <path>] [--transparent] [--timeout <s>] [--no-build]';
+  'usage: pnpm shot <schematic> --out <file.png> [--view <name> | --meadow] [--size WxH] [--client-jar <path>] [--transparent] [--timeout <s>] [--no-build]';
 const DEFAULT_TIMEOUT_S = 60;
 const GRACE_S = 20;
 

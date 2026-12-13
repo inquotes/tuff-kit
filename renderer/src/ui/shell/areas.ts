@@ -1,5 +1,5 @@
 /**
- * The seam between the shell and the areas it shows (Palettes, Builds, Viewer). Types only.
+ * The seam between the shell and the areas it shows (Palettes, Builds, Viewer, Studio). Types only.
  *
  * An area is mounted once, into its own element, with an `AreaContext`, and stays mounted: it is
  * hidden and shown, never torn down, so whatever the owner was doing there is still there on return.
@@ -13,9 +13,9 @@ import type { Modal } from '../modal.ts';
 import type { Toast } from '../shared/toast.ts';
 import type { WorkspaceStore } from '../workspace/store.ts';
 
-export type AreaName = 'palettes' | 'builds' | 'viewer';
+export type AreaName = 'palettes' | 'builds' | 'viewer' | 'studio';
 
-export const AREA_NAMES: readonly AreaName[] = ['palettes', 'builds', 'viewer'];
+export const AREA_NAMES: readonly AreaName[] = ['palettes', 'builds', 'viewer', 'studio'];
 
 /** What Palettes is asked to do. */
 export type PalettesRequest =
@@ -41,6 +41,7 @@ export interface Navigation {
    * after telling the owner why in a toast, when it can't be opened (gone, still being written).
    */
   openVersion(ref: VersionRef): Promise<boolean>;
+  openStudio(ref: VersionRef): void;
   /** Shows Palettes with this Palette open. */
   showPalette(palette: string): void;
   /** Shows Builds with a new Brief, using this Palette when given. */

@@ -17,6 +17,7 @@ import { repositoryRoot, resolveViewFolders, ViewStore } from './views.ts';
 import { FamilyCache, loadAppCatalog } from './families.ts';
 import { registerWorkspaceHandlers, sendWorkspaceChange } from './workspaceIpc.ts';
 import { WorkspaceService } from './workspaceService.ts';
+import { StudioFiles } from './studio.ts';
 import { renderCommand, ThumbnailMaker } from './thumbnails.ts';
 
 /** What a second launch hands to the running instance. */
@@ -181,6 +182,11 @@ const skins = new SkinStore({ dir: join(dirname(cacheDir(TARGET_VERSION)), 'skin
 ipcMain.handle(Channel.fetchSkin, (_event, request: unknown) => skins.get(request));
 
 registerFeatureHandlers({
+  exportFolder: async source => {
+    const ref = workspace.versionOfPath(source);
+    if (ref && workspace.current) return new StudioFiles(workspace).exportFolder({ ...ref, workspace: workspace.current });
+    return undefined;
+  },
   window: () => window,
   views: new ViewStore(
     resolveViewFolders({

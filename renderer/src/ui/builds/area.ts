@@ -317,6 +317,7 @@ export class BuildsArea {
             this.draw();
           },
           open: () => void this.openInViewer(ref),
+          studio: () => this.nav.openStudio(ref),
         }),
       );
       if (version.number === selected && detail !== undefined) rows.push(detail);

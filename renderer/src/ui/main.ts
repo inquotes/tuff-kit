@@ -17,9 +17,9 @@ try {
       if (startup.shot !== null) shot = createShotDriver(window.tuffkit, startup.shot, created.viewer);
       if (startup.harness === true) exposeDebug(created, shell);
     },
-    onShown: (_content, opened) => {
+    onShown: (content, opened) => {
       shell?.schematicShown(opened);
-      shot?.onShown();
+      shot?.onShown(content);
     },
     onFailed: (message) => shot?.onFailed(message),
     viewerShown: () => shell === undefined || shell.area === 'viewer',

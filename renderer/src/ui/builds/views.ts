@@ -128,11 +128,17 @@ export interface VersionRowInfo {
   readonly thumbUrl: string | undefined;
   readonly select: () => void;
   readonly open: () => void;
+  readonly studio: () => void;
 }
 
 export function versionRow(info: VersionRowInfo): HTMLElement {
   const { version } = info;
   const open = h('button', { type: 'button', 'data-key': `open-${version.number}` }, 'Open in Viewer');
+  const studio = h('button', { type: 'button', 'data-key': `studio-${version.number}` }, 'Studio');
+  studio.addEventListener('click', (event) => {
+    event.stopPropagation();
+    info.studio();
+  });
   open.addEventListener('click', (event) => {
     event.stopPropagation();
     info.open();
@@ -161,7 +167,7 @@ export function versionRow(info: VersionRowInfo): HTMLElement {
       h('span', { class: 'dim v-when' }, formatWhen(version.modified)),
     ),
     h('span', { class: 'v-fb' }, pill),
-    h('span', { class: 'v-open' }, open),
+    h('span', { class: 'v-open' }, open, studio),
   );
   row.addEventListener('click', info.select);
   row.addEventListener('keydown', (event) => {

@@ -1,5 +1,5 @@
 /**
- * The window around the areas: the rail (Palettes, Builds, Viewer, and Settings at the bottom),
+ * The window around the areas: the rail (Palettes, Builds, Viewer, Studio and Settings at the bottom),
  * one area at a time filling the rest, navigation between them, the Workspace empty state, the
  * Settings dialog, telling the owner when a Version arrives, and the Version crumb in the
  * Viewer's toolbar. The Viewer area is the existing viewer (`App`), untouched in what it does.
@@ -8,6 +8,7 @@
 import type { OpenedSchematic, TuffkitApi, VersionRef, WorkspaceEvent } from '../../preload/api.ts';
 import type { App } from '../app.ts';
 import { mountBuilds } from '../builds/index.ts';
+import { mountStudio } from '../studio/studio.ts';
 import { h } from '../dom.ts';
 import type { Modal } from '../modal.ts';
 import { mountPalettes } from '../palettes/index.ts';
@@ -47,6 +48,8 @@ export class Shell implements Navigation {
   private readonly viewerElement: HTMLElement;
   private readonly palettes: WorkspaceArea<PalettesRequest>;
   private readonly builds: WorkspaceArea<BuildsRequest>;
+  private readonly studio: WorkspaceArea<VersionRef>;
+  private viewerVersion: VersionRef | undefined;
   private readonly crumb: VersionCrumb;
   private readonly api: TuffkitApi;
   private readonly store: WorkspaceStore;
@@ -67,13 +70,17 @@ export class Shell implements Navigation {
     for (const button of this.rail.querySelectorAll<HTMLButtonElement>('button[data-area]')) {
       const area = button.dataset['area'] as AreaName;
       this.railButtons.set(area, button);
-      button.addEventListener('click', () => this.showArea(area));
+      button.addEventListener('click', () => {
+        if (area === 'studio' && this.current === 'viewer' && this.viewerVersion && this.store.version(this.viewerVersion)) this.openStudio(this.viewerVersion);
+        else this.showArea(area);
+      });
     }
     this.settingsButton.addEventListener('click', () => this.openSettings());
 
     const context: AreaContext = { api: this.api, store: this.store, nav: this, toast: this.toast, modal: this.modal };
     this.palettes = this.mountArea('palettes', mountPalettes, context);
     this.builds = this.mountArea('builds', mountBuilds, context);
+    this.studio = this.mountArea('studio', (root, ctx) => mountStudio(root, ctx, this.app.gameFiles), context);
     this.crumb = new VersionCrumb(byId('version-crumb'), this.store, this);
     // Nothing shows until `start` has decided where to begin (or a Schematic arrives first).
     for (const area of AREA_NAMES) this.elementOf(area).hidden = true;
@@ -115,7 +122,7 @@ export class Shell implements Navigation {
 
   /** Nothing pending (for the UI harness). */
   get idle(): boolean {
-    return this.started && !this.store.busy && this.palettes.handle.idle?.() !== false && this.builds.handle.idle?.() !== false;
+    return this.started && !this.store.busy && this.palettes.handle.idle?.() !== false && this.builds.handle.idle?.() !== false && this.studio.handle.idle?.() !== false;
   }
 
   // --- Navigation ------------------------------------------------------------------------------
@@ -158,6 +165,11 @@ export class Shell implements Navigation {
     return false;
   }
 
+  openStudio(ref: VersionRef): void {
+    this.studio.handle.request(ref);
+    this.showArea('studio');
+  }
+
   showPalette(palette: string): void {
     this.palettes.handle.request({ kind: 'show-palette', palette });
     this.showArea('palettes');
@@ -181,13 +193,14 @@ export class Shell implements Navigation {
 
   /** The Viewer now shows this Schematic: it is a Version the owner has looked at, and the crumb follows. */
   schematicShown(opened: Extract<OpenedSchematic, { ok: true }>): void {
+    this.viewerVersion = opened.version;
     this.crumb.show(opened.version);
     if (opened.version !== undefined) this.store.markSeen(opened.version);
   }
 
   // --- Internals -------------------------------------------------------------------------------
 
-  private mountArea<Request>(name: 'palettes' | 'builds', mount: MountArea<Request>, context: AreaContext): WorkspaceArea<Request> {
+  private mountArea<Request>(name: Exclude<AreaName, 'viewer'>, mount: MountArea<Request>, context: AreaContext): WorkspaceArea<Request> {
     const element = byId(`area-${name}`);
     const gate = h('div', { class: 'area-gate' });
     const root = h('div', { class: 'area-root' });
@@ -196,18 +209,18 @@ export class Shell implements Navigation {
   }
 
   private elementOf(area: AreaName): HTMLElement {
-    return area === 'viewer' ? this.viewerElement : area === 'palettes' ? this.palettes.element : this.builds.element;
+    return area === 'viewer' ? this.viewerElement : this[area].element;
   }
 
   private handleOf(area: AreaName): AreaHandle<never> | undefined {
-    return area === 'palettes' ? (this.palettes.handle as AreaHandle<never>) : area === 'builds' ? (this.builds.handle as AreaHandle<never>) : undefined;
+    return area === 'viewer' ? undefined : this[area].handle;
   }
 
-  /** Palettes and Builds show themselves only with a usable Workspace; otherwise the empty state. */
+  /** Only the Viewer works without a Workspace. */
   private renderGates(): void {
     const usable = this.store.usable;
     const context = { store: this.store, toast: this.toast, openSettings: () => this.openSettings() };
-    for (const [name, area] of [['palettes', this.palettes], ['builds', this.builds]] as const) {
+    for (const [name, area] of [['palettes', this.palettes], ['builds', this.builds], ['studio', this.studio]] as const) {
       area.root.hidden = !usable;
       area.gate.hidden = usable;
       if (!usable) renderGate(area.gate, name, this.store.status, context);

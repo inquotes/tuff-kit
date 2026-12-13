@@ -10,6 +10,9 @@
 import { Box3, Sphere, Vector3, type Object3D } from 'three';
 import { planStates, prepareSources, VolumeMesher, type MeshBuffers } from '../../core/mesh/index.ts';
 import { buildVolume, parseLitematic } from '../../core/schematic/index.ts';
+import { landscapeKey, landscapeVolume, landscapeTint } from '../../core/landscapes.ts';
+import { defaultPhoto, type Photo } from '../../core/photo.ts';
+import type { PhotoScene } from '../../scene/photograph.ts';
 import type { BlockVolume, ClientJar, Vec3 } from '../../core/types.ts';
 import { createShapeLookup, type ShapeLookup } from '../../core/pick/index.ts';
 import { BlockMeshObject, PortalMeshObject, readPortalLook } from '../../scene/index.ts';
@@ -40,6 +43,8 @@ export interface ContentInfo {
 }
 
 export interface BuiltContent {
+  /** Build the landscape only on demand, then share it between previews and exports. */
+  photograph(settings?: Photo): PhotoScene;
   /** Placed in world coordinates: one block is one unit, +x east, +y up, +z south. */
   readonly object: Object3D;
   /** The box the content occupies; Views frame its bounding sphere. */
@@ -135,7 +140,34 @@ export async function buildContent(schematicBytes: Uint8Array, gameFiles: GameFi
   for (const line of warnings) console.info(`tuff-kit: ${line}`);
 
   let disposed = false;
+  // Keep a pair of scenes warm when switching between two compositions or drawing thumbnails.
+  const scenes = new Map<string, { mesh: BlockMeshObject; release: () => void }>();
+  function evict(key: string) {
+    const scene = scenes.get(key)!;
+    scene.mesh.dispose();
+    scene.release();
+    scenes.delete(key);
+  }
   return {
+    photograph(settings = defaultPhoto(volume.size)) {
+      if (disposed) throw new Error('Open a Schematic first.');
+      const key = landscapeKey(settings);
+      let scene = scenes.get(key);
+      if (scene) scenes.delete(key);
+      else {
+        if (scenes.size >= 2) evict(scenes.keys().next().value!);
+        const field = landscapeVolume(volume, settings);
+        const plans = planStates(field, assets.sources, assets.resolver);
+        const { entry: atlas } = atlasFor(assets.source, plans.textures);
+        const terrain = new VolumeMesher(field, plans.parts, atlas.lookup, landscapeTint(settings.landscape, assets.tint));
+        const box = new Box3(new Vector3(), new Vector3(...field.size));
+        const next = new BlockMeshObject(atlas.texture, terrain.mesh(), box.getBoundingSphere(new Sphere()));
+        next.position.set(...field.origin);
+        scene = { mesh: next, release: atlas.acquire() };
+      }
+      scenes.set(key, scene);
+      return { house: object, landscape: scene.mesh, size: volume.size, settings };
+    },
     object,
     bounds,
     volume,
@@ -150,6 +182,7 @@ export async function buildContent(schematicBytes: Uint8Array, gameFiles: GameFi
     dispose() {
       if (disposed) return;
       disposed = true;
+      for (const key of scenes.keys()) evict(key);
       portals?.dispose();
       object.dispose();
       release();

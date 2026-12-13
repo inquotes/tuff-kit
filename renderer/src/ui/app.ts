@@ -49,7 +49,8 @@ export class App {
   /** The View applied to each newly opened Schematic: the last one chosen. */
   private viewKey = DEFAULT_VIEW_KEY;
   /** Settles once `start()` has asked main; a Schematic that arrives earlier waits for it. */
-  private readonly gameFiles: Promise<GameFiles>;
+  readonly gameFiles: Promise<GameFiles>;
+  private sourcePath: string | undefined;
   private setGameFiles: (files: Promise<GameFiles>) => void = () => {};
   private shown: BuiltContent | undefined;
   /** Increases with every open, so a slow earlier open can't replace a later one. */
@@ -95,6 +96,8 @@ export class App {
     });
     this.saveImage = new SaveImageDialog(api, this.modal, {
       viewer: this.viewer,
+      content: () => this.shown,
+      source: () => this.sourcePath,
       fileBase: () => this.shown?.info.name ?? 'render',
       fittedView: () => {
         if (this.shown === undefined) return undefined;
@@ -195,6 +198,7 @@ export class App {
       const previous = this.shown;
       this.viewer.setContent(content.object, content.bounds);
       this.shown = content;
+      this.sourcePath = opened.path;
       // Everything about the previous Schematic goes: selection, mask, markers.
       this.inspector.show(content);
       this.visibility.show(content.volume);

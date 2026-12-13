@@ -9,13 +9,14 @@
  */
 
 import type { ShotRequest, TuffkitApi } from '../preload/api.ts';
+import type { BuiltContent } from './content/buildContent.ts';
 import { BUILT_IN_VIEWS, DEFAULT_VIEW_NAME, builtInView, findViewByName, type View, type Viewer } from '../scene/index.ts';
 
 const DEFAULT_WIDTH = 1280;
 const DEFAULT_HEIGHT = 800;
 
 export interface ShotDriver {
-  onShown(): void;
+  onShown(content: BuiltContent): void;
   onFailed(message: string): void;
 }
 
@@ -52,7 +53,13 @@ export function createShotDriver(api: TuffkitApi, request: ShotRequest, viewer: 
     return undefined;
   };
 
-  const render = async (): Promise<void> => {
+  const render = async (content: BuiltContent): Promise<void> => {
+    if (request.meadow) {
+      const png = await viewer.capture({ width: request.width ?? 1000, height: request.height ?? 1500, photograph: content.photograph() });
+      if (!done) await api.submitShot(0, png);
+      done = true;
+      return;
+    }
     const views = await findViews(request.views.map((name) => name ?? DEFAULT_VIEW_NAME));
     if (views === undefined) return;
     for (const [index, view] of views.entries()) {
@@ -68,10 +75,10 @@ export function createShotDriver(api: TuffkitApi, request: ShotRequest, viewer: 
   };
 
   return {
-    onShown: () => {
+    onShown: (content) => {
       if (done || started) return;
       started = true;
-      render().catch((error: unknown) => fail(error instanceof Error ? (error.stack ?? error.message) : String(error)));
+      render(content).catch((error: unknown) => fail(error instanceof Error ? (error.stack ?? error.message) : String(error)));
     },
     onFailed: fail,
   };

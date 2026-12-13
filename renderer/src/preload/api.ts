@@ -4,6 +4,7 @@
  */
 
 import type { ClientJar } from '../core/types.ts';
+import type { PhotoExport, SavedPhoto } from '../core/photo.ts';
 import type { SkinRequest, SkinResponse } from '../core/builtin/headSkin.ts';
 import type { View } from '../scene/view.ts';
 import type { Shape } from '../core/catalog/types.ts';
@@ -19,6 +20,7 @@ export type GameFilesStatus =
  * each View in order and hand back each PNG.
  */
 export interface ShotRequest {
+  readonly meadow?: boolean;
   /** Names of built-in or saved Views, one per Render; `undefined` means the default View. */
   readonly views: readonly (string | undefined)[];
   /** Exact output size in pixels; `undefined` lets the View's aspect (or a default) decide. */
@@ -104,6 +106,9 @@ export type OpenedSchematic =
 export interface VersionRef {
   readonly build: string;
   readonly number: number;
+}
+export interface StudioRef extends VersionRef {
+  readonly workspace: string;
 }
 
 export type BuildkitLink =
@@ -305,6 +310,7 @@ export type WorkspaceEvent =
   | { readonly type: 'version-writing'; readonly build: string; readonly number: number }
   /** A new Version arrived: its Schematic is complete. Open it with `openVersion(build, version.number)`. */
   | { readonly type: 'version-added'; readonly build: string; readonly version: WorkspaceVersion }
+  | { readonly type: 'version-updated'; readonly build: string; readonly number: number }
   | { readonly type: 'version-removed'; readonly build: string; readonly number: number }
   | { readonly type: 'notes'; readonly build: string; readonly number: number; readonly change: FileChange }
   | { readonly type: 'feedback'; readonly build: string; readonly number: number; readonly change: FileChange; readonly byApp: boolean };
@@ -347,7 +353,11 @@ export interface TuffkitApi {
   renameView(file: string, name: string, replace: boolean): Promise<ViewSaveResult>;
   deleteView(file: string): Promise<{ ok: boolean; message?: string }>;
   /** Asks where to save (native dialog) and writes the PNG there. */
-  saveImage(png: Uint8Array, suggestedName: string): Promise<SaveImageResult>;
+  saveImage(png: Uint8Array, suggestedName: string, source?: string): Promise<SaveImageResult>;
+  studioLoad(ref: StudioRef): Promise<{bytes: Uint8Array; name: string; photos: SavedPhoto[]; warnings: string[]}>;
+  studioSave(ref: StudioRef, photo: SavedPhoto, replace: boolean): Promise<void>;
+  studioExport(ref: StudioRef, output: PhotoExport, png: Uint8Array): Promise<string>;
+  studioFolder(ref: StudioRef): Promise<void>;
   appInfo(): Promise<AppInfo>;
 
   // --- Workspace setting ---
@@ -420,6 +430,10 @@ export const Channel = {
   renameView: 'tuffkit:rename-view',
   deleteView: 'tuffkit:delete-view',
   saveImage: 'tuffkit:save-image',
+  studioLoad: 'tuffkit:studio-load',
+  studioSave: 'tuffkit:studio-save',
+  studioExport: 'tuffkit:studio-export',
+  studioFolder: 'tuffkit:studio-folder',
   appInfo: 'tuffkit:app-info',
   getWorkspace: 'tuffkit:get-workspace',
   chooseWorkspace: 'tuffkit:choose-workspace',

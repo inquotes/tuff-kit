@@ -23,6 +23,7 @@ export class ShotSession {
   constructor(args: ShotArgs) {
     this.args = args;
     this.request = {
+      meadow: args.meadow,
       views: args.renders.map((r) => r.view),
       width: args.width,
       height: args.height,

@@ -3,7 +3,8 @@
  * that need Electron (native dialogs, the clipboard, sending change events).
  */
 
-import { clipboard, dialog, ipcMain, type BrowserWindow, type OpenDialogOptions } from 'electron';
+import { clipboard, dialog, ipcMain, shell, type BrowserWindow, type OpenDialogOptions } from 'electron';
+import { StudioFiles } from './studio.ts';
 import { Channel, type OpenVersionResult, type PromptResult, type WorkspaceChange, type WorkspaceStatus } from '../preload/api.ts';
 import { PICTURE_TYPES } from '../node/workspace/builds.ts';
 import type { FamilyCache } from './families.ts';
@@ -26,6 +27,14 @@ export function sendWorkspaceChange(window: BrowserWindow | undefined, change: W
 
 export function registerWorkspaceHandlers(context: WorkspaceIpcContext): void {
   const { service } = context;
+  const studio = new StudioFiles(service);
+  ipcMain.handle(Channel.studioLoad, (_, ref) => studio.load(ref));
+  ipcMain.handle(Channel.studioSave, (_, ref, photo, replace) => studio.save(ref, photo, replace === true));
+  ipcMain.handle(Channel.studioExport, (_, ref, output, png) => studio.export(ref, output, png));
+  ipcMain.handle(Channel.studioFolder, async (_, ref) => {
+    const error = await shell.openPath(await studio.exportFolder(ref));
+    if (error) throw new Error(error);
+  });
 
   /** Paths from the native open dialog, or the harness's scripted answer. */
   const pick = async (options: OpenDialogOptions): Promise<string[]> => {

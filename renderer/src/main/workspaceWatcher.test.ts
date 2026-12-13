@@ -132,6 +132,20 @@ describe('WorkspaceWatcher', () => {
     expect(events).toContainEqual({ type: 'feedback', build: 'cottage', number: 1, change: 'added', byApp: true });
   });
 
+  it('refreshes a rewritten Version once stable without announcing a new arrival', async () => {
+    await start();
+    events.length = 0;
+    const file = path.join(ws, 'builds', 'cottage', 'cottage_v001.litematic');
+    await writeFile(file, SCHEMATIC.subarray(0, 8));
+    await watcher!.rescan();
+    await watcher!.rescan();
+    expect(events).toEqual([]);
+    await appendFile(file, SCHEMATIC.subarray(8));
+    await until('version-updated', () => events.some(e => e.type === 'version-updated'));
+    await watcher!.rescan();
+    expect(events).toEqual([{ type: 'version-updated', build: 'cottage', number: 1 }]);
+  });
+
   it('announces a Version only once its Schematic is complete', async () => {
     await start();
     events.length = 0;
