@@ -1,5 +1,5 @@
 /** Repeatable Studio locations in block coordinates, planted around the Build's outer walls. */
-import type { BlockState, BlockVolume } from './types.ts';
+import type { BlockState, BlockVolume, Vec3 } from './types.ts';
 import type { TintResolver } from './tint/index.ts';
 import { isAir } from './mesh/sources.ts';
 import { defaultPhoto, landscapes, type Photo } from './photo.ts';
@@ -95,29 +95,36 @@ function sector(photo: Photo): number {
 }
 
 export function landscapeKey(p: Photo): string {
+  if (p.terrain) return ['file', p.terrain, p.east, p.south, p.rotation, sector(p), p.fov < 43].join('/');
   return [p.landscape, p.variation, p.east, p.south, p.rotation, sector(p), p.fov < 43].join('/');
+}
+
+// A shallow camera may be several footprints away. Extend only the side facing the lens.
+export function landscapeReach([w,h,d]: Vec3, photo: Photo, world = false) {
+  const angle = (sector(photo) * 45 + (world ? photo.rotation : 0)) * Math.PI / 180;
+  const a = Math.sin(angle), b = Math.cos(angle);
+  const foreground = Math.ceil(Math.max(w, d, h * .68) * (photo.fov < 43 ? 4.1 : 2.95)) + 8;
+  const reach = (axis: number) => Math.max(RADIUS, axis > .1 ? foreground : axis < -.1 ? 0 : Math.ceil(foreground * .46));
+  return { a, b, west: reach(-a), north: reach(-b), east: reach(a), south: reach(b) };
 }
 
 export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.size)): BlockVolume {
   const [w, h, d] = build.size;
   if (!w || !h || !d || Math.max(w, h, d) > 64) throw new Error('Landscapes fit builds up to 64 × 64 × 64 blocks.');
-  const forest = photo.landscape === 'spruce';
-  const grove = photo.landscape === 'cherry';
-  const lake = photo.landscape === 'lake';
+  const winter = photo.landscape === 'winter';
+  const desert = photo.landscape === 'desert';
+  const courtyard = photo.landscape === 'garden';
+  const forest = photo.landscape === 'spruce' || winter;
+  const grove = photo.landscape === 'cherry' || courtyard;
+  const lake = photo.landscape === 'lake' || desert;
   const valley = photo.landscape === 'valley';
   const autumn = photo.landscape === 'autumn';
   const height = valley ? 64 : 36;
   const cx = Math.floor(w / 2);
   const cz = Math.floor(d / 2);
-  // At shallow angles a narrow lens can move the camera four footprints away.
-  // Grow the foreground on the camera side only, allowing for a half-sector turn.
-  const angle = sector(photo) * Math.PI / 4;
-  const a = Math.sin(angle), b = Math.cos(angle);
+  const { a, b, west, north, east, south } = landscapeReach(build.size, photo);
   const cos = Math.round(Math.cos(photo.rotation * Math.PI / 180));
   const sin = Math.round(Math.sin(photo.rotation * Math.PI / 180));
-  const foreground = Math.ceil(Math.max(w, d, h * .68) * (photo.fov < 43 ? 4.1 : 2.95)) + 8;
-  const reach = (axis: number) => Math.max(RADIUS, axis > .1 ? foreground : axis < -.1 ? 0 : Math.ceil(foreground * .46));
-  const west = reach(-a), north = reach(-b), east = reach(a), south = reach(b);
   const width = west + east + 1;
   const depth = north + south + 1;
   const seed = photo.variation * 113;
@@ -130,8 +137,8 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
     return states.push({ name: 'minecraft:' + id, properties }) - 1;
   }
   block('air');
-  const dirt = block('dirt');
-  const grass = block('grass_block', { snowy: 'false' });
+  const dirt = block(desert ? 'sandstone' : 'dirt');
+  const grass = desert ? block('sand') : winter ? block('snow_block') : block('grass_block', { snowy: 'false' });
   const path = block('dirt_path');
   const coarse = block('coarse_dirt');
   const gravel = block('gravel');
@@ -149,7 +156,7 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
   const tulip = block('pink_tulip');
   const flowers = ['oxeye_daisy', 'dandelion', 'poppy', 'cornflower', 'azure_bluet'].map((id) => block(id));
   const shrub = block('flowering_azalea_leaves', { persistent: 'true', distance: '1', waterlogged: 'false' });
-  const trees = ['oak', 'birch', 'spruce', 'cherry', 'dark_oak'].map((wood) => ({
+  const trees = ['oak', 'birch', 'spruce', 'cherry', 'dark_oak', 'jungle'].map((wood) => ({
     log: block(wood + '_log', { axis: 'y' }),
     leaves: block(wood + '_leaves', { persistent: 'true', distance: '1', waterlogged: 'false' }),
   }));
@@ -163,6 +170,12 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
   const tuff = block('tuff');
   const snow = block('snow_block');
   const pumpkin = block('pumpkin');
+  const frost = block('snow', { layers: '2' });
+  const cactus = block('cactus', { age: '0' });
+  const bush = block('dead_bush');
+  const paving = block('stone_bricks');
+  const kerb = block('polished_andesite');
+  const lamp = block('lantern', { hanging: 'false', waterlogged: 'false' });
   const debris = ['south', 'east', 'north', 'west'].map((facing, i) =>
     block('leaf_litter', { facing, segment_amount: String(i + 1) }));
   const cells = new Uint32Array(area * height);
@@ -174,7 +187,7 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
   const clearance = (x: number, z: number) => Math.max(-cx - x, x - (w - cx - 1), -cz - z, z - (d - cz - 1));
   for (let z = -north; z <= south; z++) {
     const t = z - (d - cz);
-    const bend = forest ? entrance - .27 * t - 2.1 * Math.sin(t / 4.2) + .68 * Math.sin(t / 1.6)
+    const bend = courtyard ? entrance : forest ? entrance - .27 * t - 2.1 * Math.sin(t / 4.2) + .68 * Math.sin(t / 1.6)
       : grove ? entrance + 3.6 * Math.sin(t / 5.5) - .5 * t
       : autumn ? entrance + .37 * t + 3.8 * Math.sin(t / 5.8) - 1.4 * Math.sin(t / 2.6)
       : lake ? entrance
@@ -237,6 +250,22 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
       if (edge <= 0 && distance > 10) continue;
       const verge = Math.abs(x - bend);
       if (t < 0 && Math.abs(x - entrance) <= 2 && z >= 0) continue;
+      // Paired lanterns, inset flower beds and a cross walk on the entrance axis.
+      if (courtyard && t >= 0 && (verge <= 5 || Math.abs(t - 6) <= 1)) {
+        if (verge <= 1 || Math.abs(t - 6) <= 1) put(x, y, z, r < .18 ? stone : paving);
+        else if (verge === 2 && t % 8 === 2) {
+          put(x, y + 1, z, kerb);
+          put(x, y + 2, z, lamp);
+        } else if (verge === 2) put(x, y, z, kerb);
+        else put(x, y + 1, z, verge === 4 ? (r < .4 ? shrub : trees[0]!.leaves) : r < .7 ? tulip : flowers[0]!);
+        continue;
+      }
+      if (desert) {
+        if (edge > 2 && r < .019) {
+          for (let k = 1; k <= 1 + Math.floor(noise(wx, wz, 8) * 3); k++) put(x, y + k, z, cactus);
+        } else if (edge > 0 && r < .064) put(x, y + 1, z, bush);
+        continue;
+      }
       if (t >= 0 && verge < (forest ? 1 : 1.4) + noise(x, z, 3) * .85) {
         put(x, y, z, r < (valley ? .59 : forest ? .29 : .07) ? gravel : r < (forest ? .6 : .28) ? coarse : path);
         continue;
@@ -245,6 +274,13 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
       const patch = Math.sin(wx * .71 + wz * .34) + Math.cos(wz * .73 - wx * .21) + .5 * Math.sin(wx * .39 - wz * .58);
       const garden = distance <= 3;
       const bank = Math.sin(.29 * wx + .13 * wz) + Math.cos(.34 * wz - .12 * wx) + .24 * patch;
+      if (winter) {
+        if (bank > 1.53 && edge > 1) {
+          put(x, y + 1, z, r < .65 ? stone : rock);
+          put(x, y + 2, z, frost);
+        } else if (edge > 0 && patch > .3) put(x, y + 1, z, r < .09 ? fern : frost);
+        continue;
+      }
       if (autumn) {
         if (bank < -.83) put(x, y, z, r < .68 ? podzol : coarse);
         if (patch > 1.32 && r < .46 && (t < 0 || verge > 3)) {
@@ -306,7 +342,7 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
     const z = (worldZ - photo.south) * cos + (worldX - photo.east) * sin;
     if (clearance(x, z) < (grove ? 7 : 5) || Math.abs(x) > RADIUS - 4 || Math.abs(z) > RADIUS - 4) return;
     if (x * a + z * b > .38 * Math.hypot(x, z)) return;
-    const { log, leaves } = trees[kind]!;
+    const { log, leaves } = trees[desert ? 5 : kind]!;
     const base = ground[index(x, z)]!;
     if (lake && cells[index(x, z) + base * area] !== grass) return;
     if (valley && (base > 15 || (base > 6 && cells[index(x, z) + base * area] !== grass))) return;
@@ -322,7 +358,13 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
         }
       }
     }
-    if (kind === 2) {
+    if (desert) {
+      put(x, top + 1, z, leaves);
+      for (let i = 0; i < 8; i++) for (let k = 1; k <= 4; k++) {
+        const angle = Math.PI * i / 4;
+        put(x + Math.round(Math.cos(angle) * k), top + (k < 3 ? 1 : 3 - k), z + Math.round(Math.sin(angle) * k), leaves);
+      }
+    } else if (kind === 2) {
       // Narrow tips and tiered boughs leave gaps of sky between the branches.
       for (let k = 0; k < top - base - 3; k++) {
         const radius = Math.min(4, 1 + Math.floor(k * .28)) - (k % 3 === 1 && k > 3 ? 1 : 0);
@@ -354,7 +396,7 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
     }
   }
   // Leave the approach open for the portrait camera.
-  const spacing = forest ? 6 : grove ? 9 : 7;
+  const spacing = desert ? 11 : forest ? 6 : grove ? 9 : 7;
   for (let x = -74; x <= 74; x += spacing) for (let z = -74; z <= 74; z += spacing) {
     if (autumn || valley || lake) {
       const r = noise(x, z, seed + 13);
@@ -380,6 +422,13 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
     const pine = Math.hypot(x, z) > 39 + noise(x, z, 11) * 11;
     tree(x + Math.floor(noise(x, z, 6) * 4), z + Math.floor(noise(x, z, 5) * 4),
       pine ? 2 : noise(x, z, 3) > 0.7 ? 1 : 0, (pine ? 8 : 5) + Math.floor(noise(x, z, 1) * (pine ? 8 : 6)));
+  }
+  if (winter) {
+    for (let i = 0; i < area; i++) {
+      let j = i + area * (height - 1);
+      while (j >= area && !cells[j]) j -= area;
+      if (cells[j] === trees[2]!.leaves && j + area < cells.length) cells[j + area] = frost;
+    }
   }
   if (photo.landscape === 'meadow') {
     tree(-15, 3, 0, 10);

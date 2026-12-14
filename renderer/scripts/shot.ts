@@ -18,7 +18,8 @@ import { spawnHeadless } from '../src/node/shotProfile.ts';
 
 const USAGE =
   'usage: pnpm shot <schematic> --out <file.png> [--view <name> | --meadow] [--size WxH] [--client-jar <path>] [--transparent] [--timeout <s>] [--no-build]';
-const DEFAULT_TIMEOUT_S = 60;
+const studio = process.argv[2] === '--studio';
+const DEFAULT_TIMEOUT_S = studio ? 600 : 60;
 const GRACE_S = 20;
 
 const root = join(import.meta.dirname, '..');
@@ -30,6 +31,10 @@ function die(message: string): never {
 }
 
 const input = process.argv.slice(2);
+if (studio && (input.length < 2 || input.includes('--help') || input.includes('-h'))) {
+  console.log('pnpm studio <workspace/builds/name> [--version latest|v002] [--collection pinterest|essentials|mood|saved|favorites] [--shots hero,detail] [--locations meadow,lake,library/courtyard|all] [--lights golden-hour,clear-day] [--rotations 0,90] [--variations 0,1] [--no-build]');
+  process.exit(input.length < 2 ? 2 : 0);
+}
 if (input.length === 0 || input.includes('--help') || input.includes('-h')) die(USAGE);
 
 let build = true;
@@ -48,10 +53,10 @@ for (let i = 0; i < input.length; i++) {
     appArgs.push(arg);
   }
 }
-if (!hasOut) die(`--out is required\n${USAGE}`);
+if (!studio && !hasOut) die(`--out is required\n${USAGE}`);
 
 if (build) {
-  const result = spawnSync('pnpm', ['exec', 'electron-vite', 'build'], { cwd: root, encoding: 'utf8' });
+  const result = spawnSync(process.execPath, [join(root, 'node_modules/electron-vite/bin/electron-vite.js'), 'build'], { cwd: root, encoding: 'utf8' });
   if (result.status !== 0) {
     process.stderr.write(result.stdout + result.stderr);
     die('the build failed');

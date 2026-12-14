@@ -67,7 +67,7 @@ Use **W/S** to fly forward or backward along your line of sight, **A/D** to stra
 
 Open **Studio** from the rail or beside a Version in **Builds**. Pick a Build and Version. The studio always uses the whole Schematic, independent of the Viewer’s hidden layers and inspection camera.
 
-* In **Camera**, drag the portrait to reframe it, scroll to zoom, or hold Shift and drag to orbit and tilt. Lower **Tilt** for a street-level view. Adjust **Field of view** to change perspective. **Thirds** toggles a guide that stays out of the PNG.
+* In **Camera**, choose a **Shot preset**, drag the portrait to reframe it, scroll to zoom, or hold Shift and drag to orbit and tilt. Lower **Tilt** for a street-level view. Adjust **Field of view** to change perspective. **Reset** restores the selected camera. **Thirds** toggles a guide that stays out of the PNG.
 * In **Scene**, choose a location. **Variation** gives a repeatable planting pattern. Turn the Build in quarter turns or shift its location by whole blocks.
 * In **Light**, start with Golden hour, Clear day, Misty morning or Blue hour. Adjust the sun, exposure, mist and warmth.
 
@@ -77,7 +77,36 @@ Open **Studio** from the rail or beside a Version in **Builds**. Pick a Build an
 
 PNG names start with the Version, Build, landscape and framing, as in `v002_trading-hall_lakeside_custom.png`. A distinct composition name follows, as in `v002_fletcher-house_flower-meadow_standard_hero.png`. Studio adds `_02`, `_03` and so on to preserve previous exports. Hover over **Export PNG** or a saved photograph to preview the name before numbering.
 
-**Standard** means the camera and Build rotation match the selected Version’s defaults. Changing orbit, tilt, zoom, field of view, either framing shift or Build rotation gives **Custom**. Lighting, landscape, variation and placement shifts alone keep the same label. The Viewer suggests the same naming format for meadow photos of versioned Schematics. Saved compositions keep their short, Version-independent JSON names.
+**Standard** means the camera matches its preset for this Version, location and facing. With **Free camera**, Studio compares against the original defaults. Moving the camera away from that framing gives **Custom**. Lighting changes leave the label alone. A saved standard preset automatically refits to another Version’s dimensions. Custom cameras keep their adjustments. Existing photographs still work.
+
+#### Generate and review a collection
+
+Choose **Generate collection** to try up to 120 combinations of shots, locations, lighting, Build facings and variations. Start with **Pinterest** for all seven shots, **Essentials** for the first four or **Mood** for Hero, Atmosphere and Evening. Check individual shots to make your own selection. **Match each shot** uses the lighting designed for each preset.
+
+| Shot | Composition |
+| --- | --- |
+| Hero | Low three-quarter view with warm light and extra space for reflections at Lakeside |
+| Approach | Street-level view looking toward the entrance |
+| Exterior | Opposite corner in clear daylight |
+| Detail | Close crop aimed at the path, steps or doorway |
+| Atmosphere | Wider morning view with more scenery |
+| Evening | Low blue-hour view |
+| Overview | Higher angle for the roof and layout |
+
+Click a thumbnail to adjust it. Star a candidate to save the composition and add it to **Favorites**. Removing a star keeps the saved photo. **Save photo** also keeps a candidate without starring it. The **Candidates** list is temporary and clears on regeneration, switching Builds or Versions, and closing Studio. Use **Saved photos** or **Favorites** to revisit a keeper. Checkboxes control batch export independently of stars. Save an adjustment before including it in a batch.
+
+#### Export without opening Studio
+
+From the `renderer` directory, replace the example path with your Build folder. Each command writes to the same Version folder as Studio and preserves earlier exports.
+
+```sh
+pnpm studio "/path/to/workspace/builds/cabin" --locations garden --collection pinterest
+pnpm studio "/path/to/workspace/builds/cabin" --locations winter,lake --shots hero,approach --lights golden-hour,clear-day --rotations 0,90 --variations 0,1
+pnpm studio "/path/to/workspace/builds/cabin" --locations library/lantern-court --shots hero
+pnpm studio "/path/to/workspace/builds/cabin" --collection favorites --version v002
+```
+
+The defaults are the newest readable Version, the Pinterest collection and Flower meadow. Use `--version v001` to pin a Version. For `--collection saved` or `--collection favorites`, `--shots` filters by saved name and the photo supplies its own scene. For generated collections, `--locations all` selects the nine built-ins. Their IDs are `meadow`, `spruce`, `cherry`, `lake`, `valley`, `autumn`, `winter`, `desert` and `garden`. With an up-to-date renderer build, `--no-build` skips recompilation.
 
 Landscapes fit Schematics up to 64 blocks along each axis. They assume the lowest layer sits on the ground and the original front faces south. A path follows an existing dirt path, steps or door, falling back to the middle. Scenery is generated locally for the photograph and never written into the Schematic.
 
@@ -91,14 +120,27 @@ Landscapes fit Schematics up to 64 blocks along each axis. They assume the lowes
 | Lakeside | A dock, reeds, lily pads and rippled reflections of the Build and sky |
 | Mountain valley | Exposed rock, conifers and two ridges with snowcapped peaks |
 | Autumn woodland | Amber and red trees, pumpkins, leaf litter and a winding trail |
+| Snowy pines | Snow-covered spruce boughs, rock shelves and a winding path |
+| Desert oasis | Palms, cacti, a sandy bank and a reflective inlet |
+| Lantern garden | A paved entrance walk with paired lanterns, flower beds, clipped hedges and cherry trees |
 
 For a lake reflection, start facing the entrance at about 4° tilt. Try a negative **Vertical shift** to leave more room for water below the Build. For a valley, lower **Mist** to bring out the cliffs.
 
 The location list and saved settings live in [photo.ts](renderer/src/core/photo.ts). [landscapes.ts](renderer/src/core/landscapes.ts) generates a separate 3D block volume from the location, variation, placement and Build footprint. It leaves a clearing for the Build, keeps the view open on the camera side and extends the foreground for a narrow lens. Changing the camera sector or crossing the narrow-lens threshold can change the scenery.
 
-[buildContent.ts](renderer/src/ui/content/buildContent.ts) turns these blocks into textured geometry using the game files. It keeps the two most recent terrain meshes in memory for that loaded Version. Other combinations and reopened Versions regenerate locally from their settings. The JSON files hold the composition, so there is no separate landscape Schematic or background image to move with a Build.
+[buildContent.ts](renderer/src/ui/content/buildContent.ts) turns these blocks into textured geometry using the game files. Studio keeps two meshes warm and caches up to 32 compressed generated landscapes under the local game-file cache in `scenery/`. Studio and command-line exports share the cache. A change to the Schematic bytes or terrain settings selects a different cache entry. The cache can be regenerated from the settings.
 
-The [portrait renderer](renderer/src/scene/photograph.ts) combines the two meshes with sky, shadows, mist, depth of field and color grading. Lakeside renders another view from a camera mirrored across the water surface and samples it with small ripples. Only the generated lake gets this reflection. The Studio preview, gallery and PNGs use the same renderer at different resolutions.
+The [portrait renderer](renderer/src/scene/photograph.ts) combines the two meshes with sky, shadows, mist, depth of field and color grading. Lakeside and Desert oasis render a second camera mirrored across the water surface and sample it with small ripples. The Studio preview, gallery and PNGs use the same renderer at different resolutions.
+
+#### Landscape library
+
+In **Scene → Landscape library**, choose a source and give the location a name. Studio creates `<workspace>/landscapes/<name>.litematic` and adds it to **Location** and **Generate collection** for every Build in the Workspace. Take that file along when moving photos that reference it to another Workspace.
+
+* **Save current scenery** freezes the generated landscape around the current clearing without including the Build. Choose a generated location first. The saved trees and paths stay where they are when you move the camera.
+* **Import a .litematic** accepts hand-built scenery. Studio centers the Build horizontally. Set the ground layer to the supporting block, counting from zero at the bottom.
+* **Import a Java world** reads an existing Java 1.18+ world or dimension’s `region` folder. Close the world first. Enter the X, Y and Z of the ground block directly under the center of the Build. Studio reads 161 × 161 blocks from Y−8 through Y+55. The area must already be generated. Standard gzip, zlib and uncompressed Anvil chunks are supported. External and LZ4 chunks are unsupported.
+
+Studio copies block states only. Entities and block-entity data are omitted. A snapshot stays fixed, so variations apply only to generated locations. Studio clears a temporary footprint for the Build and leaves the original world, Schematic and library file untouched. Check the preview for trees in the sightline or uneven ground before exporting.
 
 #### Quick meadow export from the Viewer
 

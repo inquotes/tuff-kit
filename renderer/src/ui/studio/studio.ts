@@ -1,6 +1,9 @@
 import { WebGLRenderer } from 'three';
 import { landscapeKey } from '../../core/landscapes.ts';
-import { defaultPhoto, landscapes, limits, photoExport, photoFileName, photoNameProblem, type Photo, type SavedPhoto } from '../../core/photo.ts';
+import { defaultPhoto, limits, photoExport, photoFileName, photoNameProblem, presets, type Photo, type SavedPhoto } from '../../core/photo.ts';
+import { fitSaved, generateCollection, locationLabel, shotName } from '../../core/collections.ts';
+import { collectionDialog } from './collectionDialog.ts';
+import { libraryDialog } from './libraryDialog.ts';
 import { slugify } from '../../core/workspace/names.ts';
 import type { StudioRef, VersionRef } from '../../preload/api.ts';
 import { renderPhotograph } from '../../scene/photograph.ts';
@@ -24,6 +27,15 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
   let rendered: Photo | undefined;
   let renderer: WebGLRenderer | undefined;
   let photos: SavedPhoto[] = [];
+  let terrainNames: string[] = [];
+  const loaded = new Set<string>();
+  const candidates = new Set<string>();
+  const unsaved = new Set<string>();
+  const filter = picker('Gallery', { saved: 'Saved photos', candidates: 'Candidates', favorites: 'Favorites' });
+  const generate = button('Generate collection', () => void generatePhotos());
+  const visiblePhotos = () => photos.filter(p => filter.value === 'favorites' ? p.favorite :
+    filter.value === 'candidates' ? candidates.has(p.name) : !unsaved.has(p.name));
+  filter.onchange = () => { selected.clear(); drawGallery(); };
   let selected = new Set<string>();
   let active = '';
   let draft = defaultPhoto([1, 1, 1]);
@@ -58,17 +70,19 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
     if (current) void api.studioFolder(current).catch(error);
   }, 'quiet small');
   const all = button('Select all', () => {
-    selected = selected.size === photos.length ? new Set() : new Set(photos.map(p => p.name));
+    const list = visiblePhotos();
+    selected = selected.size === list.length ? new Set() : new Set(list.map(p => p.name));
     drawGallery();
   }, 'quiet small');
   const fresh = button('+ New', async () => {
     if (content && await canLeave()) showPhoto();
   });
   const library = h('aside', { class: 'st-library' },
-    h('header', {}, h('strong', {}, 'Photographs'), fresh), gallery,
+    h('div', { class: 'st-tools' }, generate, h('header', {}, filter, fresh)), gallery,
     h('div', { class: 'st-selection' }, all, batch));
   const defaults = () => defaultPhoto(content?.volume.size ?? [1, 1, 1]);
-  const inspector = controls(() => draft, edit, defaults);
+  const inspector = controls(() => draft, edit, defaults, () => content!.volume.size);
+  inspector.scene.append(button('Landscape library…', () => void openLibrary(), 'st-library-open'));
   gestures(canvas, () => draft, edit);
   const top = h('header', { class: 'st-bar' }, h('h2', {}, 'Studio'), build, version, h('span', { class: 'spacer' }), save, copy, single);
   const stage = h('main', { class: 'st-stage' },
@@ -81,7 +95,40 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
   studio.hidden = empty.hidden = true;
 
   function error(e: unknown) { toast.show(message(e), { duration: 8000 }); }
-  function dirty() { return (Object.keys(draft) as (keyof Photo)[]).some(k => draft[k] !== original[k]); }
+  function dirty() {
+    return (Object.keys({ ...original, ...draft }) as (keyof Photo)[]).some(key => draft[key] !== original[key]);
+  }
+  async function fetchTerrain(name: string) {
+    if (!current || !content || loaded.has(name)) return;
+    const file = await api.studioTerrain(current, { kind: 'read', name });
+    if (file) {
+      content.addTerrain(name, file.bytes);
+      loaded.add(name);
+    }
+  }
+  async function openLibrary() {
+    const ref = current;
+    if (!content || !ref || busy) return;
+    const action = await libraryDialog(modal, terrainNames, draft.terrain ? undefined : name => content!.snapshotTerrain(name, draft));
+    if (!action || ref !== current) return;
+    lock(true);
+    status('Preparing landscape…');
+    try {
+      const file = await api.studioTerrain(ref, action);
+      if (file) {
+        content.addTerrain(file.name, file.bytes);
+        loaded.add(file.name);
+        terrainNames.push(file.name);
+        inspector.library(terrainNames.sort());
+        // The saved snapshot already includes the current placement and facing.
+        const relative = (angle: number) => (angle - draft.rotation + 540) % 360 - 180;
+        draft = { ...draft, terrain: file.name, landscape: 'meadow', variation: 0,
+          orbit: relative(draft.orbit), sun: relative(draft.sun), rotation: 0, east: 0, south: 0 };
+        toast.show('Saved landscapes/' + file.name + '.litematic');
+      }
+    } catch (e) { error(e); }
+    finally { lock(false); status(); sync(); preview(); queueThumbnail(); }
+  }
   async function canLeave() {
     return !busy && (!dirty() || await modal.confirm('Unsaved changes', 'Discard the adjustments to this photograph?', 'Discard'));
   }
@@ -89,20 +136,22 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
     const changed = dirty();
     title.textContent = (active || 'New photograph') + (changed ? ' •' : '');
     title.title = changed ? 'Unsaved changes' : title.textContent;
-    save.textContent = active ? 'Save changes' : 'Save photo';
-    copy.hidden = !active;
+    save.textContent = active && !unsaved.has(active) ? 'Save changes' : 'Save photo';
+    copy.hidden = !active || unsaved.has(active);
     copy.textContent = changed ? 'Save as…' : 'Duplicate';
-    save.disabled = !content || (!!active && !changed);
+    generate.disabled = !content;
+    save.disabled = !content || (!!active && !unsaved.has(active) && !changed);
     single.disabled = !content;
     framing.hidden = !current || !content;
     if (current && content) {
-      const output = photoExport(draft, content.volume.size, active || draft.landscape);
+      const output = photoExport(draft, content.volume.size, shotName({ name: active || draft.preset || draft.landscape, settings: draft }));
       framing.textContent = output.framing === 'standard' ? 'Standard' : 'Custom';
       framing.title = single.title = photoFileName(current, output);
     }
     info.textContent = current ? 'exports/' + versionLabel(current.number) : '';
-    all.textContent = selected.size === photos.length ? 'Clear' : 'Select all';
-    all.hidden = !photos.length;
+    const list = visiblePhotos();
+    all.textContent = selected.size === list.length ? 'Clear' : 'Select all';
+    all.hidden = !list.length;
     batch.textContent = selected.size ? 'Export ' + selected.size + ' selected' : 'Export selected';
     batch.disabled = !content || !selected.size;
     inspector.sync();
@@ -146,6 +195,17 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
   }
   function edit(change: Partial<Photo>) {
     if (!content || busy) return;
+    if (change.terrain && !loaded.has(change.terrain)) {
+      lock(true);
+      const ref = current;
+      void fetchTerrain(change.terrain).catch(error).finally(() => {
+        lock(false);
+        if (ref === current && loaded.has(change.terrain!)) edit(change);
+        else sync();
+        queueThumbnail();
+      });
+      return;
+    }
     draft = { ...draft, ...change };
     for (const key of Object.keys(limits) as (keyof typeof limits)[]) {
       const [lo, hi] = limits[key];
@@ -164,7 +224,7 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
     clearTimeout(thumbnailTimer);
     thumbnailTimer = undefined;
     if (!visible || !content || busy) return;
-    const next = photos.find(p => !thumbnails.has(p.name));
+    const next = visiblePhotos().find(p => !thumbnails.has(p.name));
     if (!next) return;
     thumbnailTimer = window.setTimeout(() => {
       thumbnailTimer = undefined;
@@ -180,8 +240,11 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
   }
   function drawGallery() {
     gallery.replaceChildren();
-    if (!photos.length) gallery.append(h('p', {}, 'Save your first composition to reuse it across Versions of this Build.'));
-    for (const photo of photos) {
+    const list = visiblePhotos();
+    if (!list.length) gallery.append(h('p', {}, filter.value === 'favorites' ? 'Star a photo or candidate to keep it here.' :
+      filter.value === 'candidates' ? 'Generate a collection to compare shots. Star your favorites to keep them.' :
+      'Save your first composition to reuse it across Versions of this Build.'));
+    for (const photo of list) {
       const { name, settings } = photo;
       const check = h('input', { type: 'checkbox', 'aria-label': 'Select ' + name });
       check.checked = selected.has(name);
@@ -191,14 +254,63 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
         sync();
       };
       const thumb = h('img', { alt: '', 'data-name': name, src: thumbnails.get(name) || undefined });
-      const filename = current && content ? photoFileName(current, photoExport(settings, content.volume.size, name)) : name;
+      const filename = current && content ? photoFileName(current, photoExport(settings, content.volume.size, shotName(photo))) : name;
+      const label = candidates.has(name) && settings.preset ? presets[settings.preset] : name;
       const open = h('button', { type: 'button', 'aria-pressed': String(active === name), title: filename },
-        thumb, h('span', {}, h('b', {}, name), h('small', {}, landscapes[settings.landscape]), h('small', {}, settings.light)));
+        thumb, h('span', {}, h('b', {}, label), h('small', {}, locationLabel(settings)), h('small', {}, settings.light),
+          candidates.has(name) && h('small', {}, settings.rotation + '° · Variation ' + settings.variation)));
       open.onclick = async () => { if (active !== name && await canLeave()) showPhoto(photo); };
-      gallery.append(h('div', { class: 'st-card' }, open, check));
+      const star = button(photo.favorite ? '★' : '☆', () => void favorite(photo), 'st-star');
+      star.title = photo.favorite ? 'Remove from favorites' : 'Save as favorite';
+      star.setAttribute('aria-label', star.title + ' ' + name);
+      star.setAttribute('aria-pressed', String(!!photo.favorite));
+      gallery.append(h('div', { class: 'st-card' }, open, check, star));
     }
     sync();
     queueThumbnail();
+  }
+  async function generatePhotos() {
+    const ref = current;
+    if (!content || !ref || busy) return;
+    const plan = await collectionDialog(modal, draft, terrainNames, unsaved.size);
+    if (!plan || current !== ref || !await canLeave() || current !== ref) return;
+    lock(true);
+    try {
+      const jobs = generateCollection(content.volume.size, plan, draft);
+      for (const job of jobs) if (job.settings.terrain) await fetchTerrain(job.settings.terrain);
+      photos = photos.filter(p => !unsaved.has(p.name));
+      for (const name of unsaved) thumbnails.delete(name);
+      candidates.clear();
+      unsaved.clear();
+      selected.clear();
+      for (const job of jobs) {
+        const base = job.name;
+        for (let n = 2; photos.some(p => p.name === job.name); n++) job.name = slugify(base.slice(0, 59) + '-' + n);
+        candidates.add(job.name);
+        unsaved.add(job.name);
+        photos.push(job);
+      }
+      filter.value = 'candidates';
+      gallery.scrollTop = 0;
+      showPhoto(jobs[0]);
+      toast.show(jobs.length + ' candidates. Star your favorites to keep them across Versions.');
+    } catch (e) { error(e); }
+    finally { lock(false); preview(); queueThumbnail(); }
+  }
+
+  async function favorite(photo: SavedPhoto) {
+    if (!current || !content || busy) return;
+    const useDraft = active === photo.name && unsaved.has(active);
+    const next = { ...photo, settings: useDraft ? draft : photo.settings, favorite: !photo.favorite, size: content.volume.size };
+    lock(true);
+    try {
+      await api.studioSave(current, next, !unsaved.has(photo.name));
+      if (useDraft) { original = draft; thumbnails.delete(photo.name); }
+      Object.assign(photo, next);
+      unsaved.delete(photo.name);
+      if (filter.value === 'favorites' && !next.favorite) selected.delete(photo.name);
+    } catch (e) { error(e); }
+    finally { lock(false); drawGallery(); preview(); }
   }
   function showPhoto(photo?: SavedPhoto) {
     active = photo?.name ?? '';
@@ -209,11 +321,11 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
   async function savePhoto(asNew: boolean) {
     const ref = current;
     if (!ref || busy || !content) return;
-    const replace = !!active && !asNew;
+    const replace = !!active && !unsaved.has(active) && !asNew;
     let name = active;
-    if (!replace) {
+    if (!replace && !unsaved.has(active)) {
       const answer = await modal.prompt(asNew ? 'Duplicate photograph' : 'Save photograph', 'Photo name',
-        active ? active + '-copy' : '', 'Save', text => {
+        active ? active + '-copy' : draft.preset ?? '', 'Save', text => {
           const id = slugify(text);
           return photoNameProblem(id) ?? (photos.some(p => p.name === id) ? 'That name is already used.' : undefined);
         });
@@ -221,10 +333,12 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
       name = slugify(answer);
     }
     lock(true);
-    const photo = { name, settings: draft };
+    const photo = { name, settings: draft, favorite: replace && !!photos.find(p => p.name === active)?.favorite, size: content.volume.size };
     try {
       await api.studioSave(ref, photo, replace);
-      photos = [...photos.filter(p => p.name !== name), photo].sort((a,b) => a.name.localeCompare(b.name));
+      unsaved.delete(name);
+      photos = [...photos.filter(p => p.name !== name), photo];
+      if (!candidates.has(name)) { filter.value = 'saved'; selected.clear(); }
       thumbnails.delete(name);
       active = name;
       original = draft;
@@ -236,7 +350,7 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
     if (!current || !content || busy) return;
     const ref = current;
     const size = content.volume.size;
-    const jobs = multiple ? photos.filter(p => selected.has(p.name)) : [{ name: active || draft.landscape, settings: draft }];
+    const jobs = multiple ? visiblePhotos().filter(p => selected.has(p.name)) : [{ name: active || draft.preset || draft.landscape, settings: draft }];
     if (!jobs.length) return;
     if (multiple && selected.has(active) && dirty() &&
       !await modal.confirm('Export saved photographs?', 'This batch uses the saved settings. Current unsaved edits will stay in the editor.', 'Export saved')) return;
@@ -252,7 +366,7 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
         const image = draw(job.settings, 1000);
         const blob = await new Promise<Blob | null>(resolve => image.toBlob(resolve, 'image/png'));
         if (!blob) throw new Error('Could not encode the PNG.');
-        lastPath = await api.studioExport(ref, photoExport(job.settings, size, job.name), new Uint8Array(await blob.arrayBuffer()));
+        lastPath = await api.studioExport(ref, photoExport(job.settings, size, shotName(job)), new Uint8Array(await blob.arrayBuffer()));
         count++;
       }
       const result = count === 1 ? lastPath.split(/[\\/]/).pop() : count + ' to ' + ref.build + '/exports/' + versionLabel(ref.number);
@@ -301,7 +415,11 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
     frame.hidden = true;
     status('Preparing ' + ref.build + '…');
     const same = current?.build === ref.build && current.workspace === ref.workspace;
-    const previous = same ? active : '';
+    const previous = same && !unsaved.has(active) ? active : '';
+    const transient = unsaved.has(active);
+    candidates.clear();
+    unsaved.clear();
+    filter.value = 'saved';
     current = ref;
     modified = revision;
     rendered = undefined;
@@ -318,11 +436,18 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
     try {
       const data = await api.studioLoad(ref);
       content = await buildContent(data.bytes, await files, data.name);
-      photos = data.photos;
+      await content.prepareLandscapes(api);
+      terrainNames = data.landscapes;
+      inspector.library(terrainNames);
+      loaded.clear();
+      photos = data.photos.map(p => fitSaved(p, content!.volume.size));
+      for (const p of [...photos.map(photo => photo.settings), ...(same ? [draft] : [])]) {
+        if (p.terrain && terrainNames.includes(p.terrain)) await fetchTerrain(p.terrain).catch(error);
+      }
       selected = new Set([...selected].filter(name => photos.some(p => p.name === name)));
       if (data.warnings.length) error(data.warnings.join('\n'));
       store.markSeen(ref);
-      if (!same || !dirty()) {
+      if (!same || transient || !dirty()) {
         active = previous && photos.some(p => p.name === previous) ? previous : (!same ? photos[0]?.name ?? '' : '');
         original = draft = photos.find(p => p.name === active)?.settings ?? defaults();
       }
@@ -334,7 +459,7 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
     }
   }
   async function choose(ref: VersionRef) {
-    if (current?.build !== ref.build && dirty() && !await canLeave()) { refresh(); return; }
+    if ((current?.build !== ref.build || unsaved.has(active)) && dirty() && !await canLeave()) { refresh(); return; }
     requested = ref;
     refresh();
   }

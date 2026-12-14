@@ -20,6 +20,7 @@ export type GameFilesStatus =
  * each View in order and hand back each PNG.
  */
 export interface ShotRequest {
+  readonly studio?: { jobs: SavedPhoto[]; library: { name: string; bytes: Uint8Array }[] } | undefined;
   readonly meadow?: boolean;
   /** Names of built-in or saved Views, one per Render; `undefined` means the default View. */
   readonly views: readonly (string | undefined)[];
@@ -107,6 +108,12 @@ export interface VersionRef {
   readonly build: string;
   readonly number: number;
 }
+export type TerrainAction =
+  | { kind: 'read'; name: string }
+  | { kind: 'save'; name: string; bytes: Uint8Array }
+  | { kind: 'import'; name: string; ground: number }
+  | { kind: 'world'; name: string; x: number; y: number; z: number };
+
 export interface StudioRef extends VersionRef {
   readonly workspace: string;
 }
@@ -323,6 +330,7 @@ export interface WorkspaceChange {
 }
 
 export interface TuffkitApi {
+  terrainCache(id: string, entry?: { key: string; bytes: Uint8Array }): Promise<{ key: string; bytes: Uint8Array }[]>;
   /** Call once the window is listening; resolves when the client jar has been looked for. */
   ready(): Promise<StartupInfo>;
   /** How the app was started; answers at once. */
@@ -354,7 +362,8 @@ export interface TuffkitApi {
   deleteView(file: string): Promise<{ ok: boolean; message?: string }>;
   /** Asks where to save (native dialog) and writes the PNG there. */
   saveImage(png: Uint8Array, suggestedName: string, source?: string): Promise<SaveImageResult>;
-  studioLoad(ref: StudioRef): Promise<{bytes: Uint8Array; name: string; photos: SavedPhoto[]; warnings: string[]}>;
+  studioLoad(ref: StudioRef): Promise<{bytes: Uint8Array; name: string; photos: SavedPhoto[]; warnings: string[]; landscapes: string[]}>;
+  studioTerrain(ref: StudioRef, action: TerrainAction): Promise<{ name: string; bytes: Uint8Array } | undefined>;
   studioSave(ref: StudioRef, photo: SavedPhoto, replace: boolean): Promise<void>;
   studioExport(ref: StudioRef, output: PhotoExport, png: Uint8Array): Promise<string>;
   studioFolder(ref: StudioRef): Promise<void>;
@@ -431,6 +440,8 @@ export const Channel = {
   deleteView: 'tuffkit:delete-view',
   saveImage: 'tuffkit:save-image',
   studioLoad: 'tuffkit:studio-load',
+  terrainCache: 'tuffkit:terrain-cache',
+  studioTerrain: 'tuffkit:studio-terrain',
   studioSave: 'tuffkit:studio-save',
   studioExport: 'tuffkit:studio-export',
   studioFolder: 'tuffkit:studio-folder',

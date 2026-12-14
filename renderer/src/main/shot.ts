@@ -3,8 +3,8 @@
  * console, writes each PNG the window sends, and makes sure the process always exits: 0 once every
  * Render is written, 1 on any failure or on timeout.
  *
- * Each PNG is written to a temporary file next to it and renamed into place, so a reader never sees
- * half a file. One line `Render written: <path>` per PNG goes to stdout.
+ * Named renders replace their destination via rename. Studio reserves each new copy with wx.
+ * One line `Render written: <path>` per PNG goes to stdout.
  */
 
 import { randomBytes } from 'node:crypto';
@@ -23,6 +23,7 @@ export class ShotSession {
   constructor(args: ShotArgs) {
     this.args = args;
     this.request = {
+      studio: args.studio,
       meadow: args.meadow,
       views: args.renders.map((r) => r.view),
       width: args.width,
@@ -59,10 +60,19 @@ export class ShotSession {
       return;
     }
     const temporary = join(dirname(target.out), `.${basename(target.out)}.${randomBytes(4).toString('hex')}.tmp`);
+    let written = target.out;
     try {
       await mkdir(dirname(target.out), { recursive: true });
-      await writeFile(temporary, png);
-      await rename(temporary, target.out);
+      if (this.args.studio) {
+        for (let copy = 1; ; copy++) {
+          written = copy === 1 ? target.out : target.out.slice(0, -4) + '_' + String(copy).padStart(2, '0') + '.png';
+          try { await writeFile(written, png, { flag: 'wx' }); break; }
+          catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
+        }
+      } else {
+        await writeFile(temporary, png);
+        await rename(temporary, target.out);
+      }
     } catch (error) {
       await rm(temporary, { force: true }).catch(() => undefined);
       this.fail(`Could not write ${target.out}: ${error instanceof Error ? error.message : String(error)}`);
@@ -70,7 +80,7 @@ export class ShotSession {
     }
     if (this.finished) return;
     this.written.add(index);
-    process.stdout.write(`Render written: ${target.out}\n`);
+    process.stdout.write(`Render written: ${written}\n`);
     if (this.written.size === this.args.renders.length) {
       this.finished = true;
       app.exit(0);

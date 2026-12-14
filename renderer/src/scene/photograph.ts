@@ -206,7 +206,7 @@ function sky(camera: PerspectiveCamera, daylight: number, dusk: number, rotation
 }
 
 /** Fit the house alone. The field must never influence its size in the photograph. */
-export function photoCamera(geometries: readonly BufferGeometry[], size: Vec3, aspect: number, pitch = defaultTilt(size), settings = defaultPhoto(size)): PerspectiveCamera {
+export function photoCamera(geometries: readonly BufferGeometry[], size: Vec3, aspect: number, pitch = defaultTilt(size), settings = defaultPhoto(size), entrance = 0): PerspectiveCamera {
   const camera = new PerspectiveCamera(settings.fov, aspect, 0.1, 768);
   const direction = new Vector3(...facing(180 - settings.orbit + settings.rotation, pitch)).negate();
   const right = new Vector3().crossVectors(camera.up, direction).normalize();
@@ -237,12 +237,18 @@ export function photoCamera(geometries: readonly BufferGeometry[], size: Vec3, a
   camera.position.copy(target).addScaledVector(direction, reach);
   camera.lookAt(target);
   camera.zoom = settings.zoom / 100;
+  if (settings.preset === 'detail') {
+    // Aim the crop at the actual front steps, even on an asymmetric facade.
+    const door = new Vector3(Math.floor(size[0] / 2) + entrance + .5, Math.min(3, size[1] * .32), size[2] - .5);
+    camera.lookAt(door.clone().lerp(camera.position.clone().addScaledVector(direction, -reach), .12));
+  }
   camera.setViewOffset(100 * aspect, 100, -settings.panX * aspect, -settings.panY, 100 * aspect, 100);
   camera.updateMatrixWorld();
   return camera;
 }
 
 export interface PhotoScene {
+  readonly entrance?: number;
   readonly settings?: Photo;
   readonly pitch?: number;
   readonly house: BlockMeshObject;
@@ -250,8 +256,8 @@ export interface PhotoScene {
   readonly size: Vec3;
 }
 
-export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, size, pitch, settings = defaultPhoto(size) }: PhotoScene, aspect: number): void {
-  const camera = photoCamera(house.blockLayers.map(layer => layer.geometry), size, aspect, pitch ?? settings.tilt, settings);
+export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, size, pitch, entrance, settings = defaultPhoto(size) }: PhotoScene, aspect: number): void {
+  const camera = photoCamera(house.blockLayers.map(layer => layer.geometry), size, aspect, pitch ?? settings.tilt, settings, entrance);
   const daylight = settings.light === 'Clear day' ? 1 : settings.light === 'Misty morning' ? .5 : 0;
   const dusk = settings.light === 'Blue hour' ? 1 : 0;
   const sun = new Vector3(...facing(180 - settings.sun + settings.rotation, settings.elevation)).negate();
@@ -283,7 +289,7 @@ export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, si
   const scale = Math.max(width, height) <= Math.min(1500, renderer.capabilities.maxTextureSize / 2) ? 2 : 1;
   const frameWidth = width * scale;
   const frameHeight = height * scale;
-  const reflection = settings.landscape === 'lake' ? new WebGLRenderTarget(width, height) : undefined;
+  const reflection = settings.landscape === 'lake' || settings.landscape === 'desert' ? new WebGLRenderTarget(width, height) : undefined;
   let water: Mesh | undefined;
   const frame = new WebGLRenderTarget(frameWidth, frameHeight, {
     depthTexture: new DepthTexture(frameWidth, frameHeight),
@@ -347,6 +353,7 @@ export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, si
           materials.push(material);
           water = new Mesh(layer.geometry, material);
           water.position.copy(source.position);
+          water.quaternion.copy(source.quaternion);
           continue;
         }
         if (!transparent) {
@@ -354,6 +361,7 @@ export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, si
           materials.push(depth);
           const caster = new Mesh(layer.geometry, depth);
           caster.position.copy(source.position);
+          caster.quaternion.copy(source.quaternion);
           casters.add(caster);
         }
         const material = new ShaderMaterial({
@@ -362,6 +370,7 @@ export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, si
         materials.push(material);
         const mesh = new Mesh(layer.geometry, material);
         mesh.position.copy(source.position);
+        mesh.quaternion.copy(source.quaternion);
         mesh.renderOrder = layer.renderOrder;
         mesh.onBeforeRender = layer.onBeforeRender;
         scene.add(mesh);

@@ -54,6 +54,17 @@ export function createShotDriver(api: TuffkitApi, request: ShotRequest, viewer: 
   };
 
   const render = async (content: BuiltContent): Promise<void> => {
+    if (request.studio) {
+      await content.prepareLandscapes(api);
+      for (const terrain of request.studio.library) content.addTerrain(terrain.name, terrain.bytes);
+      for (const [index, job] of request.studio.jobs.entries()) {
+        const png = await viewer.capture({ width: 1000, height: 1500, photograph: content.photograph(job.settings) });
+        if (done) return;
+        await api.submitShot(index, png);
+      }
+      done = true;
+      return;
+    }
     if (request.meadow) {
       const png = await viewer.capture({ width: request.width ?? 1000, height: request.height ?? 1500, photograph: content.photograph() });
       if (!done) await api.submitShot(0, png);

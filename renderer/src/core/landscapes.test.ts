@@ -15,6 +15,7 @@ function house(): BlockVolume {
 describe('photograph landscapes', () => {
   it.each([
     ['spruce', 'spruce_log', 'podzol'], ['cherry', 'cherry_log', 'pink_petals'],
+    ['winter', 'spruce_log', 'snow'], ['desert', 'jungle_log', 'cactus'], ['garden', 'lantern', 'stone_bricks'],
     ['lake', 'water', 'sugar_cane'], ['valley', 'snow_block', 'tuff'], ['autumn', 'dark_oak_log', 'leaf_litter'],
   ] as const)(
     'generates distinct, repeatable %s scenery around a rotated build', (landscape, feature, cover) => {

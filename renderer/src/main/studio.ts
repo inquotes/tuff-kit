@@ -1,8 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { lstat, mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { checkedPhoto, photoFileName, photoNameProblem, type PhotoExport, type SavedPhoto } from '../core/photo.ts';
-import type { StudioRef } from '../preload/api.ts';
+import { photoFileName, photoNameProblem, type PhotoExport, type SavedPhoto } from '../core/photo.ts';
+import { savedSettings } from '../core/collections.ts';
+import type { StudioRef, TerrainAction } from '../preload/api.ts';
+import { listTerrain, readTerrain } from './terrain.ts';
+import { worldTerrain } from '../node/worldTerrain.ts';
+import { readLandscape, terrainBytes } from '../core/terrain.ts';
 import type { WorkspaceService } from './workspaceService.ts';
 import { readSchematic } from './openSchematic.ts';
 
@@ -60,19 +64,50 @@ export class StudioFiles {
           const info = await lstat(path);
           if (!info.isFile() || info.size > 65536) throw new Error('Unexpected photo file.');
           const data = JSON.parse(await readFile(path, 'utf8'));
-          if (data.version !== 1) throw new Error('Unsupported photo format.');
-          photos.push({ name, settings: checkedPhoto(data.settings) });
+          photos.push(savedSettings(name, data));
         } catch (e) {
           warnings.push(leaf + ' — ' + (e as Error).message);
         }
       }
     }
-    return { bytes: opened.bytes, name: opened.name, photos, warnings };
+    let landscapes: string[] = [];
+    try { landscapes = listTerrain(ref.workspace); }
+    catch (e) { warnings.push((e as Error).message); }
+    return { bytes: opened.bytes, name: opened.name, photos, warnings, landscapes };
+  }
+
+  async terrain(ref: StudioRef, action: TerrainAction, pick: (kind: 'world' | 'import') => Promise<string | undefined>) {
+    await this.source(ref);
+    const { name } = action;
+    checkName(name);
+    if (action.kind === 'read') return readTerrain(ref.workspace, name);
+    let bytes: Uint8Array;
+    if (action.kind === 'save') {
+      bytes = action.bytes;
+      if (!(bytes instanceof Uint8Array) || bytes.length > 64 * 1024 * 1024) throw new Error('Invalid landscape.');
+      readLandscape(bytes);
+    } else {
+      if (action.kind !== 'world' && action.kind !== 'import') throw new Error('Invalid import.');
+      const path = await pick(action.kind);
+      if (!path) return;
+      await this.source(ref);
+      if (action.kind === 'world') bytes = worldTerrain(path, name, action.x, action.y, action.z);
+      else {
+        const stat = await lstat(path);
+        if (!stat.isFile() || stat.size > 64 * 1024 * 1024) throw new Error('Choose a landscape up to 64 MiB.');
+        const terrain = readLandscape(await readFile(path), action.ground);
+        bytes = terrainBytes(name, terrain, terrain.dataVersion);
+      }
+    }
+    const dir = await directory(ref.workspace, 'landscapes');
+    await writeFile(join(dir, name + '.litematic'), bytes, { flag: 'wx' });
+    return { name, bytes };
   }
 
   async save(ref: StudioRef, photo: SavedPhoto, replace: boolean): Promise<void> {
     checkName(photo.name);
-    const data = JSON.stringify({ version: 1, settings: checkedPhoto(photo.settings) }, null, 2) + '\n';
+    const { settings, favorite, size } = savedSettings(photo.name, { ...photo, version: 1 });
+    const data = JSON.stringify({ version: 1, settings, favorite, size }, null, 2) + '\n';
     const folder = await directory(dirname(await this.source(ref)), 'photos');
     const path = join(folder, photo.name + '.json');
     if (!replace) return writeFile(path, data, { flag: 'wx' });

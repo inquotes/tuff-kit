@@ -26,6 +26,7 @@ export interface ShotTarget {
  * every target in order, write the PNGs and quit.
  */
 export interface ShotArgs {
+  readonly studio?: import('../preload/api.ts').ShotRequest['studio'];
   readonly meadow?: boolean;
   /** At least one; every `out` is different. */
   readonly renders: readonly ShotTarget[];

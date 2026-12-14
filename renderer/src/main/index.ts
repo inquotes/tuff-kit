@@ -6,6 +6,8 @@ import { CliError, parseLaunchArgs, userArgs, type LaunchArgs } from './cli.ts';
 import { findGameFiles, registerGameFilesScheme, serveGameFiles } from './gameFiles.ts';
 import { readSchematic } from './openSchematic.ts';
 import { ShotSession } from './shot.ts';
+import { studioLaunch } from './studioLaunch.ts';
+import { terrainCache } from './terrainCache.ts';
 import { TARGET_VERSION } from '../core/targetVersion.ts';
 import { startAutoUpdate } from './update.ts';
 import { cacheDir } from '../node/gamefiles/index.ts';
@@ -27,6 +29,10 @@ interface SecondLaunch {
 }
 
 function parseOrReport(args: readonly string[], cwd: string): LaunchArgs | undefined {
+  if (args[0] === '--studio') {
+    try { return studioLaunch(args, cwd); }
+    catch (e) { console.error('Studio export failed', e instanceof Error ? e.message : e); return undefined; }
+  }
   try {
     return parseLaunchArgs(args, cwd);
   } catch (error) {
@@ -38,7 +44,7 @@ function parseOrReport(args: readonly string[], cwd: string): LaunchArgs | undef
 
 const launchArgsRaw = userArgs(process.argv, process.defaultApp === true);
 const launch = parseOrReport(launchArgsRaw, process.cwd());
-const shotMode = launchArgsRaw.some((a) => /^--(shot|render)(=|$)/.test(a));
+const shotMode = launchArgsRaw.some((a) => /^--(shot|render|studio)(=|$)/.test(a));
 
 // A bad command line is fatal only for the harness; a person still gets the window.
 if (launch === undefined && (shotMode || launchArgsRaw.some((a) => a.startsWith('--ui-script')))) process.exit(2);
@@ -132,6 +138,7 @@ function createWindow(): BrowserWindow {
   return win;
 }
 
+ipcMain.handle(Channel.terrainCache, (_, id, entry) => terrainCache(join(cacheDir(TARGET_VERSION), 'scenery'), id, entry));
 ipcMain.handle(Channel.ready, async (): Promise<StartupInfo> => {
   windowReady = true;
   const info: StartupInfo = {

@@ -45,6 +45,12 @@ export function registerWorkspaceHandlers(context: WorkspaceIpcContext): void {
     return result.canceled ? [] : result.filePaths;
   };
 
+  ipcMain.handle(Channel.studioTerrain, (_, ref, action) => studio.terrain(ref, action, async kind => {
+    const [path] = await pick(kind === 'world'
+      ? { title: 'Choose a Java world or region folder', properties: ['openDirectory'] }
+      : { title: 'Import landscape', properties: ['openFile'], filters: [{ name: 'Litematic', extensions: ['litematic'] }] });
+    return path;
+  }));
   ipcMain.handle(Channel.getWorkspace, () => service.status());
 
   ipcMain.handle(Channel.chooseWorkspace, async (): Promise<WorkspaceStatus | undefined> => {

@@ -19,6 +19,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "shot": "node scripts/shot.ts",
+    "studio": "node scripts/shot.ts --studio",
     "ui-shot": "node scripts/ui-shot.ts",
     "catalog": "node scripts/catalog.ts",
     "e2e:workspace": "node scripts/workspace-e2e.ts",
