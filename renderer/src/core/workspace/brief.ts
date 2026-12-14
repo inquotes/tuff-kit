@@ -11,6 +11,7 @@
  *   ---
  *   A small two-room cottage on a stone base…
  */
+import { builtInPalette } from './builtInPalettes.ts';
 import { nameProblem } from './names.ts';
 import { formatSize, parseSize, sizeLimitOf, type SizeLimit } from './size.ts';
 import { checkKeys, flowList, parseMapping, scalar, WorkspaceFileError } from './yaml.ts';
@@ -18,7 +19,7 @@ import { checkKeys, flowList, parseMapping, scalar, WorkspaceFileError } from '.
 export interface Brief {
   /** The Build's name, which is also its folder's name. */
   readonly name: string;
-  /** Name of a saved Palette (`palettes/<palette>.yaml`). */
+  /** Workspace Palette name or a built-in identifier like `builtin:mosswood`. */
   readonly palette: string;
   /** Omit to let the agent choose all three dimensions from the idea. */
   readonly size?: SizeLimit;
@@ -79,7 +80,7 @@ export function checkBrief(
   const nameBad = nameProblem(b.name as string);
   if (nameBad) fail(`"name": ${nameBad}`);
   if (typeof b.palette !== 'string') fail('"palette" is missing (the name of a saved Palette, like tudor-cottage)');
-  const paletteBad = nameProblem(b.palette as string);
+  const paletteBad = builtInPalette(b.palette as string) ? undefined : nameProblem(b.palette as string);
   if (paletteBad) fail(`"palette": ${paletteBad}`);
   let size: SizeLimit | undefined;
   if (b.size !== undefined) {

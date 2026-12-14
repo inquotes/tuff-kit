@@ -22,7 +22,9 @@ An agent (Claude Code or Codex) makes the Schematic; you give it a Brief and the
 
    Then choose that folder in the app's **Settings**. (Choosing an empty folder there offers to set it up, which does the same as `init`.)
 
-2. In **Palettes**, click the Families you want and save. In **Builds**, press **New Build** and write the Brief. Both are plain files, `palettes/<name>.yaml` and `builds/<name>/brief.md`, so you can write them by hand too:
+2. In **Palettes**, choose **Mosswood**, **Dune Market**, **Tidal Glass**, **Ember Forge** or **Cherry Frost** under **Built-in**. Press **New Build with it** to write a Brief. These Palettes are available in every Workspace. Use **Edit a copy** to customize one, or **+ New** to start from scratch.
+
+   Custom Palettes live in `palettes/<name>.yaml`. Briefs live in `builds/<name>/brief.md`. A handwritten Brief can refer to a built-in directly with `palette: builtin:tidal-glass` or name a custom Palette as shown below.
 
    Leave **Size limits** blank to let the agent choose dimensions from your idea and reference pictures. For a typical house it can start around 19 × 20 blocks (X × Z) and adjust to suit the design. Enter a maximum only where you need one. For example, set width and depth and leave height on Auto.
 

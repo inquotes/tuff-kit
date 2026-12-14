@@ -8,7 +8,7 @@
 import { lstat, mkdir, readdir, readFile, readlink, rename, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
-  LAYOUT, nameProblem, nextVersionNumber, parseBrief, parsePalette, parseVersionFileName, serializeBrief, serializePalette,
+  builtInPalette, LAYOUT, nameProblem, nextVersionNumber, parseBrief, parsePalette, parseVersionFileName, serializeBrief, serializePalette,
   versionFileName, versionId, WorkspaceFileError, type Brief, type Palette,
 } from '../../core/workspace/index.ts';
 
@@ -158,7 +158,7 @@ async function readPaletteFile(file: string): Promise<Palette> {
 }
 
 export async function readPalette(workspaceDir: string, name: string): Promise<Palette> {
-  return readPaletteFile(paletteFile(workspaceDir, name));
+  return builtInPalette(name) ?? readPaletteFile(paletteFile(workspaceDir, name));
 }
 
 /** Saves `palettes/<name>.yaml`, replacing any Palette of that name. Returns the file's path. */

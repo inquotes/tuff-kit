@@ -11,7 +11,7 @@ import { nameProblem } from './names.ts';
 import { checkKeys, flowList, parseMapping, sourceOf, WorkspaceFileError } from './yaml.ts';
 
 export interface Palette {
-  /** Also its file name: `palettes/<name>.yaml`. */
+  /** Workspace file slug or a built-in identifier like `builtin:mosswood`. */
   readonly name: string;
   /** Target version the Families were picked from ("26.3"). */
   readonly version: string;

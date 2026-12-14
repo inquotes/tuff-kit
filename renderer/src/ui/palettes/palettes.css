@@ -83,9 +83,13 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.area-palettes .pal-list-empty {
-  margin: 8px 6px;
-  font-style: italic;
+.area-palettes .pal-group {
+  padding: 6px 9px 3px;
+}
+.area-palettes .pal-group:not(:first-child) {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 
 /* ---- The Palette being edited ----------------------------------------- */

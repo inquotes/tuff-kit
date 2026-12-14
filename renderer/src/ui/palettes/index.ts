@@ -9,12 +9,13 @@
  * mounted once and only hidden and shown, so the draft is still there after visiting another area.
  */
 
+import { BUILT_IN_PALETTES, builtInPalette } from '../../core/workspace/builtInPalettes.ts';
 import type { WorkspaceEvent, WorkspacePalette } from '../../preload/api.ts';
 import { h } from '../dom.ts';
 import { paletteStrip } from '../shared/paletteStrip.ts';
 import { code } from '../shared/toast.ts';
 import type { AreaContext, AreaHandle, PalettesRequest } from '../shell/areas.ts';
-import { checkName, draftOf, followOutsideChange, isDirty, newDraft, planSave, removeFamily, toggleFamily, type PaletteDraft } from './draft.ts';
+import { checkName, draftOf, editableDraft, followOutsideChange, isDirty, newDraft, planSave, removeFamily, toggleFamily, type PaletteDraft } from './draft.ts';
 import { FamilyPicker } from './picker.ts';
 import './palettes.css';
 
@@ -39,7 +40,7 @@ export function mountPalettes(root: HTMLElement, context: AreaContext): AreaHand
   const picker = new FamilyPicker({
     isPicked: (id) => draft.families.includes(id),
     toggle: (id) => {
-      setDraft(toggleFamily(draft, id), [id]);
+      setDraft(toggleFamily(editableDraft(draft), id), [id]);
     },
     retry: () => void loadFamilies(),
   });
@@ -49,16 +50,18 @@ export function mountPalettes(root: HTMLElement, context: AreaContext): AreaHand
 
   const newButton = h('button', { type: 'button', class: 'small', title: 'Start a new Palette' }, '+ New');
   const listItems = h('div', { class: 'pal-items', role: 'list' });
-  const list = h('aside', { class: 'pal-list', 'aria-label': 'Saved Palettes' }, h('div', { class: 'pal-list-head' }, h('span', { class: 'cap' }, 'Saved Palettes'), newButton), listItems);
+  const list = h('aside', { class: 'pal-list', 'aria-label': 'Palettes' }, h('div', { class: 'pal-list-head' }, h('span', { class: 'cap' }, 'Palettes'), newButton), listItems);
 
   const nameInput = h('input', { type: 'text', class: 'pal-name', placeholder: 'palette-name', spellcheck: 'false', maxlength: '80', 'aria-label': 'Palette name', title: 'Saved as palettes/<name>.yaml in the Workspace' });
   const strictBox = h('input', { type: 'checkbox' });
   const strictLabel = h('label', { class: 'check', title: 'strict: a Run uses only these Families. Off: it may add a few bridging blocks.' }, strictBox, 'strict');
   const count = h('span', { class: 'count pal-count' });
   const saveButton = h('button', { type: 'button', class: 'primary', title: 'Save (Ctrl+S)' }, 'Save');
+  const copyButton = h('button', { type: 'button', class: 'primary', title: 'Start a copy in this Workspace' }, 'Edit a copy');
   const newBuildButton = h('button', { type: 'button', class: 'small', title: 'Start a Brief that uses this Palette' }, 'New Build with it →');
   const saveState = h('span', { class: 'save-state', role: 'status' });
-  const head = h('div', { class: 'pal-head' }, nameInput, strictLabel, count, saveButton, newBuildButton, saveState);
+  const presetTitle = h('strong');
+  const head = h('div', { class: 'pal-head' }, presetTitle, nameInput, strictLabel, count, saveButton, copyButton, newBuildButton, saveState);
   const noticeBar = h('div', { class: 'pal-notice', role: 'alert', hidden: true });
   const stripSlot = h('div', { class: 'pal-strip' });
   const editor = h('section', { class: 'pal-top', 'aria-label': 'Palette being edited' }, head, noticeBar, stripSlot);
@@ -82,17 +85,17 @@ export function mountPalettes(root: HTMLElement, context: AreaContext): AreaHand
         ),
       );
     }
-    const saved = savedPalettes();
-    for (const palette of saved) {
+    const appendPalette = (palette: WorkspacePalette, title = palette.name): void => {
       const item = h(
         'button',
         { type: 'button', class: 'pal-item', role: 'listitem', 'data-palette': palette.name, 'aria-pressed': String(palette.name === current) },
-        h('span', { class: 'pal-item-name' }, palette.name, h('span', { class: 'pal-item-meta' }, ` ${palette.families.length}${palette.strict ? ' · strict' : ''}`)),
+        h('span', { class: 'pal-item-name' }, title, h('span', { class: 'pal-item-meta' }, ` ${palette.families.length}${palette.strict ? ' · strict' : ''}`)),
         paletteStrip(palette.families, lookup, { mini: true }),
       );
       item.addEventListener('click', () => void openPalette(palette.name));
       rows.push(item);
-    }
+    };
+    for (const palette of savedPalettes()) appendPalette(palette);
     // Palette files that can't be read are not in the snapshot's Palettes; say so rather than hide them.
     const dir = snapshot?.dir;
     for (const problem of snapshot?.problems ?? []) {
@@ -100,7 +103,9 @@ export function mountPalettes(root: HTMLElement, context: AreaContext): AreaHand
       const file = problem.file.slice(problem.file.lastIndexOf('/') + 1);
       rows.push(h('div', { class: 'pal-item broken', role: 'listitem', title: problem.message }, h('span', { class: 'pal-item-name' }, file), h('span', { class: 'pal-item-meta' }, `can’t be read: ${problem.message}`)));
     }
-    if (saved.length === 0) rows.push(h('p', { class: 'pal-list-empty dim' }, 'No saved Palettes yet.'));
+    if (rows.length > 0) rows.unshift(h('div', { class: 'cap pal-group' }, 'Workspace'));
+    rows.push(h('div', { class: 'cap pal-group' }, 'Built-in'));
+    for (const preset of BUILT_IN_PALETTES) appendPalette(preset, preset.title);
     listItems.replaceChildren(...rows);
   };
 
@@ -111,7 +116,7 @@ export function mountPalettes(root: HTMLElement, context: AreaContext): AreaHand
   const savedPalettes = (): WorkspacePalette[] => {
     const palettes = [...(store.snapshot?.palettes ?? [])];
     const base = draft.base;
-    if (base === undefined || draftDir !== store.snapshot?.dir) return palettes;
+    if (base === undefined || builtInPalette(base.name) || draftDir !== store.snapshot?.dir) return palettes;
     const at = palettes.findIndex((p) => p.name === base.name);
     if (at >= 0) palettes[at] = base;
     else {
@@ -123,7 +128,7 @@ export function mountPalettes(root: HTMLElement, context: AreaContext): AreaHand
 
   const renderStrip = (): void => {
     const strip = paletteStrip(draft.families, lookup, {
-      onRemove: (id) => setDraft(removeFamily(draft, id), [id]),
+      onRemove: (id) => setDraft(removeFamily(editableDraft(draft), id), [id]),
       emptyText: 'Click swatches below to add Families. The Palette shows here, darkest to lightest.',
     });
     const families = store.families;
@@ -136,6 +141,10 @@ export function mountPalettes(root: HTMLElement, context: AreaContext): AreaHand
   };
 
   const renderHead = (): void => {
+    const preset = draft.base && builtInPalette(draft.base.name);
+    presetTitle.hidden = copyButton.hidden = preset === undefined;
+    presetTitle.textContent = preset?.title ?? '';
+    nameInput.hidden = saveButton.hidden = preset !== undefined;
     if (document.activeElement !== nameInput && nameInput.value !== draft.name) nameInput.value = draft.name;
     strictBox.checked = draft.strict;
     const families = store.families;
@@ -144,12 +153,15 @@ export function mountPalettes(root: HTMLElement, context: AreaContext): AreaHand
     if (unknown > 0) count.append(h('span', { class: 'pal-unknown', title: 'Ids that are not Families of this Target version (drawn hatched). They are kept until you remove them.' }, ` · ${unknown} unknown`));
 
     const dirty = isDirty(draft);
+    newBuildButton.hidden = draft.base === undefined || dirty || saving;
+    saveState.className = 'save-state';
+    if (preset) {
+      saveState.textContent = 'Built-in · Changes start a Workspace copy';
+      return;
+    }
     const typed = checkName(draft.name);
     saveButton.disabled = saving || !typed.ok;
     saveButton.title = typed.ok ? 'Save (Ctrl+S)' : typed.problem;
-    newBuildButton.hidden = draft.base === undefined || dirty || saving;
-
-    saveState.className = 'save-state';
     if (saving) saveState.textContent = 'Saving…';
     else if (!typed.ok && draft.name.trim() !== '') {
       saveState.classList.add('bad');
@@ -259,7 +271,7 @@ export function mountPalettes(root: HTMLElement, context: AreaContext): AreaHand
 
   /** Saves the draft; resolves true once it is on disk. Tells the owner why when it isn't. */
   const save = async (): Promise<boolean> => {
-    if (saving) return false;
+    if (saving || (draft.base && builtInPalette(draft.base.name))) return false;
     const plan = planSave(draft, (name) => store.palette(name));
     if (plan.kind === 'invalid') {
       toast.show(plan.problem);
@@ -320,7 +332,7 @@ export function mountPalettes(root: HTMLElement, context: AreaContext): AreaHand
     if (!started) {
       started = true;
       draftDir = snapshot.dir;
-      const first = pendingShow !== undefined ? store.palette(pendingShow) : snapshot.palettes[0];
+      const first = pendingShow !== undefined ? store.palette(pendingShow) : snapshot.palettes[0] ?? BUILT_IN_PALETTES[0];
       if (pendingShow !== undefined && first === undefined) toast.show(['There is no Palette named ', code(pendingShow), ' in the Workspace']);
       pendingShow = undefined;
       draft = first === undefined ? newDraft() : draftOf(first);
@@ -330,7 +342,8 @@ export function mountPalettes(root: HTMLElement, context: AreaContext): AreaHand
       // Another Workspace: a saved Palette of the old one means nothing here. Unsaved work stays, as a new Palette.
       draftDir = snapshot.dir;
       notice = undefined;
-      draft = isDirty(draft) ? { ...draft, base: undefined } : newDraft();
+      if (draft.base && builtInPalette(draft.base.name)) return;
+      draft = isDirty(draft) ? { ...draft, base: undefined } : draftOf(snapshot.palettes[0] ?? BUILT_IN_PALETTES[0]);
       return;
     }
     const name = draft.base?.name;
@@ -390,10 +403,13 @@ export function mountPalettes(root: HTMLElement, context: AreaContext): AreaHand
     }
   });
   strictBox.addEventListener('change', () => {
-    draft = { ...draft, strict: strictBox.checked };
-    renderHead();
+    setDraft({ ...editableDraft(draft), strict: strictBox.checked }, []);
   });
   saveButton.addEventListener('click', () => void save());
+  copyButton.addEventListener('click', () => {
+    setDraft(editableDraft(draft));
+    nameInput.select();
+  });
   newBuildButton.addEventListener('click', () => {
     if (draft.base !== undefined && !isDirty(draft)) nav.newBuild({ palette: draft.base.name });
   });

@@ -4,6 +4,7 @@
  * agree to replace another Palette, and what to do when its file changes outside the app. Pure.
  */
 
+import { builtInPalette } from '../../core/workspace/builtInPalettes.ts';
 import { nameProblem, slugify } from '../../core/workspace/names.ts';
 import type { WorkspacePalette } from '../../preload/api.ts';
 
@@ -13,7 +14,7 @@ export interface PaletteDraft {
   /** Family ids in the order picked. Ids the Family listing doesn't know stay until removed. */
   readonly families: readonly string[];
   readonly strict: boolean;
-  /** The saved Palette this draft was opened from or last saved as, as it is on disk; undefined for a new one. */
+  /** The original built-in or saved Palette, undefined for a new one. */
   readonly base: WorkspacePalette | undefined;
 }
 
@@ -23,6 +24,12 @@ export function newDraft(): PaletteDraft {
 
 export function draftOf(palette: WorkspacePalette): PaletteDraft {
   return { name: palette.name, families: [...palette.families], strict: palette.strict, base: palette };
+}
+
+/** Editing a built-in starts an unsaved Workspace copy. */
+export function editableDraft(draft: PaletteDraft): PaletteDraft {
+  const preset = draft.base && builtInPalette(draft.base.name);
+  return preset ? { ...draft, name: `${slugify(preset.title)}-copy`, base: undefined } : draft;
 }
 
 function sameSet(a: readonly string[], b: readonly string[]): boolean {

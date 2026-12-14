@@ -1,11 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkspacePalette } from '../../preload/api.ts';
-import { checkName, draftOf, followOutsideChange, isDirty, newDraft, planSave, removeFamily, toggleFamily } from './draft.ts';
+import { BUILT_IN_PALETTES } from '../../core/workspace/builtInPalettes.ts';
+import { checkName, draftOf, editableDraft, followOutsideChange, isDirty, newDraft, planSave, removeFamily, toggleFamily } from './draft.ts';
 
 const palette = (name: string, families: string[], strict = false): WorkspacePalette => ({ name, version: '26.3', families, strict });
 const tudor = palette('tudor-cottage', ['spruce', 'cobblestone', 'calcite']);
 
 describe('unsaved changes', () => {
+  it('leaves built-ins untouched and asks before replacing a previous Workspace copy', () => {
+    const original = draftOf(BUILT_IN_PALETTES[0]);
+    const copy = toggleFamily(editableDraft(original), 'stone');
+    expect(isDirty(original)).toBe(false);
+    expect(isDirty(copy)).toBe(true);
+    expect(copy.base).toBeUndefined();
+    expect(planSave(copy, () => undefined)).toEqual({ kind: 'write', name: 'mosswood-copy', replace: false });
+    expect(planSave(copy, (name) => palette(name, ['tuff'])).kind).toBe('ask-replace');
+    const local = draftOf(tudor);
+    expect(editableDraft(local)).toBe(local);
+  });
+
   it('a new draft has changes once it has a Family; a name alone is not worth asking about', () => {
     expect(isDirty(newDraft())).toBe(false);
     expect(isDirty({ ...newDraft(), name: 'brick-row' })).toBe(false);

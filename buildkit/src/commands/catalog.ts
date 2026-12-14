@@ -9,7 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { Catalog, CatalogBlock, CatalogFamily, Shape } from '../../../renderer/src/core/catalog/index.ts';
 import { SHAPES } from '../../../renderer/src/core/catalog/index.ts';
-import { LAYOUT, parsePalette, type Palette } from '../../../renderer/src/core/workspace/index.ts';
+import { builtInPalette, LAYOUT, parsePalette, type Palette } from '../../../renderer/src/core/workspace/index.ts';
 import { TARGET_VERSION } from '../../../renderer/src/core/targetVersion.ts';
 import { loadCatalog } from '../../../renderer/src/node/catalog/index.ts';
 import { readBrief } from '../../../renderer/src/node/workspace/index.ts';
@@ -25,9 +25,9 @@ and prints where it is. Then:
 
   <family>            a Family: its blocks, darkest first, and its shaped blocks
   <block>             a block: Family, shape, colour, value and properties
-  --palette <p>       every Family of a Palette, darkest first, with its blocks. <p> is a
-                      .yaml file, or a name looked up in the palettes/ folder of the
-                      Workspace around the working directory
+  --palette <p>       every Family of a Palette, darkest first, with its blocks. Give a
+                      built-in ID (builtin:mosswood), a .yaml file or a Palette name
+                      from the current Workspace
   --build <dir>       the same, for the Palette a Build's Brief names
   --rebuild           build the catalog even when the cached one is current
   --client-jar <p>    a Minecraft client jar other than the one found by itself
@@ -94,8 +94,10 @@ export const catalogCommand: Command = {
   },
 };
 
-/** A Palette by file path, or by name from the palettes/ folder of the Workspace around `from`. */
+/** A built-in ID, file path or Palette name in the Workspace around `from`. */
 async function readPaletteFrom(spec: string, from: string): Promise<Palette> {
+  const preset = builtInPalette(spec);
+  if (preset) return preset;
   let file: string | undefined;
   if (spec.endsWith('.yaml') || spec.includes('/')) file = resolve(from, spec);
   else {

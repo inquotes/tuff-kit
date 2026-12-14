@@ -5,6 +5,7 @@
  */
 
 import type { WorkspaceBuild, WorkspaceVersion } from '../../preload/api.ts';
+import { builtInPalette } from '../../core/workspace/builtInPalettes.ts';
 import { versionId } from '../../core/workspace/names.ts';
 import { formatSize } from '../../core/workspace/size.ts';
 import { h } from '../dom.ts';
@@ -92,7 +93,7 @@ export function briefCard(info: BriefSummaryInfo): HTMLElement[] {
     go.addEventListener('click', info.showPalettes);
     paletteValue = [h('span', { class: 'warn-text' }, `${brief.palette} is missing`), h('span', { class: 'dim' }, ` (no palettes/${brief.palette}.yaml; a Run can’t use it) `), go];
   } else {
-    const name = h('button', { type: 'button', class: 'link', 'data-key': 'brief-palette', title: 'Open this Palette in Palettes' }, brief.palette);
+    const name = h('button', { type: 'button', class: 'link', 'data-key': 'brief-palette', title: 'Open this Palette in Palettes' }, builtInPalette(brief.palette)?.title ?? brief.palette);
     name.addEventListener('click', () => info.showPalette(brief.palette));
     paletteValue = [name, paletteStrip(palette.families, (id) => store.family(id), { mini: true })];
   }

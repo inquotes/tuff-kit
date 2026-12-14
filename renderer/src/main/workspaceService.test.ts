@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { BUILT_IN_PALETTES } from '../core/workspace/builtInPalettes.ts';
 import type { BriefInput, WorkspaceChange } from '../preload/api.ts';
 import { draftOf, loadSetting, WorkspaceService } from './workspaceService.ts';
 
@@ -92,6 +93,25 @@ describe('reading and writing', () => {
   beforeEach(async () => {
     await service.setDir(ws);
     await service.setUp();
+  });
+
+  it('uses built-ins across Workspaces without creating files or taking local names', async () => {
+    expect(new Set(BUILT_IN_PALETTES.map((p) => p.name)).size).toBeGreaterThanOrEqual(5);
+    const [first, second] = BUILT_IN_PALETTES;
+    expect(await service.createBuild(brief({ palette: first.name }))).toMatchObject({ ok: true });
+    expect(await service.updateBrief(brief({ palette: second.name }))).toMatchObject({ ok: true });
+    expect(await service.read()).toMatchObject({ workspace: { palettes: [], builds: [{ brief: { palette: second.name } }] } });
+    expect(await service.savePalette(first, true)).toMatchObject({ ok: false, reason: 'invalid' });
+    expect(await readdir(path.join(ws, 'palettes'))).toEqual([]);
+
+    await service.setDir(path.join(root, 'other'));
+    await service.setUp();
+    expect(await service.savePalette({ name: 'mosswood', families: ['stone'], strict: true }, false)).toMatchObject({ ok: true });
+    expect(await service.readPalette('mosswood')).toMatchObject({ ok: true, palette: { families: ['stone'] } });
+    for (const preset of BUILT_IN_PALETTES) {
+      expect(await service.readPalette(preset.name)).toEqual({ ok: true, palette: preset });
+    }
+    expect(await service.createBuild(brief({ palette: 'builtin:missing' }))).toMatchObject({ ok: false, reason: 'invalid' });
   });
 
   it('saves Palettes under the name rules, refusing to overwrite unless asked', async () => {

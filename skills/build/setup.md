@@ -24,7 +24,7 @@ It keeps the rest of an existing `package.json`.
 
 ## `… is not a Build folder` or `The Brief names Palette "…", which can't be read`
 
-A Build must sit at `<workspace>/builds/<name>/`, and its Brief's `palette` must name a file `<workspace>/palettes/<palette>.yaml`. Both are the user's to fix; tell them which path is wrong.
+A Build must sit at `<workspace>/builds/<name>/`. A Brief can use a built-in Palette such as `builtin:mosswood` directly. Only custom Palettes need a file at `<workspace>/palettes/<palette>.yaml`. Check the Palette with `node buildkit/bin/tuff-kit.ts catalog --build <build>` and tell the user which path or Palette ID needs fixing.
 
 ## No client jar
 

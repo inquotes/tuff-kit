@@ -5,6 +5,7 @@
  * owner is typing in.
  */
 
+import { BUILT_IN_PALETTES } from '../../core/workspace/builtInPalettes.ts';
 import type { BuildSaveResult, TuffkitApi, WorkspaceBrief } from '../../preload/api.ts';
 import { h } from '../dom.ts';
 import type { Modal } from '../modal.ts';
@@ -264,31 +265,28 @@ export class BriefForm {
     const palettes = store.snapshot?.palettes ?? [];
     const focused = document.activeElement;
     const hadFocus = focused instanceof HTMLElement && this.paletteRow.contains(focused) ? focused.dataset['key'] : undefined;
-    const goToPalettes = h('button', { type: 'button', class: 'link', 'data-key': 'f-edit-palettes' }, palettes.length === 0 ? 'Make a Palette in Palettes →' : 'Edit Palettes…');
+    const goToPalettes = h('button', { type: 'button', class: 'link', 'data-key': 'f-edit-palettes' }, 'Open Palettes…');
     goToPalettes.title = 'Opens Palettes; this form stays as it is until you come back';
     goToPalettes.addEventListener('click', () => {
       if (store.palette(this.draft.palette) !== undefined) nav.showPalette(this.draft.palette);
       else nav.showArea('palettes');
     });
 
-    if (palettes.length === 0) {
-      this.paletteRow.replaceChildren(
-        h('div', { class: 'row' }, h('span', { class: 'warn-text' }, 'There are no Palettes yet.'), goToPalettes),
-        h('div', { class: 'dim' }, 'A Build needs a Palette. Make one; what you entered here is kept.'),
-      );
-      this.paletteError.textContent = this.attempted && this.draft.palette === '' ? '' : this.draft.palette !== '' ? (check.problems.palette ?? '') : '';
-      return;
-    }
-
+    const palette = store.palette(this.draft.palette);
     const select = h('select', { 'aria-label': 'Palette', 'data-key': 'f-palette' });
     if (this.draft.palette === '') select.append(h('option', { value: '', selected: true, disabled: true }, 'Choose a Palette…'));
-    const names = palettes.map((p) => p.name);
-    if (this.draft.palette !== '' && !names.includes(this.draft.palette)) select.append(h('option', { value: this.draft.palette, selected: true }, `${this.draft.palette} (missing)`));
-    for (const p of palettes) select.append(h('option', { value: p.name, selected: p.name === this.draft.palette }, p.name));
+    else if (palette === undefined) select.append(h('option', { value: this.draft.palette }, `${this.draft.palette} (missing)`));
+    if (palettes.length > 0) {
+      const local = h('optgroup', { label: 'Workspace' });
+      for (const p of palettes) local.append(h('option', { value: p.name }, p.name));
+      select.append(local);
+    }
+    const builtIns = h('optgroup', { label: 'Built-in' });
+    for (const p of BUILT_IN_PALETTES) builtIns.append(h('option', { value: p.name }, p.title));
+    select.append(builtIns);
     select.value = this.draft.palette;
     select.addEventListener('change', () => this.set({ palette: select.value }));
 
-    const palette = store.palette(this.draft.palette);
     const facts = palette === undefined ? undefined : h('span', { class: 'dim' }, `${plural(palette.families.length, 'Family', 'Families')}${palette.strict ? ', strict' : ''}`);
     this.paletteRow.replaceChildren(h('div', { class: 'row' }, select, facts, goToPalettes));
     if (palette !== undefined) this.paletteRow.append(paletteStrip(palette.families, (id) => store.family(id), { mini: true }));

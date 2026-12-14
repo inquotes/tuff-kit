@@ -11,7 +11,7 @@
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
-  checkPalette, LAYOUT, nameProblem, parseVersionFileName, promptLine, versionFileName, WorkspaceFileError, type Brief, type PromptKind,
+  builtInPalette, checkPalette, LAYOUT, nameProblem, parseVersionFileName, promptLine, versionFileName, WorkspaceFileError, type Brief, type PromptKind,
 } from '../core/workspace/index.ts';
 import {
   buildDir, initWorkspace, readBuild, readFeedback as readFeedbackFile, readPalette as readPaletteFile, readWorkspace, writeFeedback as writeFeedbackFile,
@@ -113,10 +113,9 @@ export class WorkspaceService {
   async readPalette(name: unknown): Promise<PaletteRead> {
     const dir = await this.readyDir();
     if (typeof dir !== 'string') return { ok: false, message: dir.message };
-    const bad = checkName(name, 'Palette');
-    if (bad) return { ok: false, message: bad };
+    if (typeof name !== 'string') return { ok: false, message: 'Expected a Palette name' };
     try {
-      return { ok: true, palette: await readPaletteFile(dir, name as string) };
+      return { ok: true, palette: await readPaletteFile(dir, name) };
     } catch (e) {
       return { ok: false, message: e instanceof WorkspaceFileError ? e.problem : (e as Error).message };
     }
@@ -290,7 +289,7 @@ export class WorkspaceService {
     if (typeof ws !== 'string') return { ok: false, reason: 'no-workspace', message: ws.message };
     const draft = draftOf(input);
     if (typeof draft === 'string') return { ok: false, reason: 'invalid', message: draft };
-    if (nameProblem(draft.palette) === undefined && (await stampOf(path.join(ws, LAYOUT.palettes, `${draft.palette}.yaml`))) === undefined) {
+    if (!builtInPalette(draft.palette) && nameProblem(draft.palette) === undefined && (await stampOf(path.join(ws, LAYOUT.palettes, `${draft.palette}.yaml`))) === undefined) {
       return { ok: false, reason: 'invalid', message: `There is no saved Palette named ${draft.palette}` };
     }
     try {

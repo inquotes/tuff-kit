@@ -8,6 +8,7 @@
  * caused it, for areas that care about one (a Feedback box ignoring its own write's echo).
  */
 
+import { builtInPalette } from '../../core/workspace/builtInPalettes.ts';
 import type {
   FamilyEntry, FamilyListing, TuffkitApi, VersionRef, WorkspaceBuild, WorkspaceChange, WorkspaceEvent, WorkspacePalette, WorkspaceSetUpResult,
   WorkspaceSnapshot, WorkspaceStatus, WorkspaceVersion,
@@ -122,7 +123,7 @@ export class WorkspaceStore {
   }
 
   palette(name: string): WorkspacePalette | undefined {
-    return this.currentSnapshot?.palettes.find((p) => p.name === name);
+    return builtInPalette(name) ?? this.currentSnapshot?.palettes.find((p) => p.name === name);
   }
 
   /** Reads status and snapshot again now (e.g. after fixing something outside the app). */

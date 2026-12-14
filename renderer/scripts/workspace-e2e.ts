@@ -72,6 +72,15 @@ const steps = [
   run(`const r = await t.setUpWorkspace(); check(r.ok && r.status.state === 'ready', 'set up: ' + JSON.stringify(r)); return r;`),
   { waitFor: `window.__events.some((e) => e.type === 'status' && e.status.state === 'ready')`, timeout: 5000 },
   run(`const r = await t.readWorkspace(); check(r.ok && r.workspace.builds.length === 0 && r.workspace.palettes.length === 0, 'empty Workspace'); return r;`),
+  { click: '[data-area="palettes"]' },
+  { waitIdle: true },
+  run(`
+    const presets = document.querySelectorAll('.pal-list [data-palette^="builtin:"]');
+    check(presets.length >= 5, 'built-ins in an empty Workspace');
+    for (const item of presets) {
+      check(!item.querySelector('.unknown'), 'known Families in ' + item.dataset.palette);
+    }
+    return Array.from(presets, (item) => item.dataset.palette);`),
   run(`
     const p = { name: 'tudor-cottage', families: ['spruce', 'cobblestone', 'white_concrete'], strict: false };
     const a = await t.savePalette(p, false); check(a.ok, 'palette saved: ' + JSON.stringify(a));

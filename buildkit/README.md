@@ -46,7 +46,7 @@ import { openBuild } from 'buildkit';
 const b = await openBuild(import.meta.dirname);
 ```
 
-`openBuild(dir)` reads `brief.md`, the Brief's Palette from `<workspace>/palettes/`, the block catalog and the data version. `b.brief`, `b.palette` and `b.catalog` are there to read.
+`openBuild(dir)` reads `brief.md`, the Brief's Palette, the block catalog and the data version. `b.brief`, `b.palette` and `b.catalog` are there to read. A Palette can be a name from `<workspace>/palettes/` or a built-in ID such as `builtin:mosswood`. Both work with `catalog --palette` and `catalog --build`.
 
 Types: `Pos = [x, y, z]`; `Material = string | Mix` (a block, a Family ID, or a Mix); `Direction = 'north' | 'east' | 'south' | 'west'`. Everything that places blocks returns `b`, apart from `gableRoof`.
 

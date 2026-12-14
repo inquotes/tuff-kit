@@ -59,9 +59,9 @@ describe('checkDraft', () => {
     expect(sizeFieldProblem('99999')).toMatch(/at most/);
   });
 
-  it('wants a Palette that exists, and says when there are none', () => {
+  it('accepts a built-in even with no Workspace Palettes and still requires a selection', () => {
     expect(checkDraft({ ...emptyDraft(''), name: 'barn' }, newContext).problems.palette).toBe('Choose a Palette');
-    expect(checkDraft({ ...emptyDraft(''), name: 'barn' }, { ...newContext, palettes: new Set() }).problems.palette).toMatch(/no Palettes yet/);
+    expect(checkDraft({ ...emptyDraft('builtin:ember-forge'), name: 'barn' }, { ...newContext, palettes: new Set() }).ok).toBe(true);
     expect(checkDraft({ ...emptyDraft('gone'), name: 'barn' }, newContext).problems.palette).toMatch(/no Palette named gone/);
   });
 

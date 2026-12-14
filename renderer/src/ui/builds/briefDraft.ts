@@ -4,6 +4,7 @@
  */
 
 import type { BriefInput, WorkspaceBrief } from '../../preload/api.ts';
+import { builtInPalette } from '../../core/workspace/builtInPalettes.ts';
 import { nameProblem, slugify } from '../../core/workspace/names.ts';
 import { sizeLimitOf } from '../../core/workspace/size.ts';
 
@@ -110,8 +111,8 @@ export function checkDraft(draft: BriefDraft, context: DraftContext): DraftCheck
   }
 
   if (draft.palette === '') {
-    problems.palette = context.palettes.size === 0 ? 'There are no Palettes yet: make one in Palettes first' : 'Choose a Palette';
-  } else if (!context.palettes.has(draft.palette)) {
+    problems.palette = 'Choose a Palette';
+  } else if (!builtInPalette(draft.palette) && !context.palettes.has(draft.palette)) {
     // The app writes only Briefs whose Palette exists (main refuses others too): choose one, or make it again in Palettes.
     problems.palette =
       !context.isNew && draft.palette === context.originalPalette

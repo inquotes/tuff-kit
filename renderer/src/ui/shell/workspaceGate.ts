@@ -16,7 +16,7 @@ export interface GateContext {
 
 const KEPT = {
   studio: 'Studio photographs are kept with each Build',
-  palettes: 'Palettes are kept in your Workspace',
+  palettes: 'Custom Palettes are kept in your Workspace',
   builds: 'Builds are kept in your Workspace',
 };
 
