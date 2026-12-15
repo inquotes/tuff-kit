@@ -21,7 +21,7 @@ export const landscapes = {
 };
 export const presets = {
   hero: 'Hero', approach: 'Approach', exterior: 'Exterior', detail: 'Detail',
-  atmosphere: 'Atmosphere', evening: 'Evening', overview: 'Overview',
+  atmosphere: 'Atmosphere', evening: 'Low angle', overview: 'Overview',
 };
 export type Preset = keyof typeof presets;
 export type Photo = { -readonly [K in keyof typeof limits]: number } & {

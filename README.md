@@ -69,33 +69,35 @@ Use **W/S** to fly forward or backward along your line of sight, **A/D** to stra
 
 Open **Studio** from the rail or beside a Version in **Builds**. Pick a Build and Version. The studio always uses the whole Schematic, independent of the Viewer’s hidden layers and inspection camera.
 
-* In **Camera**, choose a **Shot preset**, drag the portrait to reframe it, scroll to zoom, or hold Shift and drag to orbit and tilt. Lower **Tilt** for a street-level view. Adjust **Field of view** to change perspective. **Reset** restores the selected camera. **Thirds** toggles a guide that stays out of the PNG.
-* In **Scene**, choose a location. **Variation** gives a repeatable planting pattern. Turn the Build in quarter turns or shift its location by whole blocks.
-* In **Light**, start with Golden hour, Clear day, Misty morning or Blue hour. Adjust the sun, exposure, mist and warmth.
+1. Pick a **Landscape** and a **Collection** in the left panel. The strip below the preview shows each shot as it renders. **Website & Pinterest** starts with seven angles, each with its own lighting. **Placement & variation** adjusts the whole landscape.
+2. Click a thumbnail to edit that photo. The controls on the right affect only that shot. To share its exact lighting across the collection, choose **Apply lighting to all shots**. **Reset shot** restores the selected photo's original settings.
+3. All shots start checked. Uncheck any you want to leave out, then click **Export** in the top right. The button shows how many photos will be written, including your latest edits. **Open folder** leads to `builds/<build>/exports/v002/` for Version 2. The 1000 × 1500 PNGs are ready for the website and Pinterest. Publishing is a separate step.
 
-**Save photo** keeps a named composition in `builds/<build>/photos/<name>.json`. Choose another Version of the same Build to try the same framing there. **Duplicate** or **Save as…** makes a second composition. **+ New** starts from the defaults.
+#### Editing and saving a photo
 
-**Export PNG** renders the current preview, including unsaved adjustments, at 1000 × 1500. For a batch, check the photographs you want and choose **Export selected** to render their saved settings. **Open folder** leads to `builds/<build>/exports/v002/` for Version 2.
+In **Camera**, choose a **Shot preset**, drag the portrait to reframe it, scroll to zoom, or hold Shift and drag to orbit and tilt. Lower **Tilt** for a street-level view. Adjust **Field of view** to change perspective. **Reset** restores the selected camera. **Thirds** toggles a guide that stays out of the PNG. **Scene** and **Light** adjust the individual photo. **Export PNG** renders just the current preview.
+
+**Save photo** keeps a named composition in `builds/<build>/photos/<name>.json` for reuse across Versions of the same Build. Starring a shot saves it and adds it to **Favorites** in **Saved photos**. Removing a star keeps the saved photo. Use **Save changes** to update an existing composition, **Duplicate** or **Save as…** to make a second composition, or **+ New** to start from the defaults.
 
 PNG names start with the Version, Build, landscape and framing, as in `v002_trading-hall_lakeside_custom.png`. A distinct composition name follows, as in `v002_fletcher-house_flower-meadow_standard_hero.png`. Studio adds `_02`, `_03` and so on to preserve previous exports. Hover over **Export PNG** or a saved photograph to preview the name before numbering.
 
-**Standard** means the camera matches its preset for this Version, location and facing. With **Free camera**, Studio compares against the original defaults. Moving the camera away from that framing gives **Custom**. Lighting changes leave the label alone. A saved standard preset automatically refits to another Version’s dimensions. Custom cameras keep their adjustments. Existing photographs still work.
+In PNG filenames, **Standard** means the camera matches its preset for this Version, location and facing. With **Free camera**, Studio compares against the original defaults. Moving the camera away from that framing gives **Custom**. Lighting changes leave the label alone. A saved standard preset automatically refits to another Version’s dimensions. Custom cameras keep their adjustments. Existing photographs still work.
 
-#### Generate and review a collection
+#### Collection choices
 
-Choose **Generate collection** to try up to 120 combinations of shots, locations, lighting, Build facings and variations. Start with **Pinterest** for all seven shots, **Essentials** for the first four or **Mood** for Hero, Atmosphere and Evening. Check individual shots to make your own selection. **Match each shot** uses the lighting designed for each preset.
+Choose **Website & Pinterest** for all seven shots, **Essentials** for the first four or **Mood** for Hero, Atmosphere and Low angle. **Customize…** lets you try up to 120 combinations of shots, locations, lighting, Build facings and variations. **Match each shot** uses the lighting designed for each preset. You can also select specific lighting presets to compare them.
 
 | Shot | Composition |
 | --- | --- |
-| Hero | Low three-quarter view with warm light and extra space for reflections at Lakeside |
+| Hero | Low three-quarter view with extra space for reflections at Lakeside |
 | Approach | Street-level view looking toward the entrance |
-| Exterior | Opposite corner in clear daylight |
+| Exterior | Opposite corner |
 | Detail | Close crop aimed at the path, steps or doorway |
-| Atmosphere | Wider morning view with more scenery |
-| Evening | Low blue-hour view |
+| Atmosphere | Wider view with more scenery |
+| Low angle | Low view from the other side, called `evening` in filenames and the CLI |
 | Overview | Higher angle for the roof and layout |
 
-Click a thumbnail to adjust it. Star a candidate to save the composition and add it to **Favorites**. Removing a star keeps the saved photo. **Save photo** also keeps a candidate without starring it. The **Candidates** list is temporary and clears on regeneration, switching Builds or Versions, and closing Studio. Use **Saved photos** or **Favorites** to revisit a keeper. Checkboxes control batch export independently of stars. Save an adjustment before including it in a batch.
+Studio remembers edits and checked shots for each composition as you switch between landscapes and collections on the same Version. Switching Builds or Versions or closing the app clears those temporary edits. Save or star any compositions you want to reuse. Exporting PNGs and saving compositions are independent.
 
 #### Export without opening Studio
 
@@ -136,7 +138,7 @@ The [portrait renderer](renderer/src/scene/photograph.ts) combines the two meshe
 
 #### Landscape library
 
-In **Scene → Landscape library**, choose a source and give the location a name. Studio creates `<workspace>/landscapes/<name>.litematic` and adds it to **Location** and **Generate collection** for every Build in the Workspace. Take that file along when moving photos that reference it to another Workspace.
+In **Landscape → Landscape library**, choose a source and give the location a name. Studio creates `<workspace>/landscapes/<name>.litematic` and adds it to the library picker below the landscape tiles, **Location** and **Customize…** for every Build in the Workspace. Take that file along when moving photos that reference it to another Workspace.
 
 * **Save current scenery** freezes the generated landscape around the current clearing without including the Build. Choose a generated location first. The saved trees and paths stay where they are when you move the camera.
 * **Import a .litematic** accepts hand-built scenery. Studio centers the Build horizontally. Set the ground layer to the supporting block, counting from zero at the bottom.

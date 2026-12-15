@@ -1,11 +1,54 @@
 import { describe, expect, it } from 'vitest';
-import { collections, fitSaved, generateCollection, savedSettings, shotName, type CollectionPlan } from './collections.ts';
+import { CollectionSession, collections, fitSaved, generateCollection, savedSettings, scenePlan, shotName, withLighting, type CollectionPlan } from './collections.ts';
 import { defaultPhoto, photoExport, photoFileName } from './photo.ts';
 
 const small = [12, 15, 14] as const, large = [51, 17, 23] as const;
 const plan: CollectionPlan = { shots: collections.pinterest, locations: ['meadow'], lights: ['auto'], rotations: [0], variations: [0] };
 
 describe('Studio collections', () => {
+  it('opens a ready-to-export collection with a different camera and lighting recipe for each angle', () => {
+    const session = new CollectionSession();
+    const placement = { landscape: 'lake', rotation: 90, east: 4, south: -2, variation: 12 } as const;
+    const scene = { ...defaultPhoto(small), ...placement };
+    session.populate(small, scenePlan(scene), scene, []);
+    expect(session.shots.map(s => s.settings.preset)).toEqual(collections.pinterest);
+    expect(session.shots.find(s => s.settings.preset === 'evening')!.settings.light).toBe('Blue hour');
+    const light = { light: 'Clear day', sun: 13, elevation: 17, exposure: 4, warmth: 23, fog: 35 } as const;
+    for (const shot of session.shots) {
+      expect(shot.included).toBe(true);
+      expect(shot.settings).toMatchObject(placement);
+      const adjusted = withLighting(shot.settings, { ...scene, ...light });
+      expect(adjusted).toMatchObject({ ...placement, ...light });
+      expect(photoExport(adjusted, small).framing).toBe('standard');
+    }
+    expect(session.hasUnsavedEdits([])).toBe(false);
+  });
+
+  it('isolates edits and export choices by landscape and keeps them across collection changes', () => {
+    const session = new CollectionSession();
+    const scene = defaultPhoto(small);
+    const saved = [{ name: 'meadow-hero', settings: scene }];
+    session.populate(small, scenePlan(scene), scene, saved);
+    const hero = session.shots[0]!;
+    expect(hero.name).not.toBe(saved[0]!.name);
+    hero.settings = { ...hero.settings, exposure: 7 };
+    hero.included = false;
+    expect(session.hasUnsavedEdits(saved)).toBe(true);
+    expect(session.shots[1]!.settings.exposure).not.toBe(7);
+    const library = { ...scene, terrain: 'courtyard' };
+    session.populate(small, scenePlan(library, 'mood'), library, saved);
+    expect(session.shots.map(s => s.settings.preset)).toEqual(collections.mood);
+    expect(session.shots[0]!.included).toBe(true);
+    expect(session.shots[0]!.settings.terrain).toBe('courtyard');
+    expect(shotName(session.shots[0]!)).toBe('hero');
+    session.populate(small, scenePlan(scene, 'essentials'), scene, saved);
+    expect(session.shots[0]!.settings.exposure).toBe(7);
+    expect(session.shots[0]!.included).toBe(false);
+    expect(session.hasUnsavedEdits([{ name: hero.name, settings: hero.settings }])).toBe(false);
+    hero.settings = hero.initial;
+    expect(session.hasUnsavedEdits(saved)).toBe(false);
+  });
+
   it('fits seven distinct shots to each orientation and preserves custom cameras across Versions', () => {
     const jobs = generateCollection(small, { ...plan, rotations: [0,90,180,270] });
     expect(new Set(jobs.map(j => j.name)).size).toBe(28);

@@ -24,6 +24,61 @@ export function locationLabel(photo: Photo): string {
   return photo.terrain ?? landscapes[photo.landscape];
 }
 
+export function scenePlan(scene: Photo, collection: keyof typeof collections = 'pinterest'): CollectionPlan {
+  return { shots: collections[collection], locations: [locationId(scene)], lights: ['auto'],
+    rotations: [scene.rotation], variations: [scene.variation] };
+}
+
+export function withLighting(photo: Photo, scene: Photo): Photo {
+  const { light, sun, elevation, exposure, fog, warmth } = scene;
+  return { ...photo, light, sun, elevation, exposure, fog, warmth };
+}
+
+export function sceneShot(preset: Preset, size: Vec3, scene: Photo): Photo {
+  return withLighting(presetPhoto(preset, size, scene), scene);
+}
+
+export function sameSettings(a: Photo, b: Photo): boolean {
+  return a === b || (Object.keys({ ...a, ...b }) as (keyof Photo)[]).every(k => a[k] === b[k]);
+}
+
+export interface CollectionShot extends SavedPhoto {
+  initial: Photo;
+  included: boolean;
+}
+
+/** Keep edits per original composition, even when a different set or landscape hides it. */
+export class CollectionSession {
+  private readonly cache = new Map<string, CollectionShot>();
+  private readonly names = new Set<string>();
+  shots: CollectionShot[] = [];
+
+  populate(size: Vec3, plan: CollectionPlan, scene: Photo, saved: SavedPhoto[]) {
+    for (const photo of saved) this.names.add(photo.name);
+    this.shots = generateCollection(size, plan, scene).map(job => {
+      const key = JSON.stringify([job.name, job.settings]);
+      const existing = this.cache.get(key);
+      if (existing) return existing;
+      let name = job.name;
+      for (let n = 2; this.names.has(name); n++) name = slugify(job.name.slice(0, 59) + '-' + n);
+      const shot = { name, settings: job.settings, initial: job.settings, included: true };
+      this.cache.set(key, shot);
+      this.names.add(name);
+      return shot;
+    });
+  }
+
+  hasName(name: string) { return this.names.has(name); }
+
+  hasUnsavedEdits(saved: SavedPhoto[]) {
+    for (const shot of this.cache.values()) {
+      if (!sameSettings(shot.settings, shot.initial) &&
+        !saved.some(p => p.name === shot.name && sameSettings(p.settings, shot.settings))) return true;
+    }
+    return false;
+  }
+}
+
 export function generateCollection(size: Vec3, plan: CollectionPlan, scene = defaultPhoto(size)): SavedPhoto[] {
   const { shots, locations, lights, rotations, variations } = plan;
   const count = shots.length * locations.reduce((n, loc) => n + (loc.startsWith('file:') ? 1 : variations.length), 0) * lights.length * rotations.length;
