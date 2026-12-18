@@ -10,6 +10,12 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 - [`buildkit/`](buildkit/): the library a build script calls to make a Schematic (building pieces, hard checks, the `.litematic` writer), and the `tuff-kit` command. Its [README](buildkit/README.md) is the API reference. See [ADR 0002](docs/adr/0002-buildkit-in-typescript.md).
 - [`skills/`](skills/): what an agent follows to turn a Brief into a build: `build` (the workflow) and `style-guide` (how builds should look).
 
+## What belongs in Git
+
+Commit reusable toolkit code, documentation, skills, app assets and test fixtures. Keep individual Builds, custom Palettes, references and exports in a private Workspace outside the checkout. Use the ignored `output/` folder for temporary local comparisons, renders and generated artwork.
+
+Before committing, review the staged paths with `git diff --cached --name-status`. The mossfarm Schematic is a shared renderer test fixture. Keep new samples local unless they are needed for tests and cleared for redistribution.
+
 ## Making a build
 
 An agent (Claude Code or Codex) makes the Schematic; you give it a Brief and then Feedback. The two meet in a Build folder on disk, never directly ([ADR 0003](docs/adr/0003-build-folder-is-the-agent-contract.md)).

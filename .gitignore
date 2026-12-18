@@ -6,8 +6,23 @@ release/
 *.log
 .DS_Store
 
-# Schematics and reference screenshots that aren't ours to republish.
-renderer/samples/local/
+# Local outputs and Workspace folders accidentally created at the repo root.
+/output/
+/builds/
+/palettes/
+/exports/
+/scratch/
+/refs/
+
+# Keep individual builds and private samples out of the toolkit.
+*.litematic
+*.schem
+*.schematic
+*.notes.md
+/renderer/samples/*
+!/renderer/samples/mossfarm/
+/renderer/samples/mossfarm/*
+!/renderer/samples/mossfarm/mossfarm.litematic
 
 # Game files are read from the user's own jar at run time and never committed.
 *.jar
