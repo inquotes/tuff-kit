@@ -10,7 +10,11 @@ interface Gallery { landscape: string; photos: Photo[] }
 interface SavedGallery extends Gallery { version: string; schematic: string }
 interface Candidate { file: string; landscape: string; sha256: string; preview?: string }
 export interface GalleryEdits extends Gallery { token: string }
-export interface GalleryState extends GalleryEdits { candidates: Candidate[]; errors: string[] }
+export interface GalleryState extends GalleryEdits { candidates: Candidate[]; errors: string[]; mismatched?:boolean }
+
+function mismatched(source:Selection, saved?:SavedGallery) {
+  return !!saved && (source.version !== saved.version || source.sha256 !== saved.schematic);
+}
 
 const pathOf = ({ dir }: Selection) => join(dir, 'release', 'gallery.json');
 const folderOf = ({ dir, version }: Selection) => join(dir, 'exports', version);
@@ -70,7 +74,7 @@ export async function galleryState(source: Selection, thumbnail?: (png: Buffer) 
       errors.push(file + ' - ' + (e as Error).message);
     }
   }
-  return { token, candidates, errors, photos: saved?.photos ?? [], landscape: saved?.landscape ?? '' };
+  return { token, candidates, errors, photos: saved?.photos ?? [], landscape: saved?.landscape ?? '', mismatched:mismatched(source,saved) };
 }
 
 export async function saveGallery(source: Selection, edits: GalleryEdits): Promise<void> {
@@ -105,7 +109,7 @@ async function checkGallery(source: Selection, saved?: SavedGallery) {
     landscape: /^\d/.test(landscape) ? 'terrain-' + landscape : landscape,
     photos: saved?.photos.map(p => p.id) ?? [],
   };
-  if (saved && (source.version !== saved.version || source.sha256 !== saved.schematic)) {
+  if (mismatched(source,saved)) {
     errors.push('Select photos for ' + source.version + ' and recheck framing, alt text and references.');
   }
   const seen = new Set<string>();

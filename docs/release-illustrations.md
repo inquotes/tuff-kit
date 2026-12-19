@@ -1,6 +1,10 @@
 # Preparing Illustrated Features
 
-Start a Release in Builds and pin a Version. Under the Build folder create `release/illustrations/plans.json`. Use the selected `schematic.version` and full `schematic.sha256` from `release/draft.json`. Edit the entries you own, preserving other selections. The example needs a volume at least six cells on each axis.
+Start a Release in Builds. Check `release/illustrations/plans.json` for existing views. Kit uses perspective for room interiors and angled orthographic cutaways for details. It projects labels onto the final crop and skips obstructed targets. Recheck them if you change the View, selection or crop.
+
+Show one idea per image. Frame the parts a player needs to see together. An eye-level view can convey scale. A cutaway can reveal a relationship hidden by the exterior. Try the result at phone width. If a wall hides the subject, change the cut or move the View before writing the caption.
+
+Create the file if it is missing. Use the selected `schematic.version` and full `schematic.sha256` from `release/draft.json`. Edit the entries you own, preserving other selections. The example needs a volume at least six cells on each axis.
 
 ```json
 {
@@ -8,10 +12,10 @@ Start a Release in Builds and pin a Version. Under the Build folder create `rele
   "sha256": "<pinned schematic digest>",
   "illustrations": {
     "ground-floor": {
-      "subject": "Entrance and stairs",
-      "alt": "Plan of the hall showing the stairs west of the door",
+      "subject": "Workshop",
+      "alt": "Cutaway of the workshop and its courtyard",
       "selection": { "layers": [0, 3] },
-      "view": "top-ortho",
+      "view": { "yaw": 145, "pitch": 36, "projection": "orthographic" },
       "size": [1600, 1600],
       "crop": "tight"
     },
@@ -48,6 +52,6 @@ node scripts/illustrate.ts "/path/to/workspace/builds/house" lift
 
 Use a unique stable asset ID across photographs and illustrations. In `release/writing.json`, set `page.explore[].asset` to the ID. Reuse the same ID in `page.usage.illustration.asset` with a descriptive `label`. Only one PNG is needed. Keep illustrations out of the Gallery.
 
-Add optional `markers` on the feature, each with a `title`, `text` and `x`, `y` target percentages from the top left of the **final cropped PNG**. Divide the target's pixel coordinates by the final width and height respectively and multiply by 100. Web positions the controls. Recheck every target, caption and alt description after changing geometry or framing.
+Add optional `markers` on the feature, each with a `title`, `text` and `x`, `y` target percentages from the top left of the **final cropped PNG**. Divide the target's pixel coordinates by the final width and height respectively and multiply by 100. Keep the title and detail short, for example **Workstation · Lectern**. Web positions the controls. Recheck every target, caption and alt description after changing geometry or framing.
 
 The generated PNG and its private record live beside the plans. Kit verifies the rendering inputs and exact file digest on reopen. Correct alt text in the plan without rerendering. To retire a selection, remove the entry and update its references. Generated files left behind are excluded. When switching Versions, revisit each selection against the new geometry before updating the Version and digest and regenerating.

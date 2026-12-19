@@ -162,10 +162,18 @@ describe('Windows layout', () => {
     expect(cacheDir('26.3', { ...windows, env: {} })).toBe('C:\\Users\\steve\\AppData\\Local\\tuff-kit\\26.3');
   });
 
-  it('looks in Prism Launcher and the official launcher under APPDATA', () => {
-    expect(launcherCandidates('26.3', windows).map((c) => c.path)).toEqual([
+  it('checks Prism Launcher and the official launcher under APPDATA first', () => {
+    expect(launcherCandidates('26.3', windows).slice(0,2).map((c) => c.path)).toEqual([
       'C:\\Users\\steve\\AppData\\Roaming\\PrismLauncher\\libraries\\com\\mojang\\minecraft\\26.3\\minecraft-26.3-client.jar',
       'C:\\Users\\steve\\AppData\\Roaming\\.minecraft\\versions\\26.3\\26.3.jar',
+    ]);
+  });
+
+  it('finds portable MultiMC under the user profile or Apps on the system drive', () => {
+    const pc = { ...windows, env: { ...windows.env, SystemDrive:'D:' } };
+    expect(launcherCandidates('26.4', pc).filter(c => c.launcher === 'MultiMC').map(c => c.path)).toEqual([
+      'C:\\Users\\steve\\MultiMC\\libraries\\com\\mojang\\minecraft\\26.4\\minecraft-26.4-client.jar',
+      'D:\\Apps\\MultiMC\\libraries\\com\\mojang\\minecraft\\26.4\\minecraft-26.4-client.jar',
     ]);
   });
 });

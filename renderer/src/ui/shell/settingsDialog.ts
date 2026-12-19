@@ -5,13 +5,14 @@
  * The status part follows the store while the dialog is open.
  */
 
-import type { WorkspaceStatus } from '../../preload/api.ts';
+import type { WorkspaceStatus, TuffkitApi, AISettingsAction } from '../../preload/api.ts';
 import { h } from '../dom.ts';
 import type { Modal } from '../modal.ts';
 import type { Toast } from '../shared/toast.ts';
 import type { WorkspaceStore } from '../workspace/store.ts';
 
 export interface SettingsContext {
+  readonly api: TuffkitApi;
   readonly store: WorkspaceStore;
   readonly modal: Modal;
   readonly toast: Toast;
@@ -29,6 +30,46 @@ function dirOf(status: WorkspaceStatus | undefined): string {
 /** Ready, with build scripts able to import buildkit: nothing left to do. */
 function allGood(status: WorkspaceStatus | undefined): boolean {
   return status?.state === 'ready' && status.buildkit.state === 'linked';
+}
+
+function releaseOptions(api:TuffkitApi) {
+  const key = h('input',{type:'password',autocomplete:'off','aria-label':'OpenAI API key',placeholder:'OpenAI API key'});
+  const save = h('button',{type:'button'},'Save and enable');
+  const remove = h('button',{type:'button'},'Remove key');
+  const enabled = h('input',{type:'checkbox'});
+  const toggle = h('label',{},enabled,' Automatically use API credits on new Release drafts');
+  const status = h('p',{role:'status',class:'dim'});
+  const root = h('div',{class:'settings-ai'},
+    h('div',{class:'cap'},'Release AI · OpenAI'),
+    h('p',{class:'dim'},'New drafts use up to two paid requests for scene and tour planning and editing. Kit sends excerpts of the Brief and Version notes, block locations, clear spaces, inventory summaries, draft copy and reduced images. Your key is encrypted in this profile.'),
+    status,toggle,h('div',{class:'settings-folder'},key,save,remove));
+  async function update(action:AISettingsAction) {
+    root.inert = true;
+    try {
+      const settings = await api.releaseSettings(action);
+      remove.hidden = toggle.hidden = !settings.configured;
+      enabled.checked = settings.automatic;
+      key.placeholder = settings.configured ? 'Replace OpenAI key' : 'OpenAI API key';
+      status.textContent = settings.configured ? 'Key saved · GPT-5.4' : 'Local drafts only';
+    } catch (e) {
+      if (action.kind === 'automatic') enabled.checked = !action.enabled;
+      status.textContent = (e as Error).message;
+    } finally { root.inert = false; }
+  }
+  save.onclick = () => {
+    const value = key.value;
+    key.value = '';
+    void update({kind:'save',key:value});
+  };
+  key.onkeydown = e => {
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); save.click(); }
+  };
+  enabled.onchange = () => void update({kind:'automatic',enabled:enabled.checked});
+  remove.onclick = () => {
+    if (window.confirm('Remove the saved key from this Kit profile?')) void update({kind:'remove'});
+  };
+  void update({kind:'status'});
+  return root;
 }
 
 export function openSettings(context: SettingsContext): void {
@@ -167,6 +208,7 @@ export function openSettings(context: SettingsContext): void {
       h('p', { class: 'dim settings-about' }, 'The private folder that holds ', h('code', {}, 'palettes/'), ' and ', h('code', {}, 'builds/'), '. The app watches ', h('code', {}, 'builds/'), ' for new Versions.'),
       statusBox,
       error,
+      releaseOptions(context.api),
     ],
     buttons: [
       { label: 'Close' },

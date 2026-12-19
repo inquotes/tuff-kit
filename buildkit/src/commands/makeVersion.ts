@@ -163,6 +163,14 @@ ${checks}
 ${warnings}- Schematic: ${versionFileName(f.build, f.number, 'schematic')} (sha256 ${sha(f.schematicBytes).slice(0, 16)})
 - build.ts: sha256 ${sha(f.script).slice(0, 16)}
 
+## Player experience
+
+<!-- AGENT: Describe this Version for someone showing it to another player. What is worth
+seeing, from where, and why? Give useful landmarks or bounds in merged Schematic cells
+(minimum corner = 0,0,0, +X east, +Y up, +Z south). If applicable, explain how to use it,
+the intended result and any important constraints. Distinguish intent from actual tests.
+Include relevant facts carried over from previous Versions. Omit private information. -->
+
 ## Which blocks went where, and why
 
 <!-- AGENT: the plan in a few lines. The role plan: each role, its blocks with their values, and the
@@ -186,7 +194,7 @@ export const makeVersionCommand: Command = {
     try {
       const made = await makeVersion(dir);
       io.stdout(
-        `Made ${versionDisplayName(made.report.build, made.number)}:\n  ${made.schematic}\n  ${made.notes}  <- fill in its two AGENT sections\n` +
+        `Made ${versionDisplayName(made.report.build, made.number)}:\n  ${made.schematic}\n  ${made.notes}  <- fill in its three AGENT sections\n` +
           `Checks: ${made.report.checks.map((c) => `${c.name} ok`).join(', ')}${made.report.warnings.length > 0 ? `; ${made.report.warnings.length} warning(s), see the notes` : ''}\n`,
       );
       return 0;

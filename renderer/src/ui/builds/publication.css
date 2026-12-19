@@ -29,8 +29,10 @@ dialog.publication {
 .publication code, .publication .hint, .publication figcaption { color:var(--text-dim); font-size:12px }
 .publication .problem { color:var(--danger) }
 .publication .warn { color:var(--warn) }
-.publication .pub-images,.publication .pub-tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr)); gap:14px }
+.publication .pub-tables { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr)); gap:14px }
 .publication figure { margin:12px 0 24px }
+.publication .pub-explore { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr)); gap:24px; margin-top:16px }
+.publication .pub-explore p { margin-bottom:18px }
 .publication .pub-frame { position:relative; background:var(--surface); border-radius:8px }
 .publication .pub-frame img { width:100%; display:block; border-radius:8px }
 .publication .pub-frame span { position:absolute; transform:translate(-50%,-50%); border:2px solid white; background:var(--rail); color:white; border-radius:50%; width:24px; line-height:20px; text-align:center }
@@ -44,3 +46,31 @@ dialog.publication {
 .publication td img { width:26px; height:26px; vertical-align:middle; margin-right:8px; image-rendering:pixelated }
 .publication .pub-checks label { display:flex; gap:10px; align-items:baseline; margin:14px 0 }
 .publication input[type=checkbox] { accent-color:var(--accent) }
+.publication .pub-loading { margin:12vh auto; max-width:440px; text-align:center }
+.publication progress { width:80%; height:8px; margin:18px; accent-color:var(--accent) }
+.publication .pub-next:not(:empty) { border-left:3px solid var(--accent); margin-top:18px; padding:4px 16px; background:var(--surface) }
+.publication .pub-meta { color:var(--text-dim); font-variant-numeric:tabular-nums }
+.publication .pub-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:12px; align-items:center }
+.publication .pub-field { display:grid; gap:6px; margin:10px 0; color:var(--text-dim); font-size:13px }
+.publication .pub-field :is(textarea,input),.publication select {
+  font:14px/1.5 var(--font); background:var(--surface); color:var(--text); padding:8px 10px;
+  border:1px solid var(--border); border-radius:6px; min-width:0; height:auto
+}
+.publication .pub-choice { display:inline-block; margin:4px 20px 4px 0 }
+.publication .pub-answer { display:flex; align-items:center; gap:10px; margin:14px 0 }
+.publication .pub-actions { position:sticky; top:-24px; background:var(--bg); padding:12px 0; z-index:1; display:flex; gap:8px; justify-content:flex-end; border-bottom:1px solid var(--border) }
+.publication .pub-overview { display:grid; grid-template-columns:minmax(0,1fr) min(29vw,300px); gap:clamp(16px,4vw,56px) }
+.publication .pub-intro h2 { font-size:28px; line-height:1.2 }
+.publication .pub-intro > p:not(.hint) { margin:18px 0 }
+.publication figure.pub-cover { margin:0; min-width:0 }
+.publication .pub-cover > img { display:block; width:100%; max-height:50vh; object-fit:contain; border-radius:8px; cursor:zoom-in }
+.publication .pub-images { display:flex; gap:6px; margin:8px 0; overflow:auto }
+.publication .pub-images button { background:transparent; padding:2px; border:2px solid transparent; min-width:50px; flex:1 }
+.publication .pub-images [aria-pressed=true] { border-color:var(--accent) }
+.publication .pub-images img { width:100%; height:60px; display:block; object-fit:cover; border-radius:3px }
+.publication .pub-zoom { padding:0; border:none; background:transparent; cursor:zoom-out }
+.publication .pub-zoom::backdrop { background:#05080de0 }
+.publication .pub-zoom img { display:block; max-width:90vw; max-height:90vh }
+@media (max-width:720px) {
+  .publication .pub-overview { grid-template-columns:minmax(0,1fr) }
+}

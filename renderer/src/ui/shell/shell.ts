@@ -186,7 +186,7 @@ export class Shell implements Navigation {
   }
 
   openSettings(): void {
-    openSettings({ store: this.store, modal: this.modal, toast: this.toast });
+    openSettings({ store: this.store, modal: this.modal, toast: this.toast, api:this.api });
   }
 
   // --- From the Viewer -------------------------------------------------------------------------

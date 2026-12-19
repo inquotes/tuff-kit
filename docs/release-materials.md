@@ -1,6 +1,8 @@
 # Preparing the Material Checklist
 
-Open **Materials** on the pinned Release. The JSON is the Build's private `release/materials.json`. Start with `{}`. Save a change, read the outstanding decisions, then repeat. Previous decisions can stay in the file when temporarily unused. Only reachable items leave the Build.
+Open **Materials** on the pinned Release. Kit drafts gathering stops, recipes, common substitutions and one-for-one transformations from the matching client and the materials in your Build. Review the suggested choices, then adjust starting supplies and quantities where needed. Unsupported placements and unresolved recipes still need a decision. **Copy agent prompt** on the Review tab covers these cases.
+
+For a partial draft or new starting supplies, save your edits and choose **Fill missing choices** in Materials. Kit keeps existing decisions and adds suggestions for newly required ingredients. **Edit JSON** opens the Build's private `release/materials.json` for advanced corrections. Previous decisions can stay in the file when temporarily unused. Only reachable items leave the Build.
 
 ## Check placements and setup
 

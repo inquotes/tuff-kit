@@ -10,7 +10,7 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 - [`buildkit/`](buildkit/): the library a build script calls to make a Schematic (building pieces, hard checks, the `.litematic` writer), and the `tuff-kit` command. Its [README](buildkit/README.md) is the API reference. See [ADR 0002](docs/adr/0002-buildkit-in-typescript.md).
 - [`skills/`](skills/): what an agent follows to turn a Brief into a build: `build` (the workflow) and `style-guide` (how builds should look).
 
-To prepare an existing Version for local handoff, choose **Release** in Builds. See [Preparing a Release](docs/publication.md) for the editor and agent workflow.
+To prepare an existing Version for local handoff, choose **Release** in Builds. Enable **Settings → Release AI** to use your OpenAI API key for automatic tour planning, writing and image review on new drafts. Use **Preview AI tour** to try new Explore images and copy on an existing unapproved draft. See [Preparing a Release](docs/publication.md) for data sharing, costs and the local workflow.
 
 ## What belongs in Git
 
@@ -120,7 +120,7 @@ pnpm studio "/path/to/workspace/builds/cabin" --collection favorites --version v
 
 The defaults are the newest readable Version, the Pinterest collection and Flower meadow. Use `--version v001` to pin a Version. For `--collection saved` or `--collection favorites`, `--shots` filters by saved name and the photo supplies its own scene. For generated collections, `--locations all` selects the nine built-ins. Their IDs are `meadow`, `spruce`, `cherry`, `lake`, `valley`, `autumn`, `winter`, `desert` and `garden`. With an up-to-date renderer build, `--no-build` skips recompilation.
 
-Landscapes fit Schematics up to 64 blocks along each axis. They assume the lowest layer sits on the ground and the original front faces south. A path follows an existing dirt path, steps or door, falling back to the middle. Scenery is generated locally for the photograph and never written into the Schematic.
+Landscapes fit Schematics with a footprint up to 64 × 64 blocks and a height up to 160 blocks. They assume the lowest layer sits on the ground and the original front faces south. A path follows an existing dirt path, steps or door, falling back to the middle. Scenery is generated locally for the photograph and never written into the Schematic.
 
 #### Studio locations
 

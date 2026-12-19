@@ -1,0 +1,38 @@
+import { app, safeStorage } from 'electron';
+import { join } from 'node:path';
+import { rm } from 'node:fs/promises';
+import { readJson, writeJson } from '../node/publication/files.ts';
+import type { AISettings, AISettingsAction } from '../preload/api.ts';
+
+type Saved = {encrypted:string;automatic:boolean};
+const path = () => join(app.getPath('userData'),'release-ai.json');
+
+async function available() {
+  return await safeStorage.isAsyncEncryptionAvailable() &&
+    (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text');
+}
+
+export async function releaseSettings(action:AISettingsAction):Promise<AISettings> {
+  const file = path();
+  if (action.kind === 'remove') await rm(file,{force:true});
+  let saved = await readJson<Saved>(file);
+  if (action.kind === 'save') {
+    if (!await available()) throw Error('Set up an OS credential store to save your API key.');
+    const key = action.key.trim();
+    if (!/^sk-[a-zA-Z0-9_-]{20,}$/.test(key)) throw Error('Enter a valid OpenAI API key.');
+    saved = {encrypted:(await safeStorage.encryptStringAsync(key)).toString('base64'),automatic:true};
+    await writeJson(file,saved);
+  }
+  if (action.kind === 'automatic' && saved) {
+    saved.automatic = action.enabled === true;
+    await writeJson(file,saved);
+  }
+  return {configured:!!saved,automatic:saved?.automatic === true};
+}
+
+export async function releaseKey(automatic:boolean) {
+  const saved = await readJson<Saved>(path());
+  if (!saved || (automatic && !saved.automatic)) return;
+  if (!await available()) throw Error('Credential store unavailable.');
+  return (await safeStorage.decryptStringAsync(Buffer.from(saved.encrypted,'base64'))).result;
+}

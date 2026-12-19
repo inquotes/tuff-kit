@@ -24,6 +24,13 @@ it('counts placements separately from occupied positions in the resolved volume'
   });
 });
 
+it('counts farmland and paths as dirt and crops as planting stock', () => {
+  const volume = row(['farmland'],['dirt_path'],['wheat'],['beetroots'],['carrots'],['potatoes']);
+  expect(survival(volume, () => true).quantities).toEqual({
+    dirt:2,wheat_seeds:1,beetroot_seeds:1,carrot:1,potato:1,
+  });
+});
+
 it('records supplies and mobs separately, reconciles setup entities and blocks duplicate adds', () => {
   const volume = {
     ...row(['chest']),

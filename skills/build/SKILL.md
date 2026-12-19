@@ -17,7 +17,7 @@ Your working directory is the tuff-kit checkout; every command below runs from t
 | `refs/` | The user. Reference pictures. |
 | `build.ts` | You. The script that makes the build with buildkit. |
 | `scratch/` | You, and `build.ts`'s `save()`. Work in progress and check Renders; never a Version. |
-| `<name>_vNNN.litematic`, `<name>_vNNN.notes.md` | `make-version` writes both; you then fill in the notes' two AGENT sections. |
+| `<name>_vNNN.litematic`, `<name>_vNNN.notes.md` | `make-version` writes both; you then fill in the notes' three AGENT sections. |
 | `<name>_vNNN.feedback.md` | The user, on that Version. |
 
 You write `build.ts`, anything in `scratch/`, and the notes of the one Version this Run makes. Everything else is read-only to you: `brief.md`, Feedback files, earlier Versions and their notes, the Palette in `<workspace>/palettes/`, and every file in the tuff-kit checkout. When buildkit has a bug or lacks a piece, work around it in `build.ts` with `setBlock` and `fill`, and tell the user about the gap at the end.
@@ -104,8 +104,9 @@ Run it once, at the end. It runs `build.ts` twice and writes `<name>_vNNN.litema
 
 Once a Version exists, this Run's building is over; anything you notice after that goes into the notes, never into a second Version.
 
-Then fill in the notes' two AGENT sections, replacing each `<!-- AGENT … -->` comment and leaving the facts above them alone:
+Then fill in the notes' three AGENT sections, replacing each `<!-- AGENT … -->` comment and leaving the facts above them alone:
 
+- **Player experience**. Give a self-contained account of what a player would want to see or do in this Version. Include any still-relevant details from earlier Versions. Name distinctive subjects and useful viewpoints or cut planes. Where helpful give points or inclusive bounds in merged Schematic coordinates (minimum corner = 0,0,0, +X east, +Y up, +Z south). For interactive work explain what the player does, what should happen, and any supplies, constraints or risks that change how to use it. Separate intended behavior from what was actually verified and flag unknowns. Skip inapplicable details. Keep private information out of these notes. Release AI may read excerpts.
 - **Which blocks went where, and why**: the plan from step 2 in a few lines, then the role plan of style-guide step 4 (each role, its blocks with their values, the value gaps between roles that touch), then the openings, the accent and every bridging block from outside the Palette with why. Name any principle the build departs from, and why.
 - **What changed since the last Version** (the heading names it, e.g. `What changed since cottage_v002`): for a start, "First Version." and the approach in two or three lines. For a revise, one line per Feedback item, saying what you did or why you didn't, then any other change and its reason. For a fresh take, how this approach differs from the earlier Versions. End this section with anything you saw in the last Renders and left as it is.
 

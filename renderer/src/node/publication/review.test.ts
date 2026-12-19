@@ -1,4 +1,4 @@
-﻿import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it } from 'vitest';
 import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -9,13 +9,17 @@ import { openSource, pinSource } from './source.ts';
 import { writeJson } from './files.ts';
 import { galleryState, saveGallery } from './gallery.ts';
 import { approve, correct, review, exportRelease } from './review.ts';
+import { createIllustrations } from './illustrations.ts';
+import { prepareExplore, prepareDraft, prepareGallery, starter, startDraft } from './prepare.ts';
+import { applyProposal, firstPass, propose } from './editor.ts';
+import { openAI, type Copy } from './openai.ts';
 
 const roots: string[] = [];
 afterEach(async () => {
   for (const dir of roots.splice(0)) await rm(dir, {recursive:true, force:true});
 });
 
-async function fixture() {
+async function fixture(side=1) {
   const root = await mkdtemp(join(tmpdir(), 'release-'));
   roots.push(root);
   const dir = join(root, 'tile');
@@ -24,8 +28,8 @@ async function fixture() {
   await mkdir(out, {recursive:true});
   await mkdir(join(release,'icons'), {recursive:true});
   const file = join(dir, 'tile_v001.litematic');
-  await writeFile(file, litematic([{ name:'floor', position:[0,0,0], size:[1,1,1],
-    table:[{name:'minecraft:air'}, {name:'minecraft:stone'}], cells:[1] }], {name:'Tile v001'}));
+  await writeFile(file, litematic([{ name:'floor', position:[0,0,0], size:[side,side,side],
+    table:[{name:'minecraft:air'}, {name:'minecraft:stone'}], cells:new Uint8Array(side**3).fill(1) }], {name:'Tile v001'}));
   const jar = join(root, 'client.jar');
   await writeFile(jar, zipSync({'version.json':strToU8('{"id":"26.3","world_version":5023}')}));
   const source = await pinSource(dir, 1, '26.3', jar);
@@ -45,6 +49,340 @@ async function fixture() {
   await save();
   return {dir, source, photo, file, save, writing};
 }
+
+const edited = (ids = ['hero']):Copy => ({
+  type:'architectural',note:'',reference:'',tasks:[],title:'Stone bench',category:'Workshop',summary:'Stone work surface',assumptions:'Bring tools.',
+  usage:'Test in a copy first.',questions:['Where should it face?'],explore:[],
+  photos:ids.map(id => ({id,alt:'View of ' + id})),
+});
+
+function simulated(...answers:unknown[]) {
+  const requests: {model:string;store:boolean;text:{format:{strict:boolean}};input:{content:{type:string;text?:string}[]}[]}[] = [];
+  const editor = openAI('sk-testing-only', async (_,init) => {
+    requests.push(JSON.parse(String(init?.body)));
+    const answer = answers.shift();
+    if (!answer) return new Response('sk-testing-only',{status:401});
+    return Response.json({status:'completed',usage:{input_tokens:100,output_tokens:10},
+      output:[{type:'message',content:[{type:'output_text',text:JSON.stringify(typeof answer==='function' ? answer(JSON.parse(requests.at(-1)!.input[0]!.content[0]!.text!)) : answer)}]}]});
+  });
+  return {editor,requests};
+}
+
+const direction = {landscape:'lake',light:'Clear day',views:[
+  {subject:'Playing surface',space:0,box:[0,0,0,2,2,2],pitch:90,from:'north',markers:[{block:'stone',at:[1,2,1]}]},
+]};
+const render = async ({size:[width,height]}:{size:[number,number]}) =>
+  encode({width,height,channels:4,data:new Uint8Array(width*height*4).fill(255)});
+interface DraftInput {page:{explore:{asset:string}[]}}
+function game({page}:DraftInput,ids?:string[]) {
+  const asset=page.explore[0]!.asset;
+  return {...edited(ids),type:'both',usage:'Take turns marking one square.',reference:asset,
+    note:'Leave the middle clear.',tasks:[{title:'Reset',steps:['Remove all pieces.']}],
+    explore:[{asset,title:'Playing surface',text:'Opening positions',alt:'Nine squares',markers:[{index:0,title:'Center',text:'Free space'}]}]};
+}
+
+it('uses rendered evidence to add Usage to a visual starter and keeps verification pending',async () => {
+  const {dir,source,photo} = await fixture(3);
+  for (const field of ['writing','gallery']) await rm(join(dir,'release',field+'.json'));
+  await writeFile(join(dir,'brief.md'),'Workshop bench\npassword: private-test');
+  await writeFile(join(dir,'tile_v001.notes.md'),'<!-- AGENT: draft hint -->\n'+ 'a'.repeat(15000)+'\n## Player experience\nTake turns.\n## Design\n');
+  const ids = ['overview','hero','approach','evening'];
+  const {editor,requests} = simulated(direction,(input:DraftInput)=>game(input,ids));
+  const run = () => firstPass(source,editor,() => 'data:image/png;base64,dGVzdA==',async (_,scene) => {
+    expect(scene).toMatchObject(direction);
+    const files = ids.map(id => 'v001_tile_lakeside_standard_'+id+'.png');
+    for (const file of files) await writeFile(join(dir,'exports','v001',file),await readFile(photo));
+    return files;
+  },render);
+  expect(await run()).toContain('AI prepared');
+  await run();
+  expect(requests.map(r => r.model)).toEqual(['gpt-5.4','gpt-5.4']);
+  expect(requests.every(r => r.store === false && r.text.format.strict)).toBe(true);
+  expect(JSON.stringify(requests)).toContain('Workshop bench');
+  expect(JSON.stringify(requests)).toContain('Take turns.');
+  expect(JSON.stringify(requests)).toContain('locations');
+  expect(JSON.stringify(requests[1]!.input)).not.toContain('Playing surface');
+  expect(JSON.parse(requests[1]!.input[0]!.content[0]!.text!).bounds).toEqual({stone:[0,0,0,2,2,2]});
+  expect(JSON.stringify(requests)).not.toMatch(/draft hint|private-test|sk-testing-only|client\.jar|\.litematic/);
+  expect(requests[1]!.input[0]!.content.filter(c => c.type === 'input_image')).toHaveLength(5);
+  expect(editor.usage.usd).toBeCloseTo(0.0008,7);
+  const result = await review(dir);
+  expect(result.manifest.gallery.photos).toEqual(ids);
+  expect(result.manifest.explore?.[0]).toMatchObject({title:'Playing surface',markers:[{title:'Center',x:50,y:expect.closeTo(50,1)}]});
+  expect(result.writing.page.usage).toMatchObject({text:'Take turns marking one square.',note:'Leave the middle clear.',
+    tasks:[{title:'Reset',steps:['Remove all pieces.']}],illustration:{asset:result.manifest.explore![0]!.asset},verification:{inGame:'pending'}});
+  expect(result.writing.evidence.questions).toHaveLength(2);
+  expect(result.approved).toBe(false);
+});
+
+it('stages new art for an existing draft, validates the selection and preserves previous plans on apply',async()=>{
+  const {dir,source}=await fixture(3);
+  const {editor}=simulated(direction,game,direction,(input:DraftInput)=>({...game(input),reference:'bogus'}),direction,game);
+  const preview=()=>propose(source,editor,()=> 'image',undefined,{render});
+  const first=await preview();
+  expect((await review(dir)).manifest.explore).toBeUndefined();
+  const folder=join(dir,'release','illustrations');
+  expect(await readdir(folder)).toEqual([]);
+  await applyProposal(dir,first);
+  const old=(await review(dir)).manifest.explore![0]!.asset;
+  await expect(preview()).rejects.toThrow(/validation/);
+  expect((await review(dir)).manifest.explore![0]!.asset).toBe(old);
+  const next=await preview();
+  await applyProposal(dir,next);
+  const page=(await review(dir)).manifest;
+  expect(page.explore![0]!.asset).not.toBe(old);
+  expect(page.usage?.illustration?.asset).toBe(page.explore![0]!.asset);
+  expect(await readdir(folder)).toContain('before-'+page.explore![0]!.asset+'.json');
+  await expect(applyProposal(dir,first)).rejects.toThrow(/changed/);
+});
+
+it('omits redundant images, keeps a visual page free of Usage and respects that decision on reopen', async()=>{
+  const {dir,source}=await fixture(3);
+  const {editor,requests}=simulated(direction,{...edited(),usage:'',questions:[]});
+  const proposed=await propose(source,editor,()=> 'image',undefined,{render});
+  expect(requests[0]!.input[0]!.content[0]!.text).toContain('One block');
+  await applyProposal(dir,proposed);
+  await prepareDraft(source,async()=>[],render);
+  const {manifest,writing}=await review(dir);
+  expect(manifest.usage).toBeUndefined();
+  expect(manifest.explore).toBeUndefined();
+  expect(writing.autoExplore).toBe(false);
+  expect(Object.keys(manifest.assets)).toEqual(['hero']);
+  expect(await readdir(join(dir,'release','illustrations'))).toEqual([]);
+});
+
+it('keeps a local view when image review fails and does not spend again on reopening',async()=>{
+  const {dir,source}=await fixture(3);
+  for (const field of ['writing','gallery']) await rm(join(dir,'release',field+'.json'));
+  const {editor,requests}=simulated(direction);
+  const run=()=>firstPass(source,editor,()=> 'image',async()=>[],render);
+  expect(await run()).toContain('local draft');
+  expect((await review(dir)).manifest.explore?.[0]?.asset).toBe('floor-cutaway');
+  await run();
+  expect(requests).toHaveLength(2);
+});
+
+it('rejects an unknown pin and stays local when the notes change before apply',async()=>{
+  const {dir,source}=await fixture(3);
+  const {editor}=simulated(direction,(input:DraftInput)=>{
+    const copy=game(input);
+    copy.explore[0]!.markers[0]!.index=8;
+    return copy;
+  },direction,game);
+  const preview=()=>propose(source,editor,()=> 'image',undefined,{render});
+  await expect(preview()).rejects.toThrow(/validation/);
+  const pending=await preview();
+  await writeFile(join(dir,'tile_v001.notes.md'),'## Player experience\nRevised rules.');
+  await expect(applyProposal(dir,pending)).rejects.toThrow(/changed/);
+  expect((await review(dir)).manifest.explore).toBeUndefined();
+});
+
+it('keeps a local draft on API failure without retrying or surfacing response bodies',async () => {
+  const {dir,source} = await fixture();
+  for (const field of ['writing','gallery']) await rm(join(dir,'release',field+'.json'));
+  const {editor,requests} = simulated();
+  const run = () => firstPass(source,editor,() => '',async () => []);
+  const message = await run();
+  expect(message).toContain('local draft');
+  expect(message).not.toContain('sk-testing-only');
+  await run();
+  expect(requests).toHaveLength(1);
+  expect((await review(dir)).manifest.title).toBe('Tile');
+});
+
+it('previews copy without writing, guards credit and rejects invalid or stale suggestions',async () => {
+  const {dir,source,writing,save} = await fixture();
+  const {editor} = simulated(edited(['hero','hero']),{...edited(),approval:true},edited());
+  const preview = () => propose(source,editor,() => 'thumbnail');
+  await expect(preview()).rejects.toThrow(/validation/);
+  await expect(preview()).rejects.toThrow(/invalid draft/);
+  const changes = await preview();
+  expect(changes.writing.page.title).toBe('Stone bench');
+  expect(changes.writing.page.credits).toEqual(writing.page.credits);
+  expect((await review(dir)).manifest.title).toBe('Tile');
+  writing.page.title = 'Hand edited';
+  await save();
+  await expect(applyProposal(dir,changes)).rejects.toThrow(/changed/);
+  expect((await review(dir)).manifest.title).toBe('Hand edited');
+});
+
+it('does not infer player instructions from suggestive names or a collection of parts',async()=>{
+  const {source}=await fixture(3);
+  const volume=source.volume;
+  const names=['hopper','furnace','chest','lever'];
+  const states=[volume.states[0]!,...names.map(id=>({name:'minecraft:'+id,properties:{}}))];
+  const cells=volume.cells.map((_,i)=>1+i%names.length);
+  const draft=starter({...source,dir:join(source.dir,'automatic-smelter'),volume:{...volume,cells,states}});
+  expect(draft.page.usage).toBeUndefined();
+  expect(draft.page.category).toBe('Build');
+  expect(draft.page.archetypes).toEqual(['architectural']);
+  expect(draft.evidence.questions).toEqual([]);
+});
+
+it('starts from just a Version, shoots once and keeps later edits on reopen', async () => {
+  const {dir,source,file} = await fixture();
+  await rm(join(dir,'release'),{recursive:true});
+  const pinned = await startDraft(file,1,{client:source.jar});
+  let shoots = 0;
+  const shoot = async () => {
+    shoots++;
+    const files = ['hero','approach','overview','evening'].map(id => 'v001_tile_lakeside_standard_' + id + '.png');
+    for (const name of files) await writeFile(join(dir,'exports','v001',name),await readFile(join(dir,'exports','v001','v001_tile_lakeside_custom.png')));
+    return files;
+  };
+  await prepareDraft(pinned,shoot);
+  const first = await review(dir);
+  expect(first.manifest.gallery.photos).toEqual(['hero','approach','overview','evening']);
+  expect(first.manifest.explore?.[0]).toMatchObject({asset:'overview'});
+  first.writing.page.explore![0]!.title = 'Custom tour';
+  expect(first.writing.page.title).toBe('Tile');
+  expect(first.writing.page.credits).toEqual([]);
+  expect(first.approved).toBe(false);
+  first.writing.page.title = 'Hand edited';
+  await correct(pinned,first.editToken,'writing',first.writing);
+  await prepareDraft(pinned,shoot);
+  expect((await review(dir)).manifest.title).toBe('Hand edited');
+  expect((await review(dir)).manifest.explore?.[0]?.title).toBe('Custom tour');
+  expect(shoots).toBe(1);
+});
+
+it('adds Explore to a previous starter with custom photo IDs, preserving edits and mixed Usage', async () => {
+  const {dir,source,writing,save} = await fixture();
+  writing.evidence.claims[0]!.source = 'Pinned Schematic';
+  writing.page.title = 'A revised title';
+  writing.page.archetypes.push('technical');
+  Object.assign(writing.page,{usage:{text:'My instructions'}});
+  await save();
+  const state = await galleryState(source);
+  state.photos[0]!.id = 'photo-1';
+  await saveGallery(source,state);
+  const noShoot = async () => { throw Error('Gallery already exists'); };
+  await prepareDraft(source,noShoot);
+  const {manifest} = await review(dir);
+  expect(manifest.explore?.[0]?.asset).toBe('photo-1');
+  expect(manifest.title).toBe('A revised title');
+  expect(manifest.usage?.text).toBe('My instructions');
+  writing.page.archetypes = ['technical'];
+  await save();
+  await prepareDraft(source,noShoot);
+  expect((await review(dir)).manifest.explore).toBeUndefined();
+});
+
+it('keeps a usable tour on render failure without leaving broken plans or overriding an opt-out', async () => {
+  const {dir,source,writing,save} = await fixture(3);
+  writing.evidence.claims[0]!.source = 'Pinned Schematic';
+  await save();
+  const fail = async () => { throw Error('Renderer unavailable'); };
+  expect(await prepareDraft(source,fail,fail)).toContain('Renderer unavailable');
+  const first = await review(dir);
+  expect(first.errors).toEqual([]);
+  expect(first.manifest.explore?.[0]?.asset).toBe('hero');
+  expect(await readdir(join(dir,'release','illustrations'))).toEqual([]);
+  await correct(source,first.editToken,'writing',{...writing,autoExplore:false});
+  await prepareDraft(source,fail,fail);
+  expect((await review(dir)).manifest.explore).toBeUndefined();
+});
+
+it('exports the exact illustrated plan, never the private preference or the plan source', async () => {
+  const {dir,source,writing,save} = await fixture(3);
+  Object.assign(writing,{autoExplore:true});
+  await save();
+  const fail = async () => { throw Error('Unexpected render'); };
+  await prepareDraft(source,fail,async ({size:[width,height]}) =>
+    encode({width,height,channels:4,data:new Uint8Array(width*height*4).fill(255)}));
+  const first = await review(dir);
+  expect(first.errors).toEqual([]);
+  expect(first.manifest.explore?.[0]?.asset).toBe('floor-cutaway');
+  expect(first.manifest).not.toHaveProperty('autoExplore');
+  await approve(dir,first.token,first.checks);
+  await prepareDraft(source,fail,fail);
+  const files = await readdir(await exportRelease(dir));
+  expect(files).toContain('illustration-floor-cutaway.png');
+  expect(files).not.toContain('plans.json');
+});
+
+it('replaces legacy plans only on request and preserves writing, previous files and verification',async()=>{
+  const {dir,source,writing,save}=await fixture(3);
+  const old={asset:'floor-plan',name:'Explore',title:'Old plan',text:'Earlier caption'};
+  Object.assign(writing,{autoExplore:true});
+  Object.assign(writing.page,{explore:[old],usage:{text:'Keep this.'}});
+  await save();
+  const render=async ({size:[width,height]}:{size:[number,number]})=>
+    encode({width,height,channels:4,data:new Uint8Array(width*height*4).fill(255)});
+  await createIllustrations(source,{'floor-plan':{subject:'Old',alt:'Old',view:'top-ortho',
+    selection:{layers:[0,2]},size:[3,3],crop:'tight'}},render,async()=>{});
+  await prepareExplore(source,render);
+  const before=await review(dir);
+  expect(before.manifest.explore).toEqual([old]);
+  await expect(prepareExplore(source,render,'stale')).rejects.toThrow(/Recheck/);
+  await expect(prepareExplore(source,async()=>{throw Error('failed');},before.editToken)).rejects.toThrow('failed');
+  expect((await review(dir)).manifest.explore).toEqual([old]);
+  await prepareExplore(source,render,before.editToken);
+  const after=await review(dir);
+  expect(after.errors).toEqual([]);
+  expect(after.manifest.explore?.[0]?.asset).toBe('floor-cutaway');
+  expect(after.manifest.usage?.text).toBe('Keep this.');
+  const folder=join(dir,'release','illustrations');
+  expect(JSON.parse(await readFile(join(folder,'before-interiors.json'),'utf8')).writing.page.explore).toEqual([old]);
+  expect(await readdir(folder)).toContain('illustration-floor-plan.png');
+});
+
+it('rejects a narrated pin or numbered Usage, accepting a short label without moving its target',async()=>{
+  const {dir,source,writing,save}=await fixture();
+  writing.page.archetypes.push('technical');
+  const marker={title:'Input',text:'Chest',x:45,y:33};
+  Object.assign(writing.page,{usage:{text:'Load items.'},explore:[
+    {asset:'hero',name:'Explore',title:'Hall',text:'Smelting',markers:[marker]}]});
+  await save();
+  const draft=(text:string,usage:string)=>({...edited(),usage,
+    explore:[{asset:'hero',alt:'Hall',title:'Hall',text:'Furnace bank',markers:[{index:0,title:'Input',text}]}]});
+  const narrated=draft('Chest','Load items.');
+  narrated.explore[0]!.text='A B C D E F G H I J K L M N O P Q R S';
+  const {editor,requests}=simulated(narrated,draft('The entrance is here.','Load items.'),draft('Upper chest','1. Load items.'),
+    draft('Upper chest','Load the chest.'));
+  const preview=()=>propose(source,editor,()=> 'preview');
+  await expect(preview()).rejects.toThrow(/caption/);
+  await expect(preview()).rejects.toThrow(/labels/);
+  await expect(preview()).rejects.toThrow(/Usage/);
+  expect((await preview()).writing.page.explore![0]!.markers![0]).toEqual({...marker,text:'Upper chest'});
+  expect((await review(dir)).writing.page.usage?.text).toBe('Load items.');
+  expect(JSON.stringify(requests[0])).toContain('One view per idea');
+});
+
+it('uses a complete Studio set for a partial draft and leaves edited sections untouched', async () => {
+  const {dir,photo,source} = await fixture();
+  const gallery = join(dir,'release','gallery.json');
+  await rm(gallery);
+  const sections = async () => Promise.all(['writing','materials'].map(name => readFile(join(dir,'release',name + '.json'),'utf8')));
+  const before = await sections();
+  for (const id of ['overview','evening','approach','hero'])
+    await writeFile(join(dir,'exports','v001','v001_tile_lakeside_standard_' + id + '.png'),await readFile(photo));
+  await prepareDraft(source,async () => { throw Error('Already have photos'); });
+  expect((await review(dir)).manifest.gallery.photos).toEqual(['hero','approach','overview','evening']);
+  expect(await sections()).toEqual(before);
+  const saved = await readFile(gallery,'utf8');
+  const scene = {landscape:'lake',light:'Golden hour'} as const;
+  await expect(prepareGallery(source,async () => [],scene,'outdated')).rejects.toThrow(/Gallery changed/);
+  await expect(prepareGallery(source,async () => [],scene)).rejects.toThrow(/hero/);
+  expect(await readFile(gallery,'utf8')).toBe(saved);
+});
+
+it('keeps a failed shoot recoverable and does not regenerate approved work', async () => {
+  const {dir,source} = await fixture();
+  const gallery = join(dir,'release','gallery.json');
+  const saved = await readFile(gallery);
+  await rm(gallery);
+  const fail = async () => { throw Error('Studio failed'); };
+  expect(await prepareDraft(source,fail)).toContain('Studio failed');
+  expect((await review(dir)).manifest.title).toBe('Tile');
+  await writeFile(gallery,saved);
+  const r = await review(dir);
+  await approve(dir,r.token,r.checks);
+  await rm(gallery);
+  expect(await prepareDraft(source,fail)).toBeUndefined();
+  expect((await review(dir)).approved).toBe(false);
+  await expect(readFile(gallery)).rejects.toMatchObject({code:'ENOENT'});
+});
 
 it('blocks open questions, binds approval to warning review and prevents a stale editor action', async () => {
   const {dir, writing, save} = await fixture();

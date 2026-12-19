@@ -110,7 +110,10 @@ export function landscapeReach([w,h,d]: Vec3, photo: Photo, world = false) {
 
 export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.size)): BlockVolume {
   const [w, h, d] = build.size;
-  if (!w || !h || !d || Math.max(w, h, d) > 64) throw new Error('Landscapes fit builds up to 64 × 64 × 64 blocks.');
+  // Height only extends the foreground towards the camera. Keep a separate
+  // bound on it since the largest diagonal field grows quadratically.
+  if (!w || !h || !d || Math.max(w, d) > 64 || h > 160)
+    throw new Error('Landscapes fit a 64 × 64 footprint up to 160 blocks tall.');
   const winter = photo.landscape === 'winter';
   const desert = photo.landscape === 'desert';
   const courtyard = photo.landscape === 'garden';

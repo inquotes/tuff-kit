@@ -31,7 +31,12 @@ function placement({ name, properties: p }: BlockState): Counts | undefined {
     if (!['bottom', 'top', 'double'].includes(p.type ?? '')) return;
     return { [id]: p.type === 'double' ? 2 : 1 };
   }
-  if (['lava', 'moving_piston', 'spawner', 'bedrock', 'barrier', 'structure_void', 'light', 'farmland', 'dirt_path'].includes(id)) return;
+  if (['lava', 'moving_piston', 'spawner', 'bedrock', 'barrier', 'structure_void', 'light'].includes(id)) return;
+  if (id === 'farmland' || id === 'dirt_path') return { dirt:1 };
+  if (id === 'wheat') return { wheat_seeds:1 };
+  if (id === 'beetroots') return { beetroot_seeds:1 };
+  if (id === 'carrots') return { carrot:1 };
+  if (id === 'potatoes') return { potato:1 };
   if (id.startsWith('potted_')) return { flower_pot: 1, [id.slice(7)]: 1 };
   if (id.endsWith('_candle_cake') || id === 'candle_cake') return { cake: 1, [id.slice(0,-5)]: 1 };
   for (const key of ['candles', 'layers', 'eggs', 'pickles', 'flower_amount', 'segment_amount']) {
@@ -105,23 +110,8 @@ export function survival(volume: BlockVolume, known: (item: string) => boolean, 
     }
     for (const [item, n] of Object.entries(cost)) quantities[item] = (quantities[item] ?? 0) + count * n;
   }
-  const supplies: Counts = {}, detected: Counts = {}, entities: Counts = {};
-  let dropped = 0;
-  for (const { nbt } of [...volume.blockEntities.values(), ...volume.entities]) {
-    const contents = nbt.Items ?? nbt.items;
-    if (Array.isArray(contents)) for (const entry of contents) {
-      const stack = parseItemStack(entry);
-      if (stack) add(supplies, stack.id.replace(/^minecraft:/, ''), stack.count);
-    }
-  }
-  for (const { id } of volume.entities) {
-    const type = id.replace(/^minecraft:/, '');
-    if (type === 'item') dropped++;
-    else if (/^(?:hopper_|chest_|furnace_|tnt_)?minecart$/.test(type)) {
-      add(detected, type, 1);
-      add(quantities, type, 1);
-    } else add(entities, type, 1);
-  }
+  const {supplies,detected,entities,dropped}=inventoryCounts(volume);
+  for (const [id,count] of Object.entries(detected)) add(quantities,id,count);
   const edited = new Set<string>();
   for (const { id, kind, quantity, reason } of options.setup ?? []) {
     if (edited.has(id)) errors.push(id + ': duplicate setup decision');
@@ -138,4 +128,24 @@ export function survival(volume: BlockVolume, known: (item: string) => boolean, 
   if (Object.keys(supplies).length || dropped) warnings.push('Inventory contents and loose items excluded. Confirm starting supplies.');
   if (Object.keys(entities).length) warnings.push('Review other entities and explain player-supplied mobs or add setup items.');
   return { occupied, waterlogged, water, quantities, states, supplies, detected, entities, dropped, errors, warnings };
+}
+
+export function inventoryCounts(volume:BlockVolume) {
+  const supplies: Counts = {}, detected: Counts = {}, entities: Counts = {};
+  let dropped = 0;
+  for (const { nbt } of [...volume.blockEntities.values(), ...volume.entities]) {
+    const contents = nbt.Items ?? nbt.items;
+    if (Array.isArray(contents)) for (const entry of contents) {
+      const stack = parseItemStack(entry);
+      if (stack) add(supplies, stack.id.replace(/^minecraft:/, ''), stack.count);
+    }
+  }
+  for (const { id } of volume.entities) {
+    const type = id.replace(/^minecraft:/, '');
+    if (type === 'item') dropped++;
+    else if (/^(?:hopper_|chest_|furnace_|tnt_)?minecart$/.test(type)) {
+      add(detected, type, 1);
+    } else add(entities, type, 1);
+  }
+  return {supplies,detected,entities,dropped};
 }

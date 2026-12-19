@@ -31,6 +31,14 @@ export function cacheDir(version: string, environment: Machine = currentEnvironm
   return cacheDirFor(version, environment);
 }
 
+/** Release preparation needs to try the next installation if a jar has the wrong data version. */
+export function localClientCandidates(version: string, machine: Machine = currentEnvironment()): ClientJar[] {
+  return [
+    ...launcherCandidates(version, machine).map(({path}) => ({version, path, origin:'launcher' as const})),
+    {version, path:path.join(cacheDir(version, machine), 'client.jar'), origin:'cache'},
+  ];
+}
+
 /**
  * Finds the client jar for a Target version: the explicit path, then launcher
  * folders, then tuff-kit's cache, then a download from Mojang into the cache.
@@ -47,21 +55,19 @@ export async function locateClientJar(
     return { version, path: file, origin: 'flag' };
   }
 
-  const candidates = launcherCandidates(version, environment);
+  const candidates = localClientCandidates(version, environment);
   for (const candidate of candidates) {
-    if (await isFile(candidate.path)) return { version, path: candidate.path, origin: 'launcher' };
+    if (await isFile(candidate.path)) return candidate;
   }
 
-  const cached = path.join(cacheDir(version, environment), 'client.jar');
-  if (await isFile(cached)) return { version, path: cached, origin: 'cache' };
-
   if (options.allowDownload === false) {
-    const searched = [...candidates.map((c) => c.path), cached].map((p) => `  ${p}`).join('\n');
+    const searched = candidates.map(c => `  ${c.path}`).join('\n');
     throw new Error(
       `Couldn't find the Minecraft ${version} client jar, and downloading is turned off. ` +
         `Install ${version} in a launcher, or pass --client-jar <path>. Looked in:\n${searched}`,
     );
   }
+  const cached = path.join(cacheDir(version, environment), 'client.jar');
   const download = await findClientDownload(version, environment.fetch);
   await downloadVerified(download, cached, environment.fetch, options.onProgress);
   return { version, path: cached, origin: 'download' };

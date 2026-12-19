@@ -145,6 +145,11 @@ dialog.settings {
   flex: 1;
   min-width: 0;
 }
+.settings-ai { margin-top:18px; border-top:1px solid var(--border); padding-top:14px }
+.settings-ai p { margin:8px 0; line-height:1.5 }
+.settings-ai input[type=checkbox] { accent-color:var(--accent); vertical-align:middle }
+.settings-ai .settings-folder { margin-top:12px; flex-wrap:wrap }
+.settings-ai input[type=password] { min-width:125px; padding:6px; color:var(--text); background:var(--bg); border:1px solid var(--border); border-radius:4px }
 .settings-about {
   margin: 6px 0 10px;
 }

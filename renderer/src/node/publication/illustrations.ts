@@ -1,4 +1,4 @@
-import { lstat, readFile } from 'node:fs/promises';
+import { lstat, readFile, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { encode } from 'fast-png';
 import { decodePng } from '../../core/atlas/png.ts';
@@ -9,7 +9,7 @@ import { directory, hash, readJson, validId, writeAtomic, writeJson } from './fi
 import type { Asset, ReleaseSource } from './source.ts';
 
 type Source = Pick<ReleaseSource, 'dir' | 'version' | 'sha256' | 'volume'> & { draft: { clientHash: string } };
-interface Plan {
+export interface Plan {
   subject: string;
   alt: string;
   selection: Cutaway;
@@ -20,7 +20,7 @@ interface Plan {
 interface Plans { version: string; sha256: string; illustrations: Record<string, Plan> }
 interface RenderRecord { inputs: string; sha256: string; changed: boolean }
 
-function cropImage(plan: Plan, png: Uint8Array) {
+export function cropImage(plan: Plan, png: Uint8Array) {
   const { width, height, pixels } = decodePng(png);
   if (width !== plan.size[0] || height !== plan.size[1]) throw Error('Unexpected Render size.');
   let left = width, top = height, right = 0, bottom = 0;
@@ -54,7 +54,7 @@ function cropImage(plan: Plan, png: Uint8Array) {
 }
 
 const folder = (source: Source) => join(source.dir, 'release', 'illustrations');
-async function load(source: Source) {
+export async function loadPlans(source: Source) {
   const dir = await directory(folder(source));
   const plans = await readJson<Plans>(join(dir, 'plans.json'));
   if (plans && (plans.version !== source.version || plans.sha256 !== source.sha256)) {
@@ -83,8 +83,83 @@ function target(source: Source, id: string, plan: Plan) {
   return { file, path, inputs, record: path + '.json' };
 }
 
-export async function renderIllustrations(source: Source, render: (plan: Plan) => Promise<Uint8Array>, only?: string) {
-  const plans = await load(source);
+export type RenderPlan = (plan: Plan) => Promise<Uint8Array>;
+
+export type StagedArt = {
+  prior:Plans | undefined;
+  selected:Record<string,{plan:Plan; png:Uint8Array}>;
+};
+
+/** Install only images reviewed in the proposal. Never render again on apply. */
+export async function installArt(source:Source, art:StagedArt, writing:unknown, save:()=>Promise<void>) {
+  const {prior,selected}=art;
+  const dir=folder(source);
+  const current=async()=>JSON.stringify(await loadPlans(source))===JSON.stringify(prior);
+  if (!await current()) throw Error('Illustrations changed. Recheck the draft.');
+  const entries=Object.entries(selected);
+  if (!entries.length) return save();
+  const outputs=entries.map(([id,{plan,png}])=>({...target(source,id,plan),png}));
+  const plans:Plans={version:source.version,sha256:source.sha256,
+    illustrations:Object.fromEntries(entries.map(([id,item])=>[id,item.plan]))};
+  return install(source,plans,outputs,current,{prior,writing,save});
+}
+
+/** Render all views before installing the set. On explicit legacy upgrades
+ * keep the old images and plans available for recovery. */
+export async function createIllustrations(source: Source, illustrations: Record<string,Plan>, render: RenderPlan,
+  check:()=>Promise<void>, upgrade?:{writing:unknown; save:()=>Promise<void>}) {
+  const prior = await loadPlans(source);
+  if (prior && !upgrade) return false;
+  if (upgrade && (!prior || !Object.entries(prior.illustrations).every(([id,p])=>
+    ['floor-plan','upper-plan'].includes(id) && p.view==='top-ortho' && !illustrations[id])))
+    throw Error('Only the original overhead plans can be replaced here.');
+  const outputs = [];
+  for (const [id,plan] of Object.entries(illustrations)) {
+    const {path,record,inputs} = target(source,id,plan);
+    const png = cropImage(plan,await render(plan));
+    outputs.push({path,record,png,inputs});
+  }
+  await check();
+  const plans:Plans = {version:source.version,sha256:source.sha256,illustrations};
+  await install(source,plans,outputs,async()=>JSON.stringify(await loadPlans(source))===JSON.stringify(prior),
+    upgrade && {...upgrade,prior,backup:'before-interiors.json'});
+  return true;
+}
+
+async function install(source:Source,plans:Plans,
+  outputs:{path:string;record:string;png:Uint8Array;inputs:string}[],current:()=>Promise<boolean>,
+  upgrade?:{prior:Plans|undefined; writing:unknown; save:()=>Promise<void>; backup?:string}) {
+  const file=join(folder(source),'plans.json');
+  const prior=upgrade?.prior;
+  const added:string[]=[];
+  async function create(path:string,data:string|Uint8Array) {
+    await writeFile(path,data,{flag:'wx'});
+    added.push(path);
+  }
+  try {
+    for (const {path,record,png,inputs} of outputs) {
+      await create(path,png);
+      await create(record,JSON.stringify({inputs,sha256:hash(png),changed:false}));
+    }
+    if (!await current()) throw Error('Illustrations changed. Recheck the draft.');
+    if (upgrade && prior) {
+      const backup=upgrade.backup ?? 'before-'+Object.keys(plans.illustrations)[0]+'.json';
+      await create(join(folder(source),backup),JSON.stringify({plans:prior,writing:upgrade.writing},null,2));
+      await writeJson(file,plans);
+    } else await create(file,JSON.stringify(plans,null,2)+'\n');
+    try { await upgrade?.save(); }
+    catch (error) {
+      if (prior) await writeJson(file,prior);
+      throw error;
+    }
+  } catch (error) {
+    for (const path of added) await rm(path,{force:true});
+    throw error;
+  }
+}
+
+export async function renderIllustrations(source: Source, render: RenderPlan, only?: string) {
+  const plans = await loadPlans(source);
   if (!plans || !Object.keys(plans.illustrations).length) throw Error('Save selections in release/illustrations/plans.json first.');
   if (only && !Object.hasOwn(plans.illustrations, only)) throw Error('Unknown illustration: ' + only);
   for (const [id, plan] of Object.entries(plans.illustrations)) {
@@ -102,7 +177,7 @@ export async function renderIllustrations(source: Source, render: (plan: Plan) =
 export async function readIllustrations(source: Source) {
   const assets: Record<string, Asset> = {}, files: Record<string, string> = {};
   const errors: string[] = [], warnings: string[] = [];
-  const plans = await load(source).catch((e: Error) => {
+  const plans = await loadPlans(source).catch((e: Error) => {
     errors.push(e.message);
     return undefined;
   });

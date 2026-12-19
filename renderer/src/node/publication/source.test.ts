@@ -4,14 +4,16 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { zipSync, strToU8 } from 'fflate';
 import { litematic, type TestRegion } from '../../core/schematic/test-litematic.ts';
-import { openSource, pinSource } from './source.ts';
+import { openSource, pinSource, readDraft } from './source.ts';
+import { startDraft } from './prepare.ts';
+import { publicationPrompt } from './guidance.ts';
 
 const roots: string[] = [];
 afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
-async function fixture() {
+async function fixture(dataVersion=5023) {
   const root = await mkdtemp(join(tmpdir(), 'publication-'));
   roots.push(root);
   const dir = join(root, '3-huts');
@@ -19,11 +21,34 @@ async function fixture() {
   const jar = join(root, 'client.jar');
   await writeFile(jar, zipSync({'version.json': strToU8('{"id":"26.3","world_version":5023}')}));
   const region: TestRegion = { name: 'floor', position: [0,0,0], size: [2,1,1], table: [{name:'minecraft:air'}, {name:'minecraft:stone'}], cells:[1,1] };
-  const bytes = litematic([region, {...region, name:'air', cells:[1,0]}], {name:'3 Huts v001'});
+  const bytes = litematic([region, {...region, name:'air', cells:[1,0]}], {name:'3 Huts v001',dataVersion});
   const file = join(dir, '3-huts_v001.litematic');
   await writeFile(file, bytes);
   return {dir, jar, file, bytes};
 }
+
+it('explains a mismatched client and only starts a draft with matching game files', async () => {
+  const {dir,file,jar} = await fixture(5136);
+  await expect(startDraft(file,1,{selected:jar})).rejects.toMatchObject({
+    requirement:'Minecraft Java 26.4',message:expect.stringContaining('26.3'),
+  });
+  expect(await readDraft(dir)).toBeUndefined();
+  await writeFile(jar, zipSync({'version.json': strToU8('{"id":"26.4","world_version":5136}')}));
+  expect((await startDraft(file,1,{selected:jar})).java).toBe('26.4');
+  await rm(jar);
+  await expect(startDraft(file,1)).rejects.toMatchObject({requirement:'Minecraft Java 26.4'});
+});
+
+it('chooses a valid permanent ID, gives the agent an exact pin and requires an explicit Version switch', async () => {
+  const {file,jar,dir} = await fixture();
+  const source = await startDraft(file,1,{client:jar});
+  expect(source.draft.id).toBe('build-3-huts');
+  const prompt = publicationPrompt(source);
+  for (const term of [dir,source.sha256,'v001','writing.json','materials.json','Studio','review()','Never run a Build'])
+    expect(prompt).toContain(term);
+  await expect(startDraft(file,2,{client:jar})).rejects.toThrow(/Version changed/);
+  expect((await openSource(dir)).version).toBe('v001');
+});
 
 it('pins a stable ID and counts merged cells, even after another Version arrives', async () => {
   const {dir, jar, bytes} = await fixture();

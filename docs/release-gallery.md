@@ -1,6 +1,8 @@
 # Choosing the Release gallery
 
-Use Studio to export PNGs from the Version pinned in the Release. A saved composition can be reopened and rendered in Studio, but the editor must choose the actual export. When there are no exports, open Studio for the same Version, export a shot and reopen the Release. Keep Studio's filename and folder layout.
+**Release** starts with a cover, approach, overview and low angle. Kit reuses a single unambiguous set of standard Studio exports for the selected Version and landscape. Otherwise it picks a landscape from the block palette and shoots the four views with matching preset lighting. Review the images and descriptions before approval.
+
+In **Gallery**, choose a landscape and light, then **Shoot four photos** to replace the selection. **Match each view** uses each preset's lighting. The original PNGs remain available in Studio. To customize individual views, open Studio, export PNGs for the pinned Version and reopen Release. Keep Studio's filename and folder layout.
 
 1. Choose one landscape and compare the thumbnails, full export names and hash prefixes. Check that the scene actually matches. A custom terrain and a built-in landscape can share a name.
 2. Add the exact exports you want. Name each new photo with a stable ID such as `entrance` and write descriptive alt text. IDs start with a lowercase letter and use lowercase letters, digits and single hyphens. The first photo is the cover. Move photos to change the order.

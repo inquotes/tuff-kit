@@ -2,7 +2,28 @@ import { expect, it } from 'vitest';
 import { rawIngredients } from './recipes.ts';
 import { zipSync } from 'fflate';
 import { openZip } from '../../../core/assets/zip.ts';
-import { resolveRecipes } from './recipes.ts';
+import { resolveRecipes, suggestRecipes } from './recipes.ts';
+
+it('drafts reachable sourcing decisions and leaves unknown items for review', () => {
+  const archive = {
+    'recipe/stick': {type:'minecraft:crafting_shapeless', ingredients:['#minecraft:planks'], result:{id:'minecraft:stick',count:4}},
+    'recipe/stick_alt': {type:'minecraft:crafting_shapeless', ingredients:['minecraft:bamboo'], result:{id:'minecraft:stick'}},
+    'tags/item/planks': {values:['minecraft:oak_planks','minecraft:spruce_planks']},
+    'recipe/spruce_planks': {type:'minecraft:crafting_shapeless', ingredients:['minecraft:spruce_log'], result:{id:'minecraft:spruce_planks',count:4}},
+  };
+  const assets = openZip(zipSync(Object.fromEntries(Object.entries(archive).map(([key, json]) =>
+    ['data/minecraft/' + key + '.json', Buffer.from(JSON.stringify(json))]))), 'synthetic');
+  const quantities = {stick:4, stripped_spruce_log:3};
+  const options = suggestRecipes(assets, quantities, () => true);
+  expect(resolveRecipes(assets, quantities, options, () => true).raw).toEqual({spruce_log:4});
+  expect(options.bases).toEqual(['spruce_log']);
+  const existing = {bases:['stick']};
+  const filled = suggestRecipes(assets, quantities, () => true, existing);
+  expect(filled.bases).toEqual(['stick','spruce_log']);
+  expect(filled.choices).toEqual({});
+  expect(existing).toEqual({bases:['stick']});
+  expect(suggestRecipes(assets,{mystery:1},()=>true).bases).not.toContain('mystery');
+});
 
 it('pools shared inputs across different depths and keeps indirect demand after checking', () => {
   const items = {

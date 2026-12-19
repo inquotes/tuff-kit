@@ -6,12 +6,14 @@
 import { clipboard, dialog, ipcMain, shell, type BrowserWindow, type OpenDialogOptions } from 'electron';
 import { StudioFiles } from './studio.ts';
 import { publication } from './publication.ts';
+import { releaseSettings } from './releaseSettings.ts';
 import { Channel, type OpenVersionResult, type PromptResult, type WorkspaceChange, type WorkspaceStatus } from '../preload/api.ts';
 import { PICTURE_TYPES } from '../node/workspace/builds.ts';
 import type { FamilyCache } from './families.ts';
 import type { WorkspaceService } from './workspaceService.ts';
 
 export interface WorkspaceIpcContext {
+  readonly clientJar?: string;
   readonly window: () => BrowserWindow | undefined;
   readonly service: WorkspaceService;
   readonly families: FamilyCache;
@@ -29,7 +31,14 @@ export function sendWorkspaceChange(window: BrowserWindow | undefined, change: W
 export function registerWorkspaceHandlers(context: WorkspaceIpcContext): void {
   const { service } = context;
   const studio = new StudioFiles(service);
-  ipcMain.handle(Channel.publication, (_, ref, action) => publication(service, ref, action, pick));
+  ipcMain.handle(Channel.releaseSettings, (event,action) => {
+    if (event.senderFrame !== context.window()?.webContents.mainFrame) throw Error('Unknown settings window.');
+    return releaseSettings(action);
+  });
+  ipcMain.handle(Channel.publication, (event, ref, action) => {
+    if (event.senderFrame !== context.window()?.webContents.mainFrame) throw Error('Unknown Release window.');
+    return publication(service, ref, action, pick, context.clientJar);
+  });
   ipcMain.handle(Channel.studioLoad, (_, ref) => studio.load(ref));
   ipcMain.handle(Channel.studioSave, (_, ref, photo, replace) => studio.save(ref, photo, replace === true));
   ipcMain.handle(Channel.studioExport, (_, ref, output, png) => studio.export(ref, output, png));

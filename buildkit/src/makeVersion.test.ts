@@ -1,15 +1,16 @@
 // make-version end to end: a real Workspace, real build scripts run by node, the real catalog.
 // Skipped when the Target version's client jar isn't installed.
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { homedir, tmpdir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parseLitematic } from '../../renderer/src/core/schematic/index.ts';
+import { localClientCandidates } from '../../renderer/src/node/gamefiles/index.ts';
 import { initWorkspace } from '../../renderer/src/node/workspace/index.ts';
 import { main, type CommandIo } from './cli.ts';
 import { makeVersion, VersionRefused } from './commands/makeVersion.ts';
 
-const JAR = join(homedir(), 'MultiMC/libraries/com/mojang/minecraft/26.3/minecraft-26.3-client.jar');
+const hasClient = localClientCandidates('26.3').some(client => existsSync(client.path));
 const CHECKOUT = resolve(import.meta.dirname, '..', '..');
 
 const SCRIPT = `import { openBuild } from 'buildkit';
@@ -22,7 +23,7 @@ __EXTRA__
 await b.save();
 `;
 
-describe.skipIf(!existsSync(JAR))('make-version', () => {
+describe.skipIf(!hasClient)('make-version', () => {
   let workspace: string;
   const build = (name: string, extra = '', palette = 'tudor'): string => {
     const dir = join(workspace, 'builds', name);
@@ -64,6 +65,7 @@ describe.skipIf(!existsSync(JAR))('make-version', () => {
     expect(notes).toContain('- Palette: tudor (strict: false): cobblestone, spruce');
     expect(notes).toMatch(/- Size: 7 x \d+ x 7 \(W x H x D\); the Brief allows 7 x 8 x 7/);
     expect(notes).toMatch(/by Family: spruce \d+, cobblestone \d+/);
+    expect(notes).toContain('## Player experience');
     expect(notes).toContain('## Which blocks went where, and why');
     expect(notes).toContain('## What changed since the last Version');
     expect(notes).toContain('each role, its blocks with their values');

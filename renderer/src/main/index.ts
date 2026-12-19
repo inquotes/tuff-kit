@@ -227,6 +227,7 @@ void workspace.start();
 app.on('quit', () => workspace.close());
 
 registerWorkspaceHandlers({
+  clientJar: launch?.clientJarPath,
   window: () => window,
   service: workspace,
   families: new FamilyCache(async () => {

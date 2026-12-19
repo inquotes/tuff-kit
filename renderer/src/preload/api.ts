@@ -13,14 +13,24 @@ import type { GalleryEdits, GalleryState } from '../node/publication/gallery.ts'
 import type { Draft } from '../node/publication/source.ts';
 import type { Review } from '../node/publication/review.ts';
 
+export interface AISettings {configured:boolean; automatic:boolean}
+export type AISettingsAction = {kind:'status'|'remove'} | {kind:'save';key:string} | {kind:'automatic';enabled:boolean};
+
 export type PublicationAction =
+  | { kind:'ai'|'planAI'|'discardAI'|'applyAI'|'interiors'; token:string }
+  | { kind: 'prepare'; switchFrom?: number; chooseJar?: boolean }
+  | { kind: 'shoot'; token: string; scene: import('../node/publication/prepare.ts').Scene }
   | { kind: 'status' | 'review' | 'prompt' | 'folder' | 'gallery' | 'export' }
-  | { kind: 'pin'; id: string; java: string; chooseJar: boolean }
   | { kind: 'photos'; edits: GalleryEdits }
+  | { kind: 'suggestMaterials'; token: string }
   | { kind: 'correct'; field: 'writing'|'materials'; token: string; value: unknown }
   | { kind: 'approve'; token: string; checked: string[] };
 
 export interface PublicationResult {
+  clientNeeded?: string;
+  canceled?: boolean;
+  ai?: AISettings;
+  proposal?: Omit<import('../node/publication/editor.ts').Proposal,'art'> & {views?:Record<string,{image:string;alt:string}>};
   draft?: Draft;
   review?: Review;
   gallery?: GalleryState;
@@ -383,6 +393,7 @@ export interface TuffkitApi {
   /** Asks where to save (native dialog) and writes the PNG there. */
   saveImage(png: Uint8Array, suggestedName: string, source?: string): Promise<SaveImageResult>;
   publication(ref: VersionRef, action: PublicationAction): Promise<PublicationResult>;
+  releaseSettings(action:AISettingsAction):Promise<AISettings>;
   studioLoad(ref: StudioRef): Promise<{
     bytes: Uint8Array; name: string; photos: SavedPhoto[]; warnings: string[]; landscapes: string[];
     gameFiles?: {targetVersion:string; jarBytes:Uint8Array; jar:ClientJar; clientHash:string};
@@ -465,6 +476,7 @@ export const Channel = {
   saveImage: 'tuffkit:save-image',
   studioLoad: 'tuffkit:studio-load',
   publication: 'tuffkit:publication',
+  releaseSettings: 'tuffkit:release-settings',
   terrainCache: 'tuffkit:terrain-cache',
   studioTerrain: 'tuffkit:studio-terrain',
   studioSave: 'tuffkit:studio-save',

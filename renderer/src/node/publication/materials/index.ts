@@ -7,7 +7,7 @@ import { parseVersionJson } from '../../gamefiles/version.ts';
 import type { ReleaseSource } from '../source.ts';
 import { directory, hash } from '../files.ts';
 import { survival } from './survival.ts';
-import { resolveRecipes } from './recipes.ts';
+import { resolveRecipes, suggestRecipes } from './recipes.ts';
 import { prepareDisplays } from './display.ts';
 
 export { rawIngredients, type Item } from './recipes.ts';
@@ -16,14 +16,26 @@ export { validateMaterialOptions, type MaterialOptions } from './options.ts';
 type MaterialSource = Pick<ReleaseSource, 'dir' | 'volume' | 'jar' | 'java' | 'dataVersion' | 'sha256'> &
   { draft: Pick<ReleaseSource['draft'], 'clientHash'> };
 
-export async function prepareMaterials(source: MaterialSource, options: MaterialOptions = {}) {
+async function verifiedAssets(source: MaterialSource) {
   const bytes = await readFile(source.jar);
   const assets = openZip(bytes, source.jar);
   const client = parseVersionJson(readText(assets, 'version.json') ?? '', source.jar);
   const clientHash = hash(bytes);
   if (clientHash !== source.draft.clientHash || client.id !== source.java || client.dataVersion !== source.dataVersion)
     throw Error('Material client differs from the pinned Target version. Recheck the draft.');
+  return {assets, clientHash, client};
+}
 
+export async function suggestMaterials(source: MaterialSource, prior: MaterialOptions = {}) {
+  validateMaterialOptions(prior);
+  const {assets} = await verifiedAssets(source);
+  const known = (id:string) => assets.has('assets/minecraft/items/' + id + '.json') || !!prior.display?.[id]?.icon;
+  const counts = survival(source.volume,known,prior);
+  return {...prior,...suggestRecipes(assets,counts.quantities,known,prior)};
+}
+
+export async function prepareMaterials(source: MaterialSource, options: MaterialOptions = {}) {
+  const {assets, clientHash, client} = await verifiedAssets(source);
   const errors: string[] = [];
   try { validateMaterialOptions(options); }
   catch (e) {

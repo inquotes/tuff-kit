@@ -38,11 +38,15 @@ export function launcherCandidates(version: string, machine: Machine): Candidate
   const official = (root: string) => p.join(root, 'versions', version, `${version}.jar`);
 
   if (machine.platform === 'win32') {
-    // MultiMC on Windows is a portable folder anywhere on disk, so it can't be found.
+    // MultiMC is portable. Probe common locations without scanning the disk.
+    const drive = machine.env.SystemDrive;
+    const root = drive && /^[a-z]:$/i.test(drive) ? drive + '\\' : p.parse(machine.home).root;
     const appData = dirFromEnv(machine, 'APPDATA', p.join(machine.home, 'AppData', 'Roaming'));
     return [
       { launcher: 'Prism Launcher', path: library(p.join(appData, 'PrismLauncher')) },
       { launcher: 'Minecraft Launcher', path: official(p.join(appData, '.minecraft')) },
+      { launcher: 'MultiMC', path: library(p.join(machine.home, 'MultiMC')) },
+      { launcher: 'MultiMC', path: library(p.join(root, 'Apps', 'MultiMC')) },
     ];
   }
   const home = machine.home;

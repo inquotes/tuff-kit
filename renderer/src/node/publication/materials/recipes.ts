@@ -93,7 +93,7 @@ function slots(recipe: ClientRecipe): Ingredient[] {
   }
 }
 
-function ingredientResolver(assets: AssetSource, substitutions: Record<string, string>) {
+function ingredientResolver(assets: AssetSource, substitutions: Record<string, string>, prefer?: string[]) {
   function members(value: string, ancestors: string[]): string[] {
     if (!value.startsWith('#')) return [value.replace(/^minecraft:/, '')];
     if (ancestors.includes(value)) throw Error('Ingredient tag cycle at ' + value);
@@ -106,6 +106,11 @@ function ingredientResolver(assets: AssetSource, substitutions: Record<string, s
     const entries = typeof slot === 'string' ? [slot] : slot;
     const key = entries.map(s => s.replace('minecraft:', '')).join('|');
     const alternatives = [...new Set(entries.flatMap(value => members(value, [])))];
+    if (prefer && alternatives.length > 1 && !substitutions[key]) {
+      const pick = prefer.find(id => alternatives.includes(id)) ??
+        alternatives.find(id => !id.startsWith('stripped_') && /_(log|stem)$/.test(id));
+      if (pick) substitutions[key] = pick;
+    }
     const selected = alternatives.length === 1 ? alternatives[0] : substitutions[key];
     if (!selected || !alternatives.includes(selected)) {
       throw Error('Choose substitutions["' + key + '"] from ' + alternatives.join(', '));
@@ -116,8 +121,35 @@ function ingredientResolver(assets: AssetSource, substitutions: Record<string, s
 
 /** Traverse only reachable inputs. An unresolved decision stays a blocker, never an inferred base. */
 export function resolveRecipes(assets: AssetSource, quantities: Counts, options: RecipeOptions, known: (id: string) => boolean) {
+  return traverse(assets,quantities,options,known);
+}
+
+// Practical gathering stops, including traded items. Never turn an arbitrary
+// missing recipe into a base just to make validation pass.
+const gathered = new Set(`stone cobblestone cobbled_deepslate deepslate granite diorite andesite calcite
+  tuff dripstone_block sand red_sand gravel clay_ball dirt rooted_dirt grass_block mud end_stone netherrack
+  soul_soil soul_sand smooth_basalt sulfur cinnabar moss_block pale_moss_block vine short_grass azalea
+  oxeye_daisy orange_tulip bell wheat sugar_cane bamboo kelp carrot potato beetroot_seeds wheat_seeds ice packed_ice
+  honeycomb leather string wool white_wool slime_ball feather flint coal redstone lapis_lazuli emerald diamond
+  iron_ingot copper_ingot gold_ingot quartz amethyst_shard glowstone_dust ink_sac bone_meal nether_wart
+  prismarine_shard prismarine_crystals gunpowder blaze_rod snowball cactus cocoa_beans`.split(/\s+/));
+
+export function suggestRecipes(assets: AssetSource, quantities: Counts, known: (id: string) => boolean, prior: RecipeOptions = {}) {
+  const options = {
+    bases:[...prior.bases ?? []], choices:{...prior.choices},
+    transformations:{...prior.transformations}, substitutions:{...prior.substitutions},
+  };
+  const woods = Object.keys(quantities).sort((a,b) => quantities[b]! - quantities[a]!)
+    .flatMap(id => id.match(/^(?:stripped_)?(\w+)_(?:log|planks|wood|stem|hyphae)$/)?.[1] ?? []);
+  const prefer = ['coal','sand','sandstone','red_sandstone','bamboo_block','cobblestone','soul_sand','white_wool',
+    ...[...woods,'oak','spruce'].flatMap(w => ['log','stem','planks','slab'].map(s => w + '_' + s))];
+  traverse(assets,quantities,options,known,prefer);
+  return options;
+}
+
+function traverse(assets: AssetSource, quantities: Counts, options: RecipeOptions, known: (id: string) => boolean, prefer?: string[]) {
   const byOutput = indexRecipes(assets);
-  const ingredient = ingredientResolver(assets, options.substitutions ?? {});
+  const ingredient = ingredientResolver(assets, options.substitutions ?? {},prefer);
   const bases = new Set(options.bases);
   const queue = new Set(Object.keys(quantities));
   const items: Record<string, Item> = {};
@@ -126,6 +158,22 @@ export function resolveRecipes(assets: AssetSource, quantities: Counts, options:
   for (const id of queue) {
     try {
       if (!itemId(id) || !known(id)) throw Error('Unknown item for the selected client');
+      if (prefer && !bases.has(id) && !options.transformations?.[id] && !options.choices?.[id]) {
+        const recipes = byOutput.get(id);
+        const weather = /^(exposed|weathered|oxidized)_(.*copper.*)$/.exec(id);
+        if (id.startsWith('stripped_') && known(id.slice(9))) {
+          options.transformations![id] = {input:id.slice(9),reason:'Strip each block with an axe.'};
+        } else if (weather && !recipes?.has(id)) {
+          const input = weather[2] === 'copper' ? 'copper_block' : weather[2]!;
+          if (known(input)) options.transformations![id] = {input,reason:'Allow each block to weather to the ' + weather[1] + ' stage.'};
+        } else if (gathered.has(id) || /_(log|leaves|stem)$/.test(id)) {
+          bases.add(id);
+          options.bases!.push(id);
+        } else if (recipes && recipes.size > 1) {
+          const name = [id,id + '_from_moss_block',id + '_from_oxeye_daisy',id + '_from_orange_tulip'].find(n => recipes.has(n));
+          if (name) options.choices![id] = name;
+        }
+      }
       const choice = options.choices?.[id];
       const transformation = options.transformations?.[id];
       const quantity = quantities[id];

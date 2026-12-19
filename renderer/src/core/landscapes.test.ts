@@ -109,7 +109,15 @@ describe('photograph landscapes', () => {
     for (let x = 0; x < 9; x++) expect(ground(x, 3)).toBe(0);
   });
 
+  it('keeps terrain at ground level for a tall farm', () => {
+    const build:BlockVolume = { ...house(), size:[9,144,6], cells:new Uint32Array(9 * 144 * 6) };
+    const field = landscapeVolume(build);
+    expect(field.size[1]).toBe(36);
+    expect(field.origin[1]).toBe(-1);
+  });
+
   it('rejects oversized landscapes before allocating the field', () => {
     expect(() => landscapeVolume({ ...house(), size: [65, 1, 1] })).toThrow(/64/);
+    expect(() => landscapeVolume({ ...house(), size: [1, 161, 1] })).toThrow(/160/);
   });
 });

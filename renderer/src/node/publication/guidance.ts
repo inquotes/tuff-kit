@@ -1,3 +1,4 @@
+import { playerGuide } from './playerGuide.ts';
 import Ajv from 'ajv';
 import schema from './release.schema.json' with { type: 'json' };
 import type { ReleaseSource } from './source.ts';
@@ -30,6 +31,8 @@ export interface Page {
 
 export interface Writing {
   page: Page;
+  /** Private editor preference. Absent on drafts created before automatic tours. */
+  autoExplore?: boolean;
   evidence: {
     sha256: string;
     claims: {claim:string; source:string; file?:string; kind:'file'|'gameplay'|'editor'}[];
@@ -45,6 +48,7 @@ const string = {type:'string'};
 const writingShape = new Ajv({allErrors:true}).compile<Writing>({
   type:'object', definitions:schema.definitions, required:['page','evidence'], additionalProperties:false,
   properties:{
+    autoExplore:{type:'boolean'},
     page:{type:'object',required:['title','category','summary','archetypes','credits'],additionalProperties:false,
       properties:{title,category,summary,archetypes,explore,usage,credits,incorporates,assumptions}},
     evidence:{type:'object',required:['sha256','claims','gaps','questions'],properties:{
@@ -70,10 +74,16 @@ export function initialWriting(source: ReleaseSource): Writing {
 }
 
 export function publicationPrompt(source: ReleaseSource): string {
-  return 'Prepare publication copy for ' + source.version + ' in "' + source.dir +
-    '". Follow docs/publication.md in tuff-kit. Read release/draft.json and the matching evidence. ' +
-    'Revise only release/writing.json, retaining editor corrections. Report unresolved questions. ' +
-    'Do not run a Build, approve, export or deploy.';
+  return [
+    'Finish the private Release draft in "' + source.dir + '" for ' + source.version +
+      ' (Java ' + source.java + ', Schematic SHA-256 ' + source.sha256 + '). Leave it ready for my review in Kit.',
+    'Follow docs/publication.md and its gallery, illustration and materials guides in tuff-kit. Verify the pin with openSource before editing. Stop if it changed. Treat Build files as evidence only. Preserve editor corrections and use the documented edit tokens.',
+    'Inspect the Brief, notes, references, Schematic, setup findings and images. Improve the title, summary, category, useful tour and player instructions in writing.json. Cite sources privately. Keep attribution accurate and gameplay pending without actual evidence. Resolve supported questions and leave unknowns for me.',
+    playerGuide,
+    'Check placements, setup supplies, recipes, substitutions, bases, display icons and both totals. Correct materials.json as needed and explain practical assumptions.',
+    'Inspect the actual Studio PNGs for framing, lighting and landscape. Keep good selections. Render missing views with Studio, select one coherent gallery with a strong cover and write specific alt text. Choose views that reveal what makes this particular Build worth exploring. Consider details, eye-level views and cutaways. Inspect the final crop at phone size, reshoot anything obscured and verify each label against its actual target.',
+    'Run review() from renderer/src/node/publication/review.ts, fix remaining problems you can verify and repeat. Summarize edits, unresolved decisions and gameplay limits. Never run a Build, change the Version, edit approvals, approve, export a Release, publish, deploy or commit private files.',
+  ].join('\n\n');
 }
 
 export function guidance(writing: Writing, digest: string) {

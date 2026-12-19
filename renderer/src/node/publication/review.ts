@@ -120,8 +120,8 @@ async function assemble(dir: string, preview?: Preview) {
     'Identity, Java compatibility, measurements, authors and independent Build references are accurate.',
     'The gallery, framing, descriptions, markers and captions match this Version.',
     'Quantities, setup items, substitutions and Raw Ingredients are practical.',
-    ...(manifest.archetypes.includes('architectural') ? ['Players can understand the layout, access and usable space.'] : []),
-    ...(manifest.archetypes.includes('technical') ? ['Placement, setup, operation, supplies, capacity and known problems are covered wherever relevant. Claims match the evidence.'] : []),
+    ...(manifest.archetypes.includes('architectural') ? ['The images show what makes this Build worth exploring.'] : []),
+    ...(manifest.archetypes.includes('technical') ? ['Players can tell what to do, what to expect and which limitations matter. Claims match the evidence.'] : []),
     ...warnings,
   ];
   const result = {
