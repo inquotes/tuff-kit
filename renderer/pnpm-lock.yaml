@@ -18,6 +18,9 @@ importers:
       '@types/three':
         specifier: ^0.187.0
         version: 0.187.0
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
       electron:
         specifier: ^45.6.1
         version: 45.6.1(supports-color@7.2.0)

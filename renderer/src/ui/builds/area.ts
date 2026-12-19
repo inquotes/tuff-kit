@@ -16,6 +16,7 @@
 import type { TuffkitApi, VersionRef, WorkspaceBuild, WorkspaceEvent, WorkspaceSnapshot } from '../../preload/api.ts';
 import { versionFileName, versionId } from '../../core/workspace/names.ts';
 import { h } from '../dom.ts';
+import { openPublication } from './publication.ts';
 import type { Modal } from '../modal.ts';
 import { code, type Toast } from '../shared/toast.ts';
 import type { AreaContext, BuildsRequest, Navigation } from '../shell/areas.ts';
@@ -318,6 +319,7 @@ export class BuildsArea {
           },
           open: () => void this.openInViewer(ref),
           studio: () => this.nav.openStudio(ref),
+          release: () => openPublication(this.api, ref, () => this.nav.openStudio(ref)),
         }),
       );
       if (version.number === selected && detail !== undefined) rows.push(detail);

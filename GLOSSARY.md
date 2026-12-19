@@ -58,6 +58,17 @@ _Avoid_: revision, iteration, draft, generation
 My notes on one Version, which the next Run reads and acts on.
 _Avoid_: correction, review, comments
 
+## Publication
+
+**Release**:
+The approved player-facing content and files for one existing Version, ready for local handoff to Web. A draft stays private in the Build folder.
+
+**Revision**:
+One numbered approval of a Build's Release. Corrected media or copy can advance the revision without changing the Schematic Version.
+
+**Raw Ingredients**:
+The base resources needed for outstanding survival items, combining shared recipe demand before rounding each batch.
+
 ## Rendering
 
 **View**:

@@ -25,6 +25,7 @@ const api: TuffkitApi = {
   saveImage: (png, suggestedName, source) => ipcRenderer.invoke(Channel.saveImage, png, suggestedName, source),
   terrainCache: (id, entry) => ipcRenderer.invoke(Channel.terrainCache, id, entry),
   studioLoad: ref => ipcRenderer.invoke(Channel.studioLoad, ref),
+  publication: (ref, action) => ipcRenderer.invoke(Channel.publication, ref, action),
   studioTerrain: (ref, action) => ipcRenderer.invoke(Channel.studioTerrain, ref, action),
   studioSave: (ref, photo, replace) => ipcRenderer.invoke(Channel.studioSave, ref, photo, replace),
   studioExport: (ref, output, png) => ipcRenderer.invoke(Channel.studioExport, ref, output, png),

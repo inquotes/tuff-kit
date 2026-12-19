@@ -23,6 +23,7 @@ export class ShotSession {
   constructor(args: ShotArgs) {
     this.args = args;
     this.request = {
+      cutaway: args.cutaway,
       studio: args.studio,
       meadow: args.meadow,
       views: args.renders.map((r) => r.view),

@@ -1,0 +1,440 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Tuff Builds Release 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "id",
+    "revision",
+    "title",
+    "category",
+    "summary",
+    "archetypes",
+    "schematic",
+    "assets",
+    "gallery",
+    "items",
+    "credits"
+  ],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "id": {
+      "$ref": "#/definitions/id"
+    },
+    "revision": {
+      "$ref": "#/definitions/count"
+    },
+    "title": {
+      "$ref": "#/definitions/text"
+    },
+    "category": {
+      "$ref": "#/definitions/text"
+    },
+    "summary": {
+      "$ref": "#/definitions/text"
+    },
+    "archetypes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": ["architectural", "technical"]
+      },
+      "uniqueItems": true
+    },
+    "schematic": {
+      "$ref": "#/definitions/schematic"
+    },
+    "assets": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/definitions/id"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/asset"
+      }
+    },
+    "gallery": {
+      "$ref": "#/definitions/gallery"
+    },
+    "explore": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/feature"
+      }
+    },
+    "usage": {
+      "$ref": "#/definitions/usage"
+    },
+    "items": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/definitions/itemId"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/item"
+      }
+    },
+    "assumptions": {
+      "$ref": "#/definitions/text"
+    },
+    "credits": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/credit"
+      }
+    },
+    "incorporates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/incorporation"
+      }
+    }
+  },
+  "if": {
+    "properties": {
+      "archetypes": {
+        "type": "array",
+        "contains": {
+          "const": "technical"
+        }
+      }
+    }
+  },
+  "then": {
+    "required": ["usage"],
+    "properties": {
+      "usage": {
+        "type": "object",
+        "required": ["verification"]
+      }
+    }
+  },
+  "definitions": {
+    "text": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "itemId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "imageName": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]*\\.(webp|png|jpg)$"
+    },
+    "schematic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "bytes", "sha256", "version", "java", "width", "height", "depth", "blocks"],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*\\.litematic$"
+        },
+        "bytes": {
+          "$ref": "#/definitions/count"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^v[0-9]{3,}$"
+        },
+        "java": {
+          "$ref": "#/definitions/text"
+        },
+        "width": {
+          "$ref": "#/definitions/count"
+        },
+        "height": {
+          "$ref": "#/definitions/count"
+        },
+        "depth": {
+          "$ref": "#/definitions/count"
+        },
+        "blocks": {
+          "$ref": "#/definitions/count"
+        }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "alt", "file", "bytes", "sha256"],
+      "properties": {
+        "kind": {
+          "enum": ["photo", "illustration"]
+        },
+        "alt": {
+          "$ref": "#/definitions/text"
+        },
+        "file": {
+          "$ref": "#/definitions/imageName"
+        },
+        "bytes": {
+          "$ref": "#/definitions/count"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    },
+    "gallery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["landscape", "photos"],
+      "properties": {
+        "landscape": {
+          "$ref": "#/definitions/id"
+        },
+        "photos": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/definitions/id"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "title", "text", "asset"],
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/text"
+        },
+        "title": {
+          "$ref": "#/definitions/text"
+        },
+        "text": {
+          "$ref": "#/definitions/text"
+        },
+        "asset": {
+          "$ref": "#/definitions/id"
+        },
+        "markers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["x", "y", "title", "text"],
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "title": {
+                "$ref": "#/definitions/text"
+              },
+              "text": {
+                "$ref": "#/definitions/text"
+              }
+            }
+          }
+        }
+      }
+    },
+    "usage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": {
+          "$ref": "#/definitions/text"
+        },
+        "note": {
+          "$ref": "#/definitions/text"
+        },
+        "illustration": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["asset", "label"],
+          "properties": {
+            "asset": {
+              "$ref": "#/definitions/id"
+            },
+            "label": {
+              "$ref": "#/definitions/text"
+            }
+          }
+        },
+        "tasks": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["title", "steps"],
+            "properties": {
+              "title": {
+                "$ref": "#/definitions/text"
+              },
+              "steps": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/definitions/text"
+                }
+              }
+            }
+          }
+        },
+        "verification": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["summary", "evidence", "inGame"],
+          "properties": {
+            "summary": {
+              "$ref": "#/definitions/text"
+            },
+            "evidence": {
+              "$ref": "#/definitions/text"
+            },
+            "inGame": {
+              "enum": ["pending", "partial", "tested"]
+            }
+          }
+        }
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recipe"],
+      "properties": {
+        "quantity": {
+          "$ref": "#/definitions/count"
+        },
+        "display": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "stack", "icon"],
+          "properties": {
+            "name": {
+              "$ref": "#/definitions/text"
+            },
+            "stack": {
+              "$ref": "#/definitions/count"
+            },
+            "icon": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["file", "bytes", "sha256"],
+              "properties": {
+                "file": {
+                  "$ref": "#/definitions/imageName"
+                },
+                "bytes": {
+                  "$ref": "#/definitions/count"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
+          }
+        },
+        "recipe": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "required": ["yield", "inputs"],
+          "properties": {
+            "yield": {
+              "$ref": "#/definitions/count"
+            },
+            "inputs": {
+              "type": "object",
+              "minProperties": 1,
+              "propertyNames": {
+                "$ref": "#/definitions/itemId"
+              },
+              "additionalProperties": {
+                "$ref": "#/definitions/count"
+              }
+            }
+          }
+        }
+      },
+      "if": {
+        "anyOf": [
+          {
+            "required": ["quantity"]
+          },
+          {
+            "properties": {
+              "recipe": {
+                "type": "null"
+              }
+            }
+          }
+        ]
+      },
+      "then": {
+        "required": ["display"]
+      }
+    },
+    "credit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["creator", "contribution"],
+      "properties": {
+        "creator": {
+          "$ref": "#/definitions/text"
+        },
+        "contribution": {
+          "$ref": "#/definitions/text"
+        },
+        "url": {
+          "type": "string",
+          "pattern": "^https://[^\\s]+$"
+        }
+      }
+    },
+    "incorporation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "description"],
+      "properties": {
+        "id": {
+          "$ref": "#/definitions/id"
+        },
+        "title": {
+          "$ref": "#/definitions/text"
+        },
+        "description": {
+          "$ref": "#/definitions/text"
+        }
+      }
+    }
+  }
+}

@@ -9,6 +9,9 @@
  */
 
 import type { ShotRequest, TuffkitApi } from '../preload/api.ts';
+import { Box3, Vector3 } from 'three';
+import { cutaway } from '../core/pick/cutaway.ts';
+import { parseViewFile } from '../scene/viewFile.ts';
 import type { BuiltContent } from './content/buildContent.ts';
 import { BUILT_IN_VIEWS, DEFAULT_VIEW_NAME, builtInView, findViewByName, type View, type Viewer } from '../scene/index.ts';
 
@@ -71,7 +74,21 @@ export function createShotDriver(api: TuffkitApi, request: ShotRequest, viewer: 
       done = true;
       return;
     }
-    const views = await findViews(request.views.map((name) => name ?? DEFAULT_VIEW_NAME));
+    let views: View[] | undefined;
+    if (request.cutaway) {
+      const { selection, view } = JSON.parse(request.cutaway);
+      const { hidden, min, max } = cutaway(content.volume, selection);
+      content.remesh(hidden);
+      viewer.setContent(content.object, new Box3(new Vector3(...min), new Vector3(...max)));
+      if (typeof view === 'string') views = await findViews([view]);
+      else {
+        const parsed = parseViewFile(JSON.stringify(view), 'cutaway');
+        if (!parsed.ok) throw Error(parsed.message);
+        views = [parsed.view];
+      }
+    } else {
+      views = await findViews(request.views.map((name) => name ?? DEFAULT_VIEW_NAME));
+    }
     if (views === undefined) return;
     for (const [index, view] of views.entries()) {
       if (done) return;

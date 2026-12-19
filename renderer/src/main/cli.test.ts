@@ -13,6 +13,15 @@ describe('userArgs', () => {
 });
 
 describe('parseLaunchArgs', () => {
+  it('passes a saved cutaway to one transparent Render with its own View', () => {
+    const cutaway = JSON.stringify({ selection: { layers: [1, 2] }, view: 'top-ortho' });
+    const args = ['room.litematic', '--shot', 'floor.png', '--cutaway', cutaway];
+    expect(parseLaunchArgs(args, cwd).shot).toMatchObject({ cutaway, transparent: true });
+    expect(() => parseLaunchArgs([...args, '--view', 'front'], cwd)).toThrow(/cutaway/);
+    expect(() => parseLaunchArgs([...args, '--meadow'], cwd)).toThrow(/cutaway/);
+    expect(() => parseLaunchArgs(['room.litematic', '--cutaway', cutaway], cwd)).toThrow(/cutaway/);
+  });
+
   it('opts into a meadow photograph only for a single opaque shot with its own camera', () => {
     const args = ['house.litematic', '--shot', 'photo.png', '--meadow'];
     expect(parseLaunchArgs(args, cwd).shot?.meadow).toBe(true);

@@ -9,6 +9,24 @@ import type { SkinRequest, SkinResponse } from '../core/builtin/headSkin.ts';
 import type { View } from '../scene/view.ts';
 import type { Shape } from '../core/catalog/types.ts';
 import type { Brief } from '../core/workspace/brief.ts';
+import type { GalleryEdits, GalleryState } from '../node/publication/gallery.ts';
+import type { Draft } from '../node/publication/source.ts';
+import type { Review } from '../node/publication/review.ts';
+
+export type PublicationAction =
+  | { kind: 'status' | 'review' | 'prompt' | 'folder' | 'gallery' | 'export' }
+  | { kind: 'pin'; id: string; java: string; chooseJar: boolean }
+  | { kind: 'photos'; edits: GalleryEdits }
+  | { kind: 'correct'; field: 'writing'|'materials'; token: string; value: unknown }
+  | { kind: 'approve'; token: string; checked: string[] };
+
+export interface PublicationResult {
+  draft?: Draft;
+  review?: Review;
+  gallery?: GalleryState;
+  images?: Record<string,string>;
+  message?: string;
+}
 
 /** Where the window finds the client jar's bytes, or why there are none. */
 export type GameFilesStatus =
@@ -20,6 +38,8 @@ export type GameFilesStatus =
  * each View in order and hand back each PNG.
  */
 export interface ShotRequest {
+  /** JSON selection and View for a transparent illustration. */
+  readonly cutaway?: string;
   readonly studio?: { jobs: SavedPhoto[]; library: { name: string; bytes: Uint8Array }[] } | undefined;
   readonly meadow?: boolean;
   /** Names of built-in or saved Views, one per Render; `undefined` means the default View. */
@@ -362,6 +382,7 @@ export interface TuffkitApi {
   deleteView(file: string): Promise<{ ok: boolean; message?: string }>;
   /** Asks where to save (native dialog) and writes the PNG there. */
   saveImage(png: Uint8Array, suggestedName: string, source?: string): Promise<SaveImageResult>;
+  publication(ref: VersionRef, action: PublicationAction): Promise<PublicationResult>;
   studioLoad(ref: StudioRef): Promise<{bytes: Uint8Array; name: string; photos: SavedPhoto[]; warnings: string[]; landscapes: string[]}>;
   studioTerrain(ref: StudioRef, action: TerrainAction): Promise<{ name: string; bytes: Uint8Array } | undefined>;
   studioSave(ref: StudioRef, photo: SavedPhoto, replace: boolean): Promise<void>;
@@ -440,6 +461,7 @@ export const Channel = {
   deleteView: 'tuffkit:delete-view',
   saveImage: 'tuffkit:save-image',
   studioLoad: 'tuffkit:studio-load',
+  publication: 'tuffkit:publication',
   terrainCache: 'tuffkit:terrain-cache',
   studioTerrain: 'tuffkit:studio-terrain',
   studioSave: 'tuffkit:studio-save',

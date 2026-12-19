@@ -130,10 +130,13 @@ export interface VersionRowInfo {
   readonly select: () => void;
   readonly open: () => void;
   readonly studio: () => void;
+  readonly release: () => void;
 }
 
 export function versionRow(info: VersionRowInfo): HTMLElement {
   const { version } = info;
+  const release = h('button', { type: 'button', 'data-key': 'release-' + version.number }, 'Release');
+  release.onclick = event => { event.stopPropagation(); info.release(); };
   const open = h('button', { type: 'button', 'data-key': `open-${version.number}` }, 'Open in Viewer');
   const studio = h('button', { type: 'button', 'data-key': `studio-${version.number}` }, 'Studio');
   studio.addEventListener('click', (event) => {
@@ -168,7 +171,7 @@ export function versionRow(info: VersionRowInfo): HTMLElement {
       h('span', { class: 'dim v-when' }, formatWhen(version.modified)),
     ),
     h('span', { class: 'v-fb' }, pill),
-    h('span', { class: 'v-open' }, open, studio),
+    h('span', { class: 'v-open' }, open, studio, release),
   );
   row.addEventListener('click', info.select);
   row.addEventListener('keydown', (event) => {

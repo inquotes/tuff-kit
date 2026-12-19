@@ -26,6 +26,7 @@ export interface ShotTarget {
  * every target in order, write the PNGs and quit.
  */
 export interface ShotArgs {
+  readonly cutaway?: string;
   readonly studio?: import('../preload/api.ts').ShotRequest['studio'];
   readonly meadow?: boolean;
   /** At least one; every `out` is different. */
@@ -67,7 +68,7 @@ export class CliError extends Error {
 
 export const DEFAULT_SHOT_TIMEOUT_MS = 60_000;
 
-const VALUE_FLAGS = new Set(['--client-jar', '--shot', '--view', '--size', '--timeout', '--views-dir', '--ui-script', '--ui-out', '--workspace']);
+const VALUE_FLAGS = new Set(['--client-jar', '--shot', '--view', '--cutaway', '--size', '--timeout', '--views-dir', '--ui-script', '--ui-out', '--workspace']);
 /** Flags that may be given more than once; every value is kept. */
 const LIST_FLAGS = new Set(['--render']);
 const BOOLEAN_FLAGS = new Set(['--transparent', '--meadow']);
@@ -142,6 +143,10 @@ export function parseLaunchArgs(args: readonly string[], cwd: string): LaunchArg
   const renderTexts = lists.get('--render') ?? [];
   const headless = shotOut !== undefined || renderTexts.length > 0;
   const meadow = booleans.has('--meadow');
+  const cutaway = values.get('--cutaway');
+  if (cutaway && (!shotOut || values.has('--view') || meadow)) {
+    throw new CliError('--cutaway requires --shot and sets its own View. Omit --view and --meadow.');
+  }
   if (meadow && (!shotOut || values.has('--view') || booleans.has('--transparent'))) {
     throw new CliError('--meadow requires --shot and sets its own camera and background. Omit --view and --transparent.');
   }
@@ -190,11 +195,12 @@ export function parseLaunchArgs(args: readonly string[], cwd: string): LaunchArg
     const size = sizeText === undefined ? undefined : parseSize(sizeText);
     const timeoutMs = timeoutOf();
     shot = {
+      ...(cutaway ? { cutaway } : {}),
       ...(meadow ? { meadow } : {}),
       renders,
       width: size?.width,
       height: size?.height,
-      transparent: booleans.has('--transparent'),
+      transparent: cutaway !== undefined || booleans.has('--transparent'),
       timeoutMs,
     };
   } else {

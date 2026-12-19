@@ -75,14 +75,14 @@ export function regionTag(r: TestRegion): Tagged {
   });
 }
 
-export function litematic(regions: TestRegion[], options: { version?: number; regionCount?: number; dataVersion?: number } = {}): Uint8Array {
+export function litematic(regions: TestRegion[], options: { name?: string; version?: number; regionCount?: number; dataVersion?: number } = {}): Uint8Array {
   return writeNbt(
     nbt.compound({
       MinecraftDataVersion: nbt.int(options.dataVersion ?? 5023),
       Version: nbt.int(options.version ?? 7),
       SubVersion: nbt.int(1),
       Metadata: nbt.compound({
-        Name: nbt.string('Test'),
+        Name: nbt.string(options.name ?? 'Test'),
         Author: nbt.string('tests'),
         Description: nbt.string('built in code'),
         RegionCount: nbt.int(options.regionCount ?? regions.length),

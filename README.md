@@ -10,6 +10,8 @@ NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR 
 - [`buildkit/`](buildkit/): the library a build script calls to make a Schematic (building pieces, hard checks, the `.litematic` writer), and the `tuff-kit` command. Its [README](buildkit/README.md) is the API reference. See [ADR 0002](docs/adr/0002-buildkit-in-typescript.md).
 - [`skills/`](skills/): what an agent follows to turn a Brief into a build: `build` (the workflow) and `style-guide` (how builds should look).
 
+To prepare an existing Version for local handoff, choose **Release** in Builds. See [Preparing a Release](docs/publication.md) for the editor and agent workflow.
+
 ## What belongs in Git
 
 Commit reusable toolkit code, documentation, skills, app assets and test fixtures. Keep individual Builds, custom Palettes, references and exports in a private Workspace outside the checkout. Use the ignored `output/` folder for temporary local comparisons, renders and generated artwork.
