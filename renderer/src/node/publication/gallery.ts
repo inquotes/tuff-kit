@@ -1,7 +1,7 @@
 import { lstat, readFile, readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { photoNameProblem } from '../../core/photo.ts';
-import { hash, readJson, writeJson } from './files.ts';
+import { hash, readJson, validId, writeJson } from './files.ts';
 import type { Asset, ReleaseSource } from './source.ts';
 
 type Selection = Pick<ReleaseSource, 'dir' | 'version' | 'sha256'>;
@@ -111,7 +111,7 @@ async function checkGallery(source: Selection, saved?: SavedGallery) {
   const seen = new Set<string>();
   const folder = await exportsFolder(source).catch(e => { errors.push(e.message); return undefined; });
   for (const photo of saved?.photos ?? []) {
-    if (typeof photo.id !== 'string' || !/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(photo.id) || typeof photo.alt !== 'string') {
+    if (!validId(photo.id) || typeof photo.alt !== 'string') {
       errors.push('Each photo needs a lowercase ID starting with a letter, and an alt text field.');
       continue;
     }

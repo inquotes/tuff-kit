@@ -48,9 +48,41 @@ function placement({ name, properties: p }: BlockState): Counts | undefined {
   return { [item]: 1 };
 }
 
+/** Overlap can erase one half of a placement. Check neighbors in the merged volume. */
+function hasMate(volume: BlockVolume, index: number, state: BlockState) {
+  const {name, properties:p} = state;
+  const [width,height,depth] = volume.size;
+  const x = index % width, y = Math.floor(index / (width*depth)), z = Math.floor(index / width) % depth;
+  function adjacent(dx: number, dy: number, dz: number) {
+    if (x+dx < 0 || x+dx >= width || y+dy < 0 || y+dy >= height || z+dz < 0 || z+dz >= depth) return;
+    return volume.states[volume.cells[index + dx + width*(dz+depth*dy)]!];
+  }
+  if (p.half === 'upper' || p.half === 'lower') {
+    const upper = p.half === 'upper';
+    const other = adjacent(0,upper ? -1 : 1,0);
+    return other?.name === name && other.properties.half === (upper ? 'lower' : 'upper');
+  }
+  const bed = name.endsWith('_bed');
+  if (!bed && name !== 'minecraft:piston_head') return true;
+  const direction = bed && p.part === 'foot' ? 1 : -1;
+  const facing = p.facing;
+  const other = adjacent(
+    direction * (Number(facing === 'east') - Number(facing === 'west')),
+    direction * (Number(facing === 'up') - Number(facing === 'down')),
+    direction * (Number(facing === 'south') - Number(facing === 'north')),
+  );
+  if (!other || other.properties.facing !== facing) return false;
+  if (bed) return other.name === name && other.properties.part === (p.part === 'head' ? 'foot' : 'head');
+  return other.name === (p.type === 'sticky' ? 'minecraft:sticky_piston' : 'minecraft:piston');
+}
+
 export function survival(volume: BlockVolume, known: (item: string) => boolean, options: SurvivalOptions = {}) {
   const counts = new Uint32Array(volume.states.length);
-  for (const index of volume.cells) counts[index]!++;
+  const unmatched = new Set<number>();
+  volume.cells.forEach((state, index) => {
+    counts[state]!++;
+    if (state && !hasMate(volume,index,volume.states[state]!)) unmatched.add(state);
+  });
   const quantities: Counts = Object.create(null);
   const errors: string[] = [];
   let occupied = 0, waterlogged = 0, water = 0;
@@ -64,7 +96,7 @@ export function survival(volume: BlockVolume, known: (item: string) => boolean, 
     if (state.name === 'minecraft:water' || state.name === 'minecraft:bubble_column') water += count;
     const key = [state.name, ...Object.keys(state.properties).sort().map(k => k + '=' + state.properties[k])].join(';');
     const decision = options.placements?.[key];
-    const cost = decision ? decision.items : placement(state);
+    const cost = decision ? decision.items : unmatched.has(i) ? undefined : placement(state);
     states.push({ key, count, cost, decision });
     if (!cost || (decision && !decision.reason?.trim()) || !Object.entries(cost).every(([id, n]) =>
       itemId(id) && known(id) && Number.isSafeInteger(n) && n > 0)) {

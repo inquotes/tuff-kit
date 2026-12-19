@@ -1,12 +1,11 @@
-import { lstat, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import { randomUUID } from 'node:crypto';
+import { lstat, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { encode } from 'fast-png';
 import { decodePng } from '../../core/atlas/png.ts';
 import { cutaway, type Cutaway } from '../../core/pick/cutaway.ts';
 import { builtInView } from '../../scene/view.ts';
 import { parseViewFile } from '../../scene/viewFile.ts';
-import { directory, hash, readJson, writeJson } from './files.ts';
+import { directory, hash, readJson, validId, writeAtomic, writeJson } from './files.ts';
 import type { Asset, ReleaseSource } from './source.ts';
 
 type Source = Pick<ReleaseSource, 'dir' | 'version' | 'sha256' | 'volume'> & { draft: { clientHash: string } };
@@ -65,7 +64,7 @@ async function load(source: Source) {
 }
 
 function target(source: Source, id: string, plan: Plan) {
-  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(id)) throw Error('Invalid illustration ID.');
+  if (!validId(id)) throw Error('Invalid illustration ID.');
   if (!plan.subject.trim() || !plan.alt.trim()) throw Error('Supply a subject and alt text.');
   if (plan.size.length !== 2 || !plan.size.every(n => Number.isInteger(n) && n >= 1 && n <= 8192)) {
     throw Error('Each Render side must be 1 to 8192 pixels.');
@@ -95,14 +94,8 @@ export async function renderIllustrations(source: Source, render: (plan: Plan) =
     const png = cropImage(plan, await render(plan));
     const sha256 = hash(png);
     const changed = !!prior && (prior.changed || prior.inputs !== inputs || prior.sha256 !== sha256);
-    const temp = join(folder(source), randomUUID() + '.tmp');
-    try {
-      await writeFile(temp, png, { flag: 'wx' });
-      await rename(temp, path);
-      await writeJson(record, { inputs, sha256, changed });
-    } finally {
-      await rm(temp, { force: true });
-    }
+    await writeAtomic(path, png);
+    await writeJson(record, { inputs, sha256, changed });
   }
 }
 

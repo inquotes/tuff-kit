@@ -7,6 +7,7 @@ import { hash } from '../files.ts';
 import type { Item } from './recipes.ts';
 import type { Counts } from './survival.ts';
 import { iconRenderer } from './icons.ts';
+import { stackSummary } from '../../../core/stacks.ts';
 
 // All item IDs in these exact clients were checked against Item.getDefaultMaxStackSize()
 // after binding the vanilla registry components. See docs/release-materials.md.
@@ -33,10 +34,6 @@ export function stackLimit(clientHash: string, id: string): number | undefined {
   if (singles.has(id) || id.startsWith('music_disc_') ||
       /_(shulker_box|harness|minecart|boat|raft|helmet|armor|sword|shovel|pickaxe|axe|hoe|stew|chestplate|leggings|boots|bucket|bundle|bed|potion|spear|banner_pattern)$/.test(id)) return 1;
   return 64;
-}
-
-export function stackSummary(units: number, limit: number) {
-  return { units, stacks: Math.floor(units / limit), remainder: units % limit, slots: Math.ceil(units / limit) };
 }
 
 export interface DisplayOptions {

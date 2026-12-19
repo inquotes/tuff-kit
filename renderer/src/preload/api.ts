@@ -383,7 +383,10 @@ export interface TuffkitApi {
   /** Asks where to save (native dialog) and writes the PNG there. */
   saveImage(png: Uint8Array, suggestedName: string, source?: string): Promise<SaveImageResult>;
   publication(ref: VersionRef, action: PublicationAction): Promise<PublicationResult>;
-  studioLoad(ref: StudioRef): Promise<{bytes: Uint8Array; name: string; photos: SavedPhoto[]; warnings: string[]; landscapes: string[]}>;
+  studioLoad(ref: StudioRef): Promise<{
+    bytes: Uint8Array; name: string; photos: SavedPhoto[]; warnings: string[]; landscapes: string[];
+    gameFiles?: {targetVersion:string; jarBytes:Uint8Array; jar:ClientJar; clientHash:string};
+  }>;
   studioTerrain(ref: StudioRef, action: TerrainAction): Promise<{ name: string; bytes: Uint8Array } | undefined>;
   studioSave(ref: StudioRef, photo: SavedPhoto, replace: boolean): Promise<void>;
   studioExport(ref: StudioRef, output: PhotoExport, png: Uint8Array): Promise<string>;

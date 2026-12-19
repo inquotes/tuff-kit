@@ -13,11 +13,12 @@ function row(...states: [string, Record<string,string>?][]) {
 }
 
 it('counts placements separately from occupied positions in the resolved volume', () => {
-  const volume = row(['oak_door', { half:'lower' }], ['oak_door', { half:'upper' }],
-    ['red_bed',{ part:'head' }], ['red_bed',{ part:'foot' }], ['piston'], ['piston_head'],
+  const volume = row(['oak_door', { half:'lower' }], ['red_bed',{ part:'head', facing:'west' }],
+    ['red_bed',{ part:'foot', facing:'west' }], ['piston',{facing:'east'}], ['piston_head',{facing:'east'}],
     ['redstone_wire'], ['redstone_wall_torch'], ['oak_slab',{ type:'double' }],
-    ['oak_slab',{ type:'top', waterlogged:'true' }], ['water']);
-  expect(survival(volume, () => true)).toMatchObject({
+    ['oak_slab',{ type:'top', waterlogged:'true' }], ['water'], ['oak_door',{half:'upper'}],
+    ...Array.from({length:9}, (): [string] => ['air']));
+  expect(survival({...volume,size:[10,2,1]}, () => true)).toMatchObject({
     occupied: 11, water: 1, waterlogged: 1, errors: [],
     quantities: { oak_door: 1, red_bed: 1, piston: 1, redstone: 1, redstone_torch: 1, oak_slab: 3 },
   });
@@ -47,4 +48,12 @@ it('requires a reasoned placement decision for an unsupported state', () => {
   });
   expect(result.errors).toEqual([]);
   expect(result.quantities).toEqual({ lava_bucket:1, candle:3, snow:6 });
+});
+
+it('blocks orphaned generated parts in the merged volume until explicitly reconciled', () => {
+  const volume = row(['stone'],['oak_door',{half:'upper'}],['red_bed',{part:'head',facing:'east'}],['piston_head',{facing:'up'}]);
+  const result = survival(volume, () => true);
+  expect(result.errors.join()).toMatch(/oak_door/);
+  expect(result.errors.join()).toMatch(/red_bed/);
+  expect(result.errors.join()).toMatch(/piston_head/);
 });

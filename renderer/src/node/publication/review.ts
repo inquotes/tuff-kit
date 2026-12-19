@@ -1,9 +1,9 @@
 import { lstat, mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { directory, hash, readJson, writeJson } from './files.ts';
-import { records, validateContent, validateDirectory, verifiedFile, type Manifest } from './format.ts';
+import { localFile, records, validateContent, validateDirectory, verifiedFile, type Manifest } from './format.ts';
 import { readGallery } from './gallery.ts';
-import { guidance, initialWriting, type Writing } from './guidance.ts';
+import { checkWriting, guidance, initialWriting, type Writing } from './guidance.ts';
 import { readIllustrations } from './illustrations.ts';
 import { prepareMaterials, validateMaterialOptions, type MaterialOptions } from './materials/index.ts';
 import { openSource, readDraft, type ReleaseSource } from './source.ts';
@@ -38,6 +38,7 @@ function changes(previous: Approval | undefined, next: Approval) {
 export async function inputs(source: ReleaseSource) {
   const folder = join(source.dir, 'release');
   const writing = await readJson<Writing>(join(folder, 'writing.json')) ?? initialWriting(source);
+  checkWriting(writing);
   const options = await readJson<MaterialOptions>(join(folder, 'materials.json')) ?? {};
   return {writing, options, editToken:digest([source.draft, writing, options])};
 }
@@ -47,7 +48,7 @@ export async function correct(source: ReleaseSource, token: string, field: 'writ
   if ((await inputs(source)).editToken !== token) throw Error('Draft changed. Reopen before saving.');
   if (field !== 'writing' && field !== 'materials') throw Error('Invalid draft section.');
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Expected a JSON object.');
-  if (field === 'writing') guidance(value as Writing, source.sha256);
+  if (field === 'writing') checkWriting(value);
   else validateMaterialOptions(value);
   await writeJson(join(source.dir,'release',field + '.json'), value);
 }
@@ -96,9 +97,21 @@ async function assemble(dir: string, preview?: Preview) {
   }
   if (manifest.usage?.verification && manifest.usage.verification.inGame !== 'tested')
     warnings.push('Gameplay checks are incomplete. Review the evidence and visible caveats.');
-  const evidence = digest([writing.evidence, draft.notesHash]);
+  const sources = new Map<string,string>();
+  for (const {file} of writing.evidence.claims) {
+    if (!file || sources.has(file)) continue;
+    try {
+      if (file.includes(':') || file.split(/[\\/]/).some(part => !part || part === '..' || part === '.'))
+        throw Error('Use a Build-relative evidence file.');
+      sources.set(file,hash(await localFile(dir,join(dir,file))));
+    } catch (e) {
+      errors.push('Check evidence ' + file + ' — ' + (e as Error).message);
+    }
+  }
+  const evidence = digest([writing.evidence, draft.notesHash, [...sources]]);
   const materialHash = digest([options, materials.items]);
-  const fingerprint = () => digest([manifest, evidence, materialHash, draft.clientHash, warnings, files]);
+  const origins = Object.entries(files).map(([name,path]) => [name,relative(dir,path).split(sep).join('/')]);
+  const fingerprint = () => digest([manifest, evidence, materialHash, draft.clientHash, warnings, origins]);
   if (prior && fingerprint() !== prior.token) manifest.revision++;
   draft.revision = manifest.revision;
   const editToken = digest([draft, writing, options]);
@@ -112,7 +125,7 @@ async function assemble(dir: string, preview?: Preview) {
     ...warnings,
   ];
   const result = {
-    manifest, writing, options, editToken, raw:materials.raw, report:materials.report,
+    manifest, writing, options, editToken, raw:materials.raw, report:materials.report, sources:Object.fromEntries(sources),
     token:snapshot.token, approved:prior?.token === snapshot.token && !errors.length,
     changes:changes(prior,snapshot), errors, warnings, checks, suggestions:copy.suggestions,
   };

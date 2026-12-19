@@ -21,6 +21,7 @@ const pause = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<GameFiles>): AreaHandle<VersionRef> {
   const { api, store, toast, modal } = ctx;
   let current: StudioRef | undefined;
+  let pinnedClient: string | undefined;
   let requested: VersionRef | undefined;
   let content: BuiltContent | undefined;
   let modified: number | undefined;
@@ -561,7 +562,8 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
     gallery.replaceChildren();
     try {
       const data = await api.studioLoad(ref);
-      content = await buildContent(data.bytes, await files, data.name);
+      pinnedClient = data.gameFiles?.clientHash;
+      content = await buildContent(data.bytes, data.gameFiles ?? await files, data.name);
       await content.prepareLandscapes(api);
       terrainNames = data.landscapes;
       inspector.library(terrainNames);
@@ -586,13 +588,21 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
     }
   }
   async function choose(ref: VersionRef) {
-    if (current && (current.build !== ref.build || current.number !== ref.number)) {
+    let reload = false;
+    if (current && current.build === ref.build && current.number === ref.number) {
+      try {
+        const {draft} = await api.publication(ref, {kind:'status'});
+        reload = pinnedClient !== (draft?.number === ref.number ? draft.clientHash : undefined);
+      } catch (e) { error(e); return; }
+    }
+    if (current && (reload || current.build !== ref.build || current.number !== ref.number)) {
       if (current.build !== ref.build && !await canLeave()) { refresh(); return; }
       if (session.hasUnsavedEdits(photos) && !await modal.confirm('Leave collection?', 'Switching versions clears unsaved edits. Saved photos and exported PNGs stay available.', 'Continue')) {
         refresh();
         return;
       }
     }
+    if (reload) modified = -1;
     requested = ref;
     refresh();
   }

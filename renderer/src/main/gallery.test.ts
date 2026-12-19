@@ -102,3 +102,17 @@ it('ignores malformed PNGs and rejects redirected exports, including after a sel
   expect((await readGallery(source)).errors.join()).toMatch(/link/);
   expect((await readGallery(source)).files).toEqual({});
 });
+
+it('loads the pinned client for Studio on this Version only', async () => {
+  const { litematic } = await import('../core/schematic/test-litematic.ts');
+  const { zipSync, strToU8 } = await import('fflate');
+  const { pinSource } = await import('../node/publication/source.ts');
+  const jar = join(root,'client.jar');
+  await writeFile(jar,zipSync({'version.json':strToU8('{"id":"26.4","world_version":5136}')}));
+  for (const n of [1,2]) await writeFile(join(source.dir,'house_v00'+n+'.litematic'),litematic([{
+    name:'floor',position:[0,0,0],size:[1,1,1],table:[{name:'minecraft:stone'}],cells:[0],
+  }],{dataVersion:5136,name:'House v00'+n}));
+  await pinSource(source.dir,2,'26.4',jar);
+  expect((await studio.load(ref())).gameFiles?.targetVersion).toBe('26.4');
+  expect((await studio.load({...ref(),number:1})).gameFiles).toBeUndefined();
+});

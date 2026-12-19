@@ -9,6 +9,8 @@ import { worldTerrain } from '../node/worldTerrain.ts';
 import { readLandscape, terrainBytes } from '../core/terrain.ts';
 import type { WorkspaceService } from './workspaceService.ts';
 import { readSchematic } from './openSchematic.ts';
+import { openSource, readDraft } from '../node/publication/source.ts';
+import { hash } from '../node/publication/files.ts';
 
 function checkName(name: string): void {
   if (typeof name !== 'string' || photoNameProblem(name)) throw new Error('Invalid photograph name.');
@@ -73,7 +75,19 @@ export class StudioFiles {
     let landscapes: string[] = [];
     try { landscapes = listTerrain(ref.workspace); }
     catch (e) { warnings.push((e as Error).message); }
-    return { bytes: opened.bytes, name: opened.name, photos, warnings, landscapes };
+    const draft = await readDraft(dirname(file));
+    let gameFiles;
+    if (draft?.number === ref.number) {
+      const source = await openSource(dirname(file));
+      const jarBytes = await readFile(source.jar);
+      if (hash(jarBytes) !== source.draft.clientHash || hash(opened.bytes) !== source.sha256)
+        throw Error('Release inputs changed. Reopen Studio.');
+      gameFiles = {
+        targetVersion: source.java, jarBytes, clientHash: source.draft.clientHash,
+        jar: {path:source.jar,version:source.java,origin:'flag' as const},
+      };
+    }
+    return { bytes: opened.bytes, name: opened.name, photos, warnings, landscapes, gameFiles };
   }
 
   async terrain(ref: StudioRef, action: TerrainAction, pick: (kind: 'world' | 'import') => Promise<string | undefined>) {

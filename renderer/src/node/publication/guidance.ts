@@ -1,3 +1,5 @@
+import Ajv from 'ajv';
+import schema from './release.schema.json' with { type: 'json' };
 import type { ReleaseSource } from './source.ts';
 
 export interface Feature {
@@ -30,10 +32,34 @@ export interface Writing {
   page: Page;
   evidence: {
     sha256: string;
-    claims: {claim:string; source:string; kind:'file'|'gameplay'|'editor'}[];
+    claims: {claim:string; source:string; file?:string; kind:'file'|'gameplay'|'editor'}[];
     gaps: string;
     questions: string[];
   };
+}
+
+// Drafts can have blank answers and provisional references. Reject structural
+// errors before saving, so an unfinished section always reopens in the editor.
+const {title,category,summary,archetypes,explore,usage,credits,incorporates,assumptions} = schema.properties;
+const string = {type:'string'};
+const writingShape = new Ajv({allErrors:true}).compile<Writing>({
+  type:'object', definitions:schema.definitions, required:['page','evidence'], additionalProperties:false,
+  properties:{
+    page:{type:'object',required:['title','category','summary','archetypes','credits'],additionalProperties:false,
+      properties:{title,category,summary,archetypes,explore,usage,credits,incorporates,assumptions}},
+    evidence:{type:'object',required:['sha256','claims','gaps','questions'],properties:{
+      sha256:string,gaps:string,questions:{type:'array',items:string},
+      claims:{type:'array',items:{type:'object',required:['claim','source','kind'],properties:{
+        claim:string,source:string,kind:string,file:{type:'string',minLength:1},
+      }}},
+    }},
+  },
+});
+
+export function checkWriting(value: unknown): asserts value is Writing {
+  if (writingShape(value)) return;
+  const structural = writingShape.errors!.filter(e => ['type','required','additionalProperties'].includes(e.keyword));
+  if (structural.length) throw Error(structural.map(e => 'writing.json' + e.instancePath + ' ' + e.message).join('\n'));
 }
 
 export function initialWriting(source: ReleaseSource): Writing {
@@ -53,7 +79,7 @@ export function publicationPrompt(source: ReleaseSource): string {
 export function guidance(writing: Writing, digest: string) {
   const {page, evidence} = writing;
   const errors: string[] = [];
-  const warnings: string[] = [];
+  const suggestions: string[] = [];
   if (evidence.sha256 !== digest) errors.push('Recheck copy, claims and sources against this Version.');
   if (!evidence.claims.length || evidence.claims.some(c => !c.claim.trim() || !c.source.trim() ||
       !['file','gameplay','editor'].includes(c.kind))) errors.push('Record a claim and its source for each check.');
@@ -66,8 +92,18 @@ export function guidance(writing: Writing, digest: string) {
     errors.push('Supply gameplay evidence for partial or tested status.');
   if (verification && verification.inGame !== 'tested' && !evidence.gaps.trim())
     errors.push('Record what remains untested and keep essential limitations visible.');
-  if (/\d[\d,.]*\s*(?:items?|blocks?|stacks?)?\s*(?:\/|per\s+)(?:h(?:our)?|m(?:inute)?|s(?:econd)?|tick)s?\b/i.test(JSON.stringify(page)) && !gameplay)
-    errors.push('Remove the unsupported performance rate or supply gameplay evidence.');
-  if (!page.explore?.length) warnings.push('Consider a tour if a view would make the layout clearer.');
-  return {page, errors, suggestions:warnings};
+  const rates = /\d[\d,.]*\s*(?:items?|blocks?|stacks?)?\s*(?:\/|per\s+)(?:h(?:our)?|m(?:inute)?|s(?:econd)?|tick)s?\b/gi;
+  const normalize = (rate: string) => rate.toLowerCase().replace(/[\s,]/g,'').replace('per','/');
+  const measured = new Set(evidence.claims.filter(c => c.kind === 'gameplay')
+    .flatMap(c => c.claim.match(rates) ?? []).map(normalize));
+  for (const rate of new Set(JSON.stringify(page).match(rates))) {
+    if (!measured.has(normalize(rate)))
+      errors.push('Remove the unsupported rate or cite it in a gameplay claim: ' + rate);
+  }
+  for (const c of evidence.claims) {
+    if (!c.file && /\S+\.(?:md|txt|log|json|png|litematic)\b/i.test(c.source))
+      errors.push('Set the Build-relative evidence file for ' + c.claim);
+  }
+  if (!page.explore?.length) suggestions.push('Consider a tour if a view would make the layout clearer.');
+  return {page, errors, suggestions};
 }

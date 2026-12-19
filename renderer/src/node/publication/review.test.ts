@@ -1,5 +1,5 @@
 ﻿import { afterEach, expect, it } from 'vitest';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { strToU8, zipSync } from 'fflate';
@@ -8,7 +8,7 @@ import { litematic } from '../../core/schematic/test-litematic.ts';
 import { openSource, pinSource } from './source.ts';
 import { writeJson } from './files.ts';
 import { galleryState, saveGallery } from './gallery.ts';
-import { approve, review, exportRelease } from './review.ts';
+import { approve, correct, review, exportRelease } from './review.ts';
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -109,3 +109,38 @@ it('retains identity across a photo correction, new result and later geometry ch
   expect(updated.manifest.revision).toBe(3);
   expect((await openSource(dir)).draft.revision).toBe(3);
 }, 30000);
+
+it('blocks private paths in player copy and rejects malformed edits before replacing good work', async () => {
+  const {dir,source,writing,save} = await fixture();
+  const {editToken} = await review(dir);
+  await expect(correct(source, editToken, 'writing', {...writing,page:{...writing.page,credits:null}})).rejects.toThrow();
+  expect((await review(dir)).manifest.credits).toEqual(writing.page.credits);
+  writing.page.summary = 'See C:/Users/editor/Workspace/builds/tile/brief.md';
+  await save();
+  expect((await review(dir)).errors.join()).toMatch(/private/i);
+});
+
+it('rechecks named evidence files and keeps approval valid when the whole Build moves', async () => {
+  const {dir,writing,save} = await fixture();
+  const log = join(dir,'trial.txt');
+  await writeFile(log,'Pass');
+  Object.assign(writing.evidence.claims[0]!, {file:'trial.txt'});
+  await save();
+  const first = await review(dir);
+  await approve(dir,first.token,first.checks);
+  const moved = join(dir,'..','moved','tile');
+  await mkdir(join(dir,'..','moved'));
+  await rename(dir,moved);
+  expect((await review(moved)).approved).toBe(true);
+  await writeFile(join(moved,'trial.txt'),'Fail');
+  expect((await review(moved)).approved).toBe(false);
+  await expect(exportRelease(moved)).rejects.toThrow(/approval/);
+});
+
+it('blocks local paths in selected image descriptions', async () => {
+  const {dir,source} = await fixture();
+  const state = await galleryState(source);
+  state.photos[0]!.alt = 'See /home/editor/Workspace/builds/tile/refs/front.png';
+  await saveGallery(source,state);
+  expect((await review(dir)).errors.join()).toMatch(/private/i);
+});

@@ -25,3 +25,9 @@ it('distinguishes in-game evidence from file checks and keeps an independent unp
   expect(guidance(both,'abc').errors).toEqual([]);
   expect(guidance(both,'abc').page.incorporates?.[0]?.id).toBe('feeder');
 });
+
+it('requires evidence for the specific rate even when another gameplay check passed', () => {
+  const result = guidance({...writing, page:{...writing.page,summary:'Produces 50000 items/hour.'},
+    evidence:{...writing.evidence,claims:[{kind:'gameplay',claim:'Door opens. Another machine produces 150000 items/hour.',source:'Test log'}]}},'abc');
+  expect(result.errors.join()).toMatch(/rate/);
+});

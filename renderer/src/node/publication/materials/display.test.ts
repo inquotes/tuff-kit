@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { stackLimit, stackSummary } from './display.ts';
+import { stackLimit } from './display.ts';
+import { stackSummary } from '../../../core/stacks.ts';
 import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -11,7 +12,7 @@ import { litematic } from '../../../core/schematic/test-litematic.ts';
 import { buildVolume } from '../../../core/schematic/volume.ts';
 import { prepareMaterials, validateMaterialOptions } from './index.ts';
 
-it('reads exact limits only for a verified release, including non-stackable slots', () => {
+it('reads exact limits only for a verified Target version, including non-stackable slots', () => {
   const digest = '4508d006323f24fa02876310c192d739af56516eb259000ac50f0909a68c9a2d';
   expect(stackLimit(digest, 'oak_sign')).toBe(16);
   expect(stackLimit('unknown', 'oak_sign')).toBeUndefined();

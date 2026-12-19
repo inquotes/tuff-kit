@@ -9,7 +9,7 @@ import { readClientJarVersion } from '../gamefiles/version.ts';
 import { readBuild } from '../workspace/index.ts';
 import { readNotes } from '../workspace/builds.ts';
 import { isCompleteGzipNbt } from '../workspace/schematicFile.ts';
-import { directory, hash, readJson, writeJson } from './files.ts';
+import { directory, hash, readJson, validId, writeJson } from './files.ts';
 
 export interface FileRecord { file: string; bytes: number; sha256: string }
 export interface Asset extends FileRecord { kind: 'photo' | 'illustration'; alt: string }
@@ -54,7 +54,7 @@ async function inspect(dir: string, number: number, java: string, path?: string,
   const label = versionId(build.name, number);
   const version = label.split('_')[1]!;
   const slug = id ?? prior?.id ?? build.name;
-  if (!/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(slug) || (prior && slug !== prior.id))
+  if (!validId(slug) || (prior && slug !== prior.id))
     throw Error('Choose a permanent Build ID starting with a lowercase letter. Existing IDs cannot change.');
   const file = build.versions.find(v => v.number === number)?.schematic;
   if (!file) throw Error(label + ' is missing. Restore the selected Schematic.');

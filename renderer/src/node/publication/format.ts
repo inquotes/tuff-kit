@@ -24,6 +24,8 @@ const conforms = new Ajv({allErrors:true}).compile<Manifest>(schema);
 
 export function validateContent(data: Manifest): void {
   if (!conforms(data)) throw Error(conforms.errors!.map(e => (e.instancePath || 'Release') + ' ' + e.message).join('\n'));
+  if (/(?:^|["\s])(?:[a-z]:[\\/]|file:\/\/|~\/|\/(?:home|users|mnt|tmp|var)\/|\\\\|(?:\.{1,2}\/)*(?:scratch|refs|builds)\/)/i.test(JSON.stringify(data)))
+    throw Error('Remove private paths from player text, names and descriptions.');
   const { schematic, assets, gallery, explore, usage, items, credits, incorporates = [] } = data;
   if (schematic.blocks > schematic.width * schematic.height * schematic.depth)
     throw Error('More occupied positions than fit in the dimensions.');
@@ -55,17 +57,21 @@ export function records(data: Manifest): FileRecord[] {
     ...Object.values(data.items).flatMap(item => item.display ? [item.display.icon] : [])];
 }
 
-export async function verifiedFile(root: string, path: string, record: FileRecord): Promise<Buffer> {
+export async function localFile(root: string, path: string): Promise<Buffer> {
   const local = relative(root, path);
-  if (isAbsolute(local) || local.startsWith('..') || !local) throw Error('File outside the Build: ' + record.file);
+  if (isAbsolute(local) || local.startsWith('..') || !local) throw Error('File outside the Build: ' + path);
   let cursor = root;
   for (const part of local.split(sep)) {
     cursor = join(cursor, part);
     const info = await lstat(cursor);
     if (info.isSymbolicLink() || (cursor === join(root, local) && !info.isFile()))
-      throw Error('Expected a regular file without links: ' + record.file);
+      throw Error('Expected a regular file without links: ' + path);
   }
-  const bytes = await readFile(path);
+  return readFile(path);
+}
+
+export async function verifiedFile(root: string, path: string, record: FileRecord): Promise<Buffer> {
+  const bytes = await localFile(root,path);
   if (bytes.length !== record.bytes || hash(bytes) !== record.sha256) throw Error('File changed: ' + record.file);
   if (!record.file.endsWith('.litematic')) {
     if (!record.file.endsWith('.png')) throw Error('Expected a PNG: ' + record.file);

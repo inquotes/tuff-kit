@@ -3,6 +3,7 @@ import type { Review } from '../../node/publication/review.ts';
 import type { Draft } from '../../node/publication/source.ts';
 import type { Feature } from '../../node/publication/guidance.ts';
 import { versionId } from '../../core/workspace/names.ts';
+import { stackSummary } from '../../core/stacks.ts';
 import { h } from '../dom.ts';
 import { galleryEditor } from './gallery.ts';
 import './publication.css';
@@ -53,7 +54,7 @@ function page(review: Review, images: Record<string,string>) {
   content.append(h('h3',{},'Credits'));
   for (const c of m.credits) content.append(h('p',{},c.creator + ' · ' + c.contribution + ' ' + (c.url ?? '')));
   for (const b of m.incorporates ?? []) content.append(h('p',{},b.title + ' (' + b.id + ') · ' + b.description));
-  content.append(details('Private evidence and open questions',review.writing.evidence));
+  content.append(details('Private evidence and open questions',{...review.writing.evidence, files:review.sources}));
   return content;
 }
 
@@ -64,10 +65,11 @@ function checklist(review: Review, images: Record<string,string>) {
     for (const [id,n] of Object.entries(counts).sort((a,b) => b[1] - a[1])) {
       const display = items[id]?.display;
       const limit = display?.stack;
+      const summary = limit && stackSummary(n,limit);
       const icon = display && images[display.icon.file];
       rows.append(h('tr',{},h('td',{},icon && h('img',{src:icon,alt:''}),display?.name ?? id),
-        h('td',{},String(n)), h('td',{},!limit ? 'Check limit' : limit === 1 ? n + ' slots' :
-          Math.floor(n/limit) + ' × ' + limit + ' + ' + n%limit)));
+        h('td',{},String(n)), h('td',{},!summary ? 'Check limit' : limit === 1 ? summary.slots + ' slots' :
+          summary.stacks + ' × ' + limit + ' + ' + summary.remainder)));
     }
     return rows;
   }
