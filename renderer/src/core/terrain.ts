@@ -1,6 +1,6 @@
 import { buildVolume, parseLitematic, writeLitematic } from './schematic/index.ts';
 import { landscapes, type Photo } from './photo.ts';
-import { landscapeReach } from './landscapes.ts';
+import { landscapeReach, TERRAIN_CELLS } from './landscapes.ts';
 import type { BlockVolume, Vec3 } from './types.ts';
 
 export interface Terrain {
@@ -25,7 +25,7 @@ export function readLandscape(bytes: Uint8Array, ground?: number): Terrain & { d
     }
     return max - min;
   });
-  if (!schematic.regions.length || extent.reduce((n, dim) => n * dim, 1) > 12_000_000) {
+  if (!schematic.regions.length || extent.reduce((n, dim) => n * dim, 1) > TERRAIN_CELLS) {
     throw new Error('Landscape must contain 1 to 12,000,000 cells.');
   }
   const field = buildVolume(schematic);
@@ -72,7 +72,7 @@ export function placeTerrain(source: BlockVolume, size: Vec3, photo: Photo) {
   const back = Math.max(0, reach.north + oz - photo.south);
   const sx = left + Math.max(w, photo.east + reach.east - ox + 1);
   const sz = back + Math.max(d, photo.south + reach.south - oz + 1);
-  if ((sx === w && sz === d) || sx * h * sz > 12_000_000) return { field, angle };
+  if ((sx === w && sz === d) || sx * h * sz > TERRAIN_CELLS) return { field, angle };
   const padded = new Uint32Array(sx * h * sz);
   const surface = (-oy - 1) * sx * sz;
   padded.fill(fill, surface, surface + sx * sz);

@@ -1,8 +1,9 @@
+import { checkedEnvironment, defaults, environmentLimits, type Environment } from './environment.ts';
 import { nameProblem, slugify } from './workspace/names.ts';
 import type { Vec3 } from './types.ts';
 
 export const limits = {
-  orbit: [-180, 180], tilt: [2, 38], zoom: [75, 300], fov: [32, 75], panX: [-65, 65], panY: [-65, 65],
+  ...environmentLimits, orbit: [-180, 180], tilt: [2, 60], zoom: [75, 300], fov: [32, 75], panX: [-65, 65], panY: [-65, 65],
   east: [-12, 12], south: [-12, 12], rotation: [0, 270], variation: [0, 99],
   sun: [-180, 180], elevation: [5, 85], fog: [0, 200], exposure: [-15, 15], warmth: [-50, 50],
 } as const;
@@ -18,13 +19,14 @@ export const landscapes = {
   meadow: 'Flower meadow', spruce: 'Spruce forest', cherry: 'Cherry grove',
   lake: 'Lakeside', valley: 'Mountain valley', autumn: 'Autumn woodland',
   winter: 'Snowy pines', desert: 'Desert oasis', garden: 'Lantern garden',
+  glacier: 'Glacial basin', badlands: 'Badlands', ocean: 'Open ocean',
 };
 export const presets = {
   hero: 'Hero', approach: 'Approach', exterior: 'Exterior', detail: 'Detail',
   atmosphere: 'Atmosphere', evening: 'Low angle', overview: 'Overview',
 };
 export type Preset = keyof typeof presets;
-export type Photo = { -readonly [K in keyof typeof limits]: number } & {
+export type Photo = Environment & { -readonly [K in keyof typeof limits]: number } & {
   landscape: keyof typeof landscapes;
   light: keyof typeof lighting;
   preset?: Preset | undefined;
@@ -71,7 +73,7 @@ export function defaultTilt([w, h, d]: Vec3): number {
 
 export function defaultPhoto(size: Vec3): Photo {
   return {
-    orbit: 27, tilt: defaultTilt(size), zoom: 100, fov: 46, panX: 0, panY: 0,
+    ...defaults, orbit: 27, tilt: defaultTilt(size), zoom: 100, fov: 46, panX: 0, panY: 0,
     east: 0, south: 0, rotation: 0, variation: 0, landscape: 'meadow',
     light: 'Golden hour', ...lighting['Golden hour'],
   };
@@ -91,7 +93,24 @@ export function presetPhoto(preset: Preset, size: Vec3, scene: Photo): Photo {
     overview: { light: 'Clear day', orbit: 34, tilt: broad ? 24 : 29, zoom: 108, fov: 40, sun: -30, exposure: 0 },
   };
   const recipe = recipes[preset];
-  const result = { ...base, ...lighting[recipe.light], ...recipe, preset,
+  // Low, wide subjects benefit from a view of the footprint. Keep the approach
+  // close to the surface so a submerged scene also has an underwater view.
+  const biome = scene.landscape;
+  if (!scene.terrain && (biome === 'glacier' || biome === 'badlands' || biome === 'ocean')) {
+    const wide = Math.max(size[0], size[2]) / size[1] > 2.6;
+    const sea = biome === 'ocean';
+    if (preset === 'hero' || preset === 'approach' || preset === 'overview' || preset === 'exterior' || preset === 'evening') {
+      const hero = preset === 'hero', overview = preset === 'overview', approach = preset === 'approach';
+      const light = preset === 'evening' ? 'Blue hour' : biome === 'badlands' && hero ? 'Golden hour' : 'Clear day';
+      Object.assign(recipe, {
+        light, tilt: overview ? (wide ? 47 : 36) : hero ? (sea ? 27 : biome === 'glacier' ? 31 : 21) : approach && sea ? 2 : 9,
+        orbit: overview ? -32 : hero ? (biome === 'badlands' ? -29 : sea ? 23 : 37) : approach ? -14 : 40,
+        zoom: approach && sea ? 105 : 110, warmth: biome === 'badlands' ? 8 : sea ? -18 : -10,
+        fog: sea ? 0 : 53, elevation: preset === 'evening' ? 12 : 37, exposure: sea ? -1 : -2, sun: lighting[light].sun,
+      });
+    }
+  }
+  const result = { ...base, ...lighting[recipe.light], ...recipe, preset, ...checkedEnvironment(scene),
     landscape: scene.landscape, terrain: scene.terrain, east: scene.east, south: scene.south,
     variation: scene.variation, rotation: scene.rotation };
   if (scene.landscape === 'lake' && !scene.terrain && preset === 'hero') {
@@ -121,7 +140,7 @@ export function checkedPhoto(value: unknown): Photo {
   const input = value as Photo;
   if (typeof input.landscape !== 'string' || !Object.hasOwn(landscapes, input.landscape) ||
       typeof input.light !== 'string' || !Object.hasOwn(lighting, input.light)) throw new Error('Unknown landscape or lighting.');
-  const result = { landscape: input.landscape, light: input.light } as Photo;
+  const result = { landscape: input.landscape, light: input.light, ...checkedEnvironment(input) } as Photo;
   if (input.preset !== undefined) {
     if (typeof input.preset !== 'string' || !Object.hasOwn(presets, input.preset)) throw new Error('Unknown shot preset.');
     result.preset = input.preset;
@@ -132,6 +151,7 @@ export function checkedPhoto(value: unknown): Photo {
   }
   for (const key of Object.keys(limits) as (keyof typeof limits)[]) {
     const [lo, hi] = limits[key];
+    if (Object.hasOwn(environmentLimits, key)) continue;
     const n = input[key];
     if (!Number.isInteger(n) || n < lo || n > hi || (key === 'rotation' && n % 90 !== 0)) throw new Error('Invalid setting for ' + key);
     result[key] = n;

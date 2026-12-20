@@ -69,3 +69,18 @@ it('round trips cached blocks across sessions and bounds disk entries', async ()
   expect(unpackTerrain(entries[0]!.bytes).cells).toEqual(field.cells);
   await expect(terrainCache(dir, '../bad')).rejects.toThrow();
 });
+
+it('passes environment options to every view, including CLI publication arguments', () => {
+  const run = (...args: string[]) => studioLaunch(['--studio',dir,'--version','1',...args],root).shot!.studio!.jobs;
+  const jobs = run('--locations','ocean','--shots','hero,approach,overview,evening',
+    '--ground=level','--surface=sand','--waterline=64','--vegetation','40','--relief=75');
+  expect(jobs).toHaveLength(4);
+  for (const job of jobs) expect(job.settings).toMatchObject({
+    landscape:'ocean', ground:'level', surface:'sand', waterline:64, vegetation:40, relief:75,
+  });
+  expect(run('--locations','auto')[0]!.settings.landscape).toBe('meadow');
+  expect(run('--locations','all','--shots','hero')).toHaveLength(12);
+  expect(() => run('--waterline','200')).toThrow(/waterline/);
+  expect(() => run('--surface','air')).toThrow(/surface/);
+  expect(() => run('--collection','saved','--ground','auto')).toThrow(/already specify/);
+});

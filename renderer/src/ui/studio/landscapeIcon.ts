@@ -1,7 +1,7 @@
 import type { Photo } from '../../core/photo.ts';
 import { h } from '../dom.ts';
 
-// Small pixel illustrations keep the picker instant without meshing nine extra landscapes.
+// Small pixel illustrations keep the picker instant without meshing extra landscapes.
 export function landscapeIcon(place: Photo['landscape']) {
   const canvas = h('canvas', { width: '48', height: '28', 'aria-hidden': 'true' });
   const ctx = canvas.getContext('2d')!;
@@ -38,6 +38,29 @@ export function landscapeIcon(place: Photo['landscape']) {
     rect(leaf, x - 4, y - 15, 11, 4);
     rect('#ffffff38', x - 4, y - 15, 7, 2);
   };
+  if (place === 'ocean') {
+    rect('#399ed3', 0, 8, 48, 20);
+    rect('#175a87', 0, 17, 48, 11);
+    for (const x of [3, 18, 33]) {
+      rect('#93edff', x, 9 + x % 4, 9, 1);
+      rect('#478a8d', x, 24 - x % 3, 12, 5);
+      rect(x === 18 ? '#c678f2' : '#ee8981', x + 4, 20, 3, 5);
+      rect('#ffcc79', x + 3, 22, 6, 2);
+    }
+    return canvas;
+  }
+  if (place === 'badlands' || place === 'glacier') {
+    const cold = place === 'glacier';
+    rect(cold ? '#a7cfef' : '#f5b477', 0, 0, 48, 28);
+    for (const x of [4, 17, 29, 40]) for (let i = 0; i < 8; i++) {
+      const r = cold ? 1 + i : 5 + Math.floor(i / 2);
+      const y = 3 + x % 7 + i * 2;
+      rect(cold ? (i < 3 ? '#f6fcff' : '#76a8dd') : (i % 3 ? '#ac5031' : '#e78d47'), x-r, y, 2*r, 2);
+    }
+    rect(cold ? '#e4f5ff' : '#dd7634', 0, 20, 48, 8);
+    rect(cold ? '#83c8ed' : '#a74b27', 9, 23, 23, 2);
+    return canvas;
+  }
   if (place === 'valley') {
     for (const x of [11, 39]) for (let i = 0; i < 8; i++) {
       rect(i < 3 ? '#eff7fa' : '#737c8b', x - 2*i, 2 + i*2, 4 + 4*i, 2);

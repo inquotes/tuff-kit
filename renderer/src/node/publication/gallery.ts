@@ -1,12 +1,14 @@
 import { lstat, readFile, readdir } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { photoNameProblem } from '../../core/photo.ts';
+import { checkedEnvironment } from '../../core/environment.ts';
+import type { Scene } from './prepare.ts';
+import { landscapes, lighting, photoNameProblem } from '../../core/photo.ts';
 import { hash, readJson, validId, writeJson } from './files.ts';
 import type { Asset, ReleaseSource } from './source.ts';
 
 type Selection = Pick<ReleaseSource, 'dir' | 'version' | 'sha256'>;
 interface Photo { file: string; sha256: string; id: string; alt: string; replaced?: boolean }
-interface Gallery { landscape: string; photos: Photo[] }
+interface Gallery { recipe?: Scene; landscape: string; photos: Photo[] }
 interface SavedGallery extends Gallery { version: string; schematic: string }
 interface Candidate { file: string; landscape: string; sha256: string; preview?: string }
 export interface GalleryEdits extends Gallery { token: string }
@@ -74,7 +76,7 @@ export async function galleryState(source: Selection, thumbnail?: (png: Buffer) 
       errors.push(file + ' - ' + (e as Error).message);
     }
   }
-  return { token, candidates, errors, photos: saved?.photos ?? [], landscape: saved?.landscape ?? '', mismatched:mismatched(source,saved) };
+  return { token, candidates, errors, recipe: saved?.recipe, photos: saved?.photos ?? [], landscape: saved?.landscape ?? '', mismatched:mismatched(source,saved) };
 }
 
 export async function saveGallery(source: Selection, edits: GalleryEdits): Promise<void> {
@@ -86,6 +88,11 @@ export async function saveGallery(source: Selection, edits: GalleryEdits): Promi
     return { id, alt, file, sha256, ...(replaced ? { replaced } : {}) };
   });
   const saved: SavedGallery = { version: source.version, schematic: source.sha256, landscape: edits.landscape, photos };
+  const recipe = edits.recipe ?? (previous?.landscape === edits.landscape ? previous.recipe : undefined);
+  if (recipe && Object.hasOwn(landscapes, recipe.landscape) &&
+      (recipe.light === 'auto' || Object.hasOwn(lighting, recipe.light))) {
+    saved.recipe = { landscape: recipe.landscape, light: recipe.light, ...checkedEnvironment(recipe) };
+  }
   const { errors } = await checkGallery(source, saved);
   if (errors.length) throw Error(errors.join('\n'));
   await writeJson(pathOf(source), saved);

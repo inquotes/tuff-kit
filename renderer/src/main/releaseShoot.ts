@@ -1,7 +1,9 @@
 import { basename, join } from 'node:path';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { landscapes, lighting } from '../core/photo.ts';
+import { checkedEnvironment, environmentKeys } from '../core/environment.ts';
+import { landscapeLayout } from '../core/landscapes.ts';
+import { defaultPhoto, presetPhoto, landscapes, lighting } from '../core/photo.ts';
 import { shots, type Scene } from '../node/publication/prepare.ts';
 import type { ReleaseSource } from '../node/publication/source.ts';
 import { spawnHeadless } from '../node/shotProfile.ts';
@@ -42,8 +44,15 @@ export async function releasePlan(source:ReleaseSource, {selection,view,size}:Pl
 export async function releaseShoot(source:ReleaseSource, scene:Scene): Promise<string[]> {
   if (!Object.hasOwn(landscapes,scene.landscape) || (scene.light !== 'auto' && !Object.hasOwn(lighting,scene.light)))
     throw Error('Choose a Studio landscape and light.');
+  const environment = checkedEnvironment(scene);
+  const size = source.volume.size;
+  for (const shot of shots) {
+    const settings = presetPhoto(shot, size, { ...defaultPhoto(size), ...environment, landscape: scene.landscape });
+    landscapeLayout(size, settings);
+  }
   const output = await headless([
     '--studio',source.dir,'--version',source.version,'--client-jar',source.jar,
+    ...environmentKeys.map(key => '--' + key + '=' + environment[key]),
     '--locations',scene.landscape,'--lights',scene.light,'--shots',shots.join(','),
   ]);
   const files = output.split(/\r?\n/).filter(line => line.startsWith('Render written: '))

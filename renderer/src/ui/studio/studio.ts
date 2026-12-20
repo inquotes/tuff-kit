@@ -1,4 +1,5 @@
 import { WebGLRenderer } from 'three';
+import { suggestedLocation } from '../../core/location.ts';
 import { landscapeKey } from '../../core/landscapes.ts';
 import { defaultPhoto, limits, photoExport, photoFileName, photoNameProblem, presets, type Photo, type SavedPhoto } from '../../core/photo.ts';
 import { CollectionSession, collections, fitSaved, locationId, locationLabel, sameSettings, scenePlan, shotName, withLighting, type CollectionPlan, type CollectionShot } from '../../core/collections.ts';
@@ -574,7 +575,7 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
       }
       if (data.warnings.length) error(data.warnings.join('\n'));
       store.markSeen(ref);
-      if (!same) scene = defaults();
+      if (!same) scene = { ...defaults(), landscape: suggestedLocation(content.volume) };
       populate();
       if (browsingSaved && !dirty()) {
         if (!photos.some(p => p.name === active)) active = '';

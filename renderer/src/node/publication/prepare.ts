@@ -1,5 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
+import type { Environment } from '../../core/environment.ts';
+import { suggestedLocation } from '../../core/location.ts';
 import type { Photo } from '../../core/photo.ts';
 import { parseLitematic } from '../../core/schematic/index.ts';
 import { versionDisplayName } from '../../core/workspace/names.ts';
@@ -87,7 +89,7 @@ export function starter(source: ReleaseSource): Writing {
 
 export const shots = ['hero','approach','overview','evening'] as const;
 const captions = ['Three-quarter view of ','Approach to ','Elevated view of ','Low-angle view of '];
-export type Scene = {landscape:Photo['landscape']; light:Photo['light']|'auto'};
+export type Scene = Partial<Environment> & {landscape:Photo['landscape']; light:Photo['light']|'auto'};
 type Shoot = (source:ReleaseSource,scene:Scene) => Promise<string[]>;
 
 function collection(candidates:GalleryState['candidates']) {
@@ -104,8 +106,10 @@ export async function prepareGallery(source:ReleaseSource, shoot:Shoot, scene?:S
   const state = await galleryState(source);
   if (expectedToken && state.token !== expectedToken) throw Error('Gallery changed. Reopen before shooting.');
   let views = !scene && collection(state.candidates);
+  let recipe: Scene | undefined;
   if (!views) {
-    const files = await shoot(source,scene ?? initial ?? {landscape:'meadow',light:'auto'});
+    recipe = scene ?? initial ?? {landscape:suggestedLocation(source.volume),light:'auto'};
+    const files = await shoot(source,recipe);
     const latest = await openSource(source.dir);
     if (source.sha256 !== latest.sha256 || source.version !== latest.version || source.draft.clientHash !== latest.draft.clientHash)
       throw Error('Version changed during the shoot. Reopen Release.');
@@ -119,7 +123,7 @@ export async function prepareGallery(source:ReleaseSource, shoot:Shoot, scene?:S
   }
   const writing = await readJson<Writing>(join(source.dir,'release','writing.json'));
   const title = writing?.page.title || basename(source.dir);
-  await saveGallery(source,{token:state.token,landscape:views[0]!.landscape,photos:views.map((view,i) => ({
+  await saveGallery(source,{token:state.token,recipe,landscape:views[0]!.landscape,photos:views.map((view,i) => ({
     ...view,id:shots[i]!,alt:captions[i]! + title + ' in ' + view.landscape.replaceAll('-',' ') + '.',
   }))});
 }

@@ -32,7 +32,7 @@ function die(message: string): never {
 
 const input = process.argv.slice(2);
 if (studio && (input.length < 2 || input.includes('--help') || input.includes('-h'))) {
-  console.log('pnpm studio <workspace/builds/name> [--version latest|v002] [--collection pinterest|essentials|mood|saved|favorites] [--shots hero,detail] [--locations meadow,lake,library/courtyard|all] [--lights golden-hour,clear-day] [--rotations 0,90] [--variations 0,1] [--no-build]');
+  console.log('pnpm studio <workspace/builds/name> [--version latest|v002] [--collection pinterest|essentials|mood|saved|favorites] [--shots hero,detail] [--locations meadow,lake,library/courtyard|auto|all] [--lights golden-hour,clear-day] [--rotations 0,90] [--variations 0,1] [--ground auto|level|blend] [--surface native|sand|stone|...] [--relief 0-100] [--vegetation 0-100] [--waterline 0-150] [--no-build]');
   process.exit(input.length < 2 ? 2 : 0);
 }
 if (input.length === 0 || input.includes('--help') || input.includes('-h')) die(USAGE);

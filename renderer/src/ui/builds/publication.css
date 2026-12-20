@@ -83,3 +83,9 @@ dialog.publication {
 @media (max-width:720px) {
   .publication .pub-overview { grid-template-columns:minmax(0,1fr) }
 }
+
+.publication .environment-controls { margin-block: 12px; }
+.publication .environment-controls summary { cursor: pointer; }
+.publication .terrain-options { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); }
+.publication .environment-controls .st-slider { max-width: 300px; }
+.publication .environment-controls p { color: var(--text-dim); }

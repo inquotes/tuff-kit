@@ -4,7 +4,11 @@ import type { TintResolver } from './tint/index.ts';
 import { isAir } from './mesh/sources.ts';
 import { defaultPhoto, landscapes, type Photo } from './photo.ts';
 
+import { openTerrain } from './biomes.ts';
+import { blendHeight, groundProfile } from './ground.ts';
+
 const RADIUS = 80;
+export const TERRAIN_CELLS = 12_000_000;
 
 // Apply the season only to scenery. A tree or hedge in the Schematic keeps its original tint.
 const fallColours: Record<string, number> = {
@@ -96,7 +100,7 @@ function sector(photo: Photo): number {
 
 export function landscapeKey(p: Photo): string {
   if (p.terrain) return ['file', p.terrain, p.east, p.south, p.rotation, sector(p), p.fov < 43].join('/');
-  return [p.landscape, p.variation, p.east, p.south, p.rotation, sector(p), p.fov < 43].join('/');
+  return [p.landscape, p.ground, p.surface, p.relief, p.vegetation, p.variation, p.east, p.south, p.rotation, sector(p), p.fov < 43].join('/');
 }
 
 // A shallow camera may be several footprints away. Extend only the side facing the lens.
@@ -104,16 +108,71 @@ export function landscapeReach([w,h,d]: Vec3, photo: Photo, world = false) {
   const angle = (sector(photo) * 45 + (world ? photo.rotation : 0)) * Math.PI / 180;
   const a = Math.sin(angle), b = Math.cos(angle);
   const foreground = Math.ceil(Math.max(w, d, h * .68) * (photo.fov < 43 ? 4.1 : 2.95)) + 8;
-  const reach = (axis: number) => Math.max(RADIUS, axis > .1 ? foreground : axis < -.1 ? 0 : Math.ceil(foreground * .46));
+  const radius = Math.max(RADIUS, Math.ceil(Math.max(w,d) / 2) + 24);
+  const reach = (axis: number) => Math.max(radius, axis > .1 ? foreground : axis < -.1 ? 0 : Math.ceil(foreground * .46));
   return { a, b, west: reach(-a), north: reach(-b), east: reach(a), south: reach(b) };
 }
 
+/** Plan before inspecting the Build or allocating any volume-sized arrays.
+ * Preserve the camera footprint, trading distant peak height for coverage. */
+export function landscapeLayout(size: Vec3, photo: Photo) {
+  if (!size.every(n => Number.isSafeInteger(n) && n > 0)) throw new Error('Empty or invalid landscape dimensions.');
+  const reach = landscapeReach(size, photo);
+  const width = reach.west + reach.east + 1, depth = reach.north + reach.south + 1;
+  const open = ['glacier', 'badlands', 'ocean'].includes(photo.landscape);
+  const preferred = photo.landscape === 'valley' ? 64 : photo.landscape === 'ocean' ? 20 : open ? 42 : 36;
+  const height = Math.min(preferred, Math.floor(TERRAIN_CELLS / (width * depth)));
+  if (height < (open ? 10 : 24))
+    throw new Error('This view needs too much terrain. Try a wider field of view, a different angle or a smaller landscape from the library.');
+  return { ...reach, width, depth, height, open };
+}
+
 export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.size)): BlockVolume {
-  const [w, h, d] = build.size;
-  // Height only extends the foreground towards the camera. Keep a separate
-  // bound on it since the largest diagonal field grows quadratically.
-  if (!w || !h || !d || Math.max(w, d) > 64 || h > 160)
-    throw new Error('Landscapes fit a 64 × 64 footprint up to 160 blocks tall.');
+  const layout = landscapeLayout(build.size, photo);
+  const { a, b, west, north, east, south, width, depth, open } = layout;
+  const [w, , d] = build.size;
+  const profile = groundProfile(build, photo.ground);
+  const height = Math.max(layout.height, (profile?.high ?? 0) + 1);
+  if (height * width * depth > TERRAIN_CELLS)
+    throw new Error('The edge is too tall for this landscape. Choose Level clearing or a wider field of view.');
+  const cx = Math.floor(w / 2);
+  const cz = Math.floor(d / 2);
+  const cos = Math.round(Math.cos(photo.rotation * Math.PI / 180));
+  const sin = Math.round(Math.sin(photo.rotation * Math.PI / 180));
+  const seed = photo.variation * 113;
+  const area = width * depth;
+  const states: BlockState[] = [];
+  const palette = new Map<string, number>();
+  function block(id: string, properties: Record<string, string> = {}): number {
+    const key = id + JSON.stringify(properties);
+    const existing = palette.get(key);
+    if (existing !== undefined) return existing;
+    const index = states.push({ name: 'minecraft:' + id, properties }) - 1;
+    palette.set(key, index);
+    return index;
+  }
+  block('air');
+  const cells = new Uint32Array(area * height);
+  const index = (x: number, z: number) => x + west + width * (z + north);
+  const put = (x: number, y: number, z: number, id: number) => {
+    if (x >= -west && x <= east && z >= -north && z <= south && y >= 0 && y < height) cells[index(x, z) + area * y] = id;
+  };
+  const field: BlockVolume = {
+    origin: [cx - west, -1, cz - north], size: [width, height, depth], states, cells,
+    regionOf: new Uint16Array(cells.length), regionNames: [landscapes[photo.landscape]], blockEntities: new Map(), entities: [], warnings: [],
+  };
+  if (open) {
+    const terrain = openTerrain(photo, height, block, put);
+    for (let z = -north; z <= south; z++) for (let x = -west; x <= east; x++) {
+      const wx = x * cos + z * sin + photo.east + seed;
+      const wz = z * cos - x * sin + photo.south;
+      const dist = Math.hypot(Math.max(0, -cx - x, x - (w-cx-1)), Math.max(0, -cz - z, z - (d-cz-1)));
+      const facing = (x*a + z*b) / Math.max(1, Math.hypot(x,z));
+      terrain(x, z, wx, wz, dist, profile?.at(x + cx, z + cz) ?? 0, facing);
+    }
+    return field;
+  }
+
   const winter = photo.landscape === 'winter';
   const desert = photo.landscape === 'desert';
   const courtyard = photo.landscape === 'garden';
@@ -122,26 +181,11 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
   const lake = photo.landscape === 'lake' || desert;
   const valley = photo.landscape === 'valley';
   const autumn = photo.landscape === 'autumn';
-  const height = valley ? 64 : 36;
-  const cx = Math.floor(w / 2);
-  const cz = Math.floor(d / 2);
-  const { a, b, west, north, east, south } = landscapeReach(build.size, photo);
-  const cos = Math.round(Math.cos(photo.rotation * Math.PI / 180));
-  const sin = Math.round(Math.sin(photo.rotation * Math.PI / 180));
-  const width = west + east + 1;
-  const depth = north + south + 1;
-  const seed = photo.variation * 113;
-  const area = width * depth;
   const entrance = approach(build);
   const landing = Math.min(10, Math.max(7, Math.floor(w / 4)));
   const border = gardenBorder(build);
-  const states: BlockState[] = [];
-  function block(id: string, properties: Record<string, string> = {}): number {
-    return states.push({ name: 'minecraft:' + id, properties }) - 1;
-  }
-  block('air');
   const dirt = block(desert ? 'sandstone' : 'dirt');
-  const grass = desert ? block('sand') : winter ? block('snow_block') : block('grass_block', { snowy: 'false' });
+  const grass = photo.surface !== 'native' ? block(photo.surface) : desert ? block('sand') : winter ? block('snow_block') : block('grass_block', { snowy: 'false' });
   const path = block('dirt_path');
   const coarse = block('coarse_dirt');
   const gravel = block('gravel');
@@ -181,12 +225,8 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
   const lamp = block('lantern', { hanging: 'false', waterlogged: 'false' });
   const debris = ['south', 'east', 'north', 'west'].map((facing, i) =>
     block('leaf_litter', { facing, segment_amount: String(i + 1) }));
-  const cells = new Uint32Array(area * height);
-  const index = (x: number, z: number) => x + west + width * (z + north);
-  const ground = new Uint8Array(area);
-  const put = (x: number, y: number, z: number, id: number) => {
-    if (x >= -west && x <= east && z >= -north && z <= south && y >= 0 && y < height) cells[index(x, z) + area * y] = id;
-  };
+  const ground = new Uint16Array(area);
+  const planted = (x: number, z: number) => photo.vegetation === 100 || noise(x,z,76) < photo.vegetation / 100;
   const clearance = (x: number, z: number) => Math.max(-cx - x, x - (w - cx - 1), -cz - z, z - (d - cz - 1));
   for (let z = -north; z <= south; z++) {
     const t = z - (d - cz);
@@ -201,8 +241,17 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
       const wz = z * cos - x * sin + photo.south;
       const edge = clearance(x, z);
       const r = noise(wx, wz);
+      // Keep the join clear of paths, docks and planting. The footprint itself
+      // stays empty above the base plane, even where the Schematic contains air.
+      if (profile && edge <= 1) {
+        const y = edge <= 0 ? 0 : profile.at(x+cx, z+cz);
+        for (let k = 0; k < y; k++) put(x, k, z, dirt);
+        put(x, y, z, grass);
+        ground[index(x,z)] = y;
+        continue;
+      }
       // An inlet curls around the front corners. Keep the landing aligned with the entrance.
-      if (lake && edge > 0) {
+      if (lake && edge > (profile ? 10 : 0)) {
         const nearBank = t - (landing - 1) * .5 - 1.35 * Math.sin(wx / 4 + wz / 6) - .86 * Math.cos(wx / 8 - wz / 3)
           + Math.max(0, Math.abs(x) - w / 2) * .65;
         // When looking across the lake from behind the Build, close the far shore with hills.
@@ -220,12 +269,12 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
         if (shore > 0) {
           put(x, 0, z, water);
           const patch = Math.sin(wx * .45 + wz * .26) + Math.sin(wx * .22 - wz * .38);
-          if (dx > 3 && ((shore < 5 && r < .12) || (patch > 1.86 && r < .38 && shore < 40))) put(x, 1, z, lily);
+          if (planted(wx,wz) && dx > 3 && ((shore < 5 && r < .12) || (patch > 1.86 && r < .38 && shore < 40))) put(x, 1, z, lily);
           continue;
         }
         if (shore > -1.55 && dx > 2) {
           put(x, 0, z, r < .32 ? gravel : sand);
-          if (r < .34 && Math.sin(wx * .5 + wz * .25) > -.3) {
+          if (planted(wx,wz) && r < .34 && Math.sin(wx * .5 + wz * .25) > -.3) {
             for (let k = 1; k <= 1 + Math.floor(noise(wx, wz, 5) * 2.2); k++) put(x, k, z, reeds);
           } else if (r > .89) put(x, 1, z, stone);
           continue;
@@ -235,7 +284,8 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
       const slope = .26 - .224 * Math.min(1, Math.max(0, (x * a + z * b) / 14));
       const rise = forest ? (hills + .25) * Math.max(0, edge - 4) : hills * Math.max(0, edge - 7);
       const ridge = valley ? mountains(x, z, wx, wz, edge, x * a + z * b, seed) : 0;
-      const y = Math.max(ridge, Math.floor(Math.min(72, rise) * slope));
+      const natural = Math.max(ridge, Math.floor(Math.min(72, rise) * slope)) * photo.relief / 100;
+      const y = Math.min(height - 1, profile ? blendHeight(profile.at(x+cx,z+cz), edge, natural) : Math.round(natural));
       ground[index(x, z)] = y;
       if (valley && y > 6) {
         const snowline = 32 + Math.floor(3 * Math.sin(wx / 6 + wz / 5) + 5 * r);
@@ -254,26 +304,27 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
       const verge = Math.abs(x - bend);
       if (t < 0 && Math.abs(x - entrance) <= 2 && z >= 0) continue;
       // Paired lanterns, inset flower beds and a cross walk on the entrance axis.
-      if (courtyard && t >= 0 && (verge <= 5 || Math.abs(t - 6) <= 1)) {
+      if (!profile && courtyard && t >= 0 && (verge <= 5 || Math.abs(t - 6) <= 1)) {
         if (verge <= 1 || Math.abs(t - 6) <= 1) put(x, y, z, r < .18 ? stone : paving);
         else if (verge === 2 && t % 8 === 2) {
           put(x, y + 1, z, kerb);
           put(x, y + 2, z, lamp);
         } else if (verge === 2) put(x, y, z, kerb);
-        else put(x, y + 1, z, verge === 4 ? (r < .4 ? shrub : trees[0]!.leaves) : r < .7 ? tulip : flowers[0]!);
+        else if (planted(wx,wz)) put(x, y + 1, z, verge === 4 ? (r < .4 ? shrub : trees[0]!.leaves) : r < .7 ? tulip : flowers[0]!);
         continue;
       }
       if (desert) {
+        if (!planted(wx,wz)) continue;
         if (edge > 2 && r < .019) {
           for (let k = 1; k <= 1 + Math.floor(noise(wx, wz, 8) * 3); k++) put(x, y + k, z, cactus);
         } else if (edge > 0 && r < .064) put(x, y + 1, z, bush);
         continue;
       }
-      if (t >= 0 && verge < (forest ? 1 : 1.4) + noise(x, z, 3) * .85) {
+      if (!profile && t >= 0 && verge < (forest ? 1 : 1.4) + noise(x, z, 3) * .85) {
         put(x, y, z, r < (valley ? .59 : forest ? .29 : .07) ? gravel : r < (forest ? .6 : .28) ? coarse : path);
         continue;
       }
-      if (distance === 0) continue;
+      if (distance === 0 || !planted(wx,wz)) continue;
       const patch = Math.sin(wx * .71 + wz * .34) + Math.cos(wz * .73 - wx * .21) + .5 * Math.sin(wx * .39 - wz * .58);
       const garden = distance <= 3;
       const bank = Math.sin(.29 * wx + .13 * wz) + Math.cos(.34 * wz - .12 * wx) + .24 * patch;
@@ -340,13 +391,15 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
     }
   }
 
+  const treeRadius = Math.max(RADIUS, Math.ceil(Math.max(w, d) / 2) + 24);
   function tree(worldX: number, worldZ: number, kind: number, trunk: number) {
     const x = (worldX - photo.east) * cos - (worldZ - photo.south) * sin;
     const z = (worldZ - photo.south) * cos + (worldX - photo.east) * sin;
-    if (clearance(x, z) < (grove ? 7 : 5) || Math.abs(x) > RADIUS - 4 || Math.abs(z) > RADIUS - 4) return;
+    if (!planted(worldX,worldZ) || clearance(x, z) < (grove ? 7 : 5) || Math.abs(x) > treeRadius - 4 || Math.abs(z) > treeRadius - 4) return;
     if (x * a + z * b > .38 * Math.hypot(x, z)) return;
     const { log, leaves } = trees[desert ? 5 : kind]!;
     const base = ground[index(x, z)]!;
+    if (base >= height - 4) return;
     if (lake && cells[index(x, z) + base * area] !== grass) return;
     if (valley && (base > 15 || (base > 6 && cells[index(x, z) + base * area] !== grass))) return;
     const top = Math.min(height - 3, base + trunk);
@@ -400,7 +453,7 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
   }
   // Leave the approach open for the portrait camera.
   const spacing = desert ? 11 : forest ? 6 : grove ? 9 : 7;
-  for (let x = -74; x <= 74; x += spacing) for (let z = -74; z <= 74; z += spacing) {
+  for (let x = 6 - treeRadius; x <= treeRadius - 6; x += spacing) for (let z = 6 - treeRadius; z <= treeRadius - 6; z += spacing) {
     if (autumn || valley || lake) {
       const r = noise(x, z, seed + 13);
       if (r < (valley ? .44 : lake ? .27 : .14)) continue;
@@ -439,8 +492,5 @@ export function landscapeVolume(build: BlockVolume, photo = defaultPhoto(build.s
     tree(10, -15, 0, 11);
     tree(16, -10, 1, 9);
   }
-  return {
-    origin: [cx - west, -1, cz - north], size: [width, height, depth], states, cells,
-    regionOf: new Uint16Array(cells.length), regionNames: [landscapes[photo.landscape]], blockEntities: new Map(), entities: [], warnings: [],
-  };
+  return field;
 }

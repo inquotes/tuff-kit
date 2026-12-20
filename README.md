@@ -113,14 +113,30 @@ From the `renderer` directory, replace the example path with your Build folder. 
 
 ```sh
 pnpm studio "/path/to/workspace/builds/cabin" --locations garden --collection pinterest
+pnpm studio "/path/to/workspace/builds/cabin" --locations auto --shots hero,approach,overview,evening
+pnpm studio "/path/to/workspace/builds/cabin" --locations ocean --waterline 75 --relief 65 --vegetation 40
+pnpm studio "/path/to/workspace/builds/cabin" --locations badlands --ground blend --surface red_sand
 pnpm studio "/path/to/workspace/builds/cabin" --locations winter,lake --shots hero,approach --lights golden-hour,clear-day --rotations 0,90 --variations 0,1
 pnpm studio "/path/to/workspace/builds/cabin" --locations library/lantern-court --shots hero
 pnpm studio "/path/to/workspace/builds/cabin" --collection favorites --version v002
 ```
 
-The defaults are the newest readable Version, the Pinterest collection and Flower meadow. Use `--version v001` to pin a Version. For `--collection saved` or `--collection favorites`, `--shots` filters by saved name and the photo supplies its own scene. For generated collections, `--locations all` selects the nine built-ins. Their IDs are `meadow`, `spruce`, `cherry`, `lake`, `valley`, `autumn`, `winter`, `desert` and `garden`. With an up-to-date renderer build, `--no-build` skips recompilation.
+The defaults are the newest readable Version, the Pinterest collection and Flower meadow. Use `--version v001` to pin a Version. For `--collection saved` or `--collection favorites`, `--shots` filters by saved name and the photo supplies its own scene. For generated collections, `--locations all` selects the twelve built-ins. Their IDs are `meadow`, `spruce`, `cherry`, `lake`, `valley`, `autumn`, `winter`, `desert`, `garden`, `glacier`, `badlands` and `ocean`. With an up-to-date renderer build, `--no-build` skips recompilation.
 
-Landscapes fit Schematics with a footprint up to 64 × 64 blocks and a height up to 160 blocks. They assume the lowest layer sits on the ground and the original front faces south. A path follows an existing dirt path, steps or door, falling back to the middle. Scenery is generated locally for the photograph and never written into the Schematic.
+Studio and the local publication shoot suggest a starting location from the blocks actually used. Extensive ice, layered clay with red sand, or a combination of water, aquatic plants and marine blocks can suggest a different setting. Otherwise the starting location is Flower meadow. Use `--locations auto` for the same selection in a batch. Existing gallery selections and saved compositions take priority.
+
+#### Terrain and water
+
+Open **Terrain & water** under the Studio landscape picker for a collection, on **Scene** for a single photograph, or in **Gallery** before **Shoot four photos**. Gallery remembers the last shoot settings. Saved library landscapes have fixed geometry, so only waterline applies to them.
+
+| Setting | Effect |
+| --- | --- |
+| Ground join (`--ground`) | `auto` continues uneven natural ground when at least 60% of the perimeter is supported. Use `blend` to extend recognized ground even for a flat base or `level` to keep foundations exposed. Walls, steps, unsupported overhangs and air stop sampling. |
+| Surface (`--surface`) | Keep the biome palette with `native` or change the main cover to `grass_block`, `moss_block`, `gravel`, `sand`, `red_sand`, `snow_block`, `packed_ice` or `stone`. |
+| Terrain height and vegetation (`--relief`, `--vegetation`) | Set each independently from 0 to 100% of the biome’s normal height and planting. The join still follows the Build. |
+| Waterline (`--waterline`) | Set the surface from 0 to 150% of Build height. Zero disables immersion. Auto (`--waterline=-1`) uses 80% in Open ocean and zero elsewhere. Try Approach below the surface and Overview above it. Water is a photographic effect. It adds no playable water or bubble columns. |
+
+Each view gets a budget of 12 million terrain cells. The footprint, height, lens and camera direction determine the area. The generator reduces peak height when necessary and rejects views that still exceed the budget before allocating the grid. Try a wider lens or another angle. The lowest layer sits at ground level and the original front faces south. Studio generates scenery locally and leaves the Schematic unchanged.
 
 #### Studio locations
 
@@ -135,6 +151,9 @@ Landscapes fit Schematics with a footprint up to 64 × 64 blocks and a height up
 | Snowy pines | Snow-covered spruce boughs, rock shelves and a winding path |
 | Desert oasis | Palms, cacti, a sandy bank and a reflective inlet |
 | Lantern garden | A paved entrance walk with paired lanterns, flower beds, clipped hedges and cherry trees |
+| Glacial basin | Broken ice, snow drifts and distant ice ridges |
+| Badlands | Banded terracotta mesas, dry slopes, bushes and cacti |
+| Open ocean | A coral seabed, rippled surface and depth-dependent underwater lighting |
 
 For a lake reflection, start facing the entrance at about 4° tilt. Try a negative **Vertical shift** to leave more room for water below the Build. For a valley, lower **Mist** to bring out the cliffs.
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { approach, landscapeKey, landscapeTint, landscapeVolume } from './landscapes.ts';
+import { suggestedLocation } from './location.ts';
+import { groundProfile } from './ground.ts';
+import { approach, landscapeLayout, TERRAIN_CELLS, landscapeKey, landscapeTint, landscapeVolume } from './landscapes.ts';
 import { defaultPhoto } from './photo.ts';
 import type { BlockVolume } from './types.ts';
 
@@ -14,7 +16,8 @@ function house(): BlockVolume {
 
 describe('photograph landscapes', () => {
   it.each([
-    ['spruce', 'spruce_log', 'podzol'], ['cherry', 'cherry_log', 'pink_petals'],
+    ['glacier', 'packed_ice', 'snow_block'], ['badlands', 'red_sand', 'orange_terracotta'],
+    ['ocean', 'sand', 'bubble_coral_block'], ['spruce', 'spruce_log', 'podzol'], ['cherry', 'cherry_log', 'pink_petals'],
     ['winter', 'spruce_log', 'snow'], ['desert', 'jungle_log', 'cactus'], ['garden', 'lantern', 'stone_bricks'],
     ['lake', 'water', 'sugar_cane'], ['valley', 'snow_block', 'tuff'], ['autumn', 'dark_oak_log', 'leaf_litter'],
   ] as const)(
@@ -116,8 +119,71 @@ describe('photograph landscapes', () => {
     expect(field.origin[1]).toBe(-1);
   });
 
-  it('rejects oversized landscapes before allocating the field', () => {
-    expect(() => landscapeVolume({ ...house(), size: [65, 1, 1] })).toThrow(/64/);
-    expect(() => landscapeVolume({ ...house(), size: [1, 161, 1] })).toThrow(/160/);
+  it('budgets the actual view before inspecting or allocating a field', () => {
+    for (const size of [[65,14,49], [9,161,6], [96,8,40]] as const) {
+      const build = { ...house(), size, cells: new Uint32Array(size[0]*size[1]*size[2]) };
+      const field = landscapeVolume(build);
+      expect(field.cells.length).toBeLessThanOrEqual(TERRAIN_CELLS);
+      expect(field.origin[0]).toBeLessThan(0);
+      expect(field.origin[0] + field.size[0]).toBeGreaterThan(size[0]);
+    }
+    const view = { ...defaultPhoto([128,12,40]), landscape: 'glacier' as const, fov: 40 };
+    const plan = landscapeLayout([128,12,40], view);
+    expect(plan.height).toBeLessThan(42);
+    expect(plan.width * plan.height * plan.depth).toBeLessThanOrEqual(TERRAIN_CELLS);
+    expect(() => landscapeVolume({ ...house(), size: [512, 1, 1] }, view)).toThrow(/too much terrain/);
+    expect(() => landscapeVolume({ ...house(), size: [1, 1600, 1] })).toThrow(/too much terrain/);
+  });
+
+  it.each(['badlands','glacier','ocean','meadow','lake'] as const)('continues the four edges without filling the %s footprint', landscape => {
+    const base = house();
+    const build = { ...base, states: [...base.states.slice(0,4), { name: 'minecraft:terracotta', properties: {} }] };
+    build.cells.fill(4, 0, 54);
+    build.cells.fill(4, 54, 63);
+    build.cells[108] = 2; // a stair is not terrain
+    const before = build.cells.slice();
+    const field = landscapeVolume(build, { ...defaultPhoto(build.size), landscape, rotation: 90, east: 3 });
+    const [w,,d] = field.size, [ox,oy,oz] = field.origin;
+    const at = (x: number, y: number, z: number) => field.cells[x-ox + w*(z-oz + d*(y-oy))];
+    for (let z = 0; z < 6; z++) for (let x = 0; x < 9; x++) {
+      expect(at(x, 0, z)).toBe(0);
+      for (const [u,v] of [[x,-1],[x,6],[-1,z],[9,z]] as const) {
+        const top = v <= 0 ? 1 : 0;
+        expect(at(u,top,v)).toBeGreaterThan(0);
+        expect(at(u,top+1,v)).toBe(0);
+      }
+    }
+    expect(build.cells).toEqual(before);
+    expect(groundProfile(build, 'level')).toBeUndefined();
+    build.cells.fill(0, 54);
+    expect(groundProfile(build, 'auto')).toBeUndefined();
+    expect(groundProfile(build, 'blend')!.at(1, 0)).toBe(1);
+  });
+
+  it('keeps render-only changes out of the terrain cache and respects surface, height and planting controls', () => {
+    const build = house(), base = defaultPhoto(build.size);
+    expect(landscapeKey({ ...base, waterline: 95 })).toBe(landscapeKey(base));
+    for (const patch of [{ relief: 30 }, { vegetation: 0 }, { surface: 'sand' }, { ground: 'blend' }] as const)
+      expect(landscapeKey({ ...base, ...patch })).not.toBe(landscapeKey(base));
+    for (const landscape of ['spruce','badlands','ocean','glacier'] as const) {
+      const field = landscapeVolume(build, { ...base, landscape, surface: 'gravel', vegetation: 0, relief: 0 });
+      const area = field.size[0] * field.size[2];
+      expect(field.cells.subarray(area).some(Boolean)).toBe(false);
+      expect(field.states[field.cells[0]!]!.name).toEqual('minecraft:gravel');
+    }
+  });
+
+  it('suggests biomes from placed materials and needs corroborating evidence to submerge a Build', () => {
+    const states = ['air','packed_ice','terracotta','red_sand','prismarine','water','kelp'].map(id => ({ name: 'minecraft:' + id, properties: {} }));
+    const build = { ...house(), states };
+    expect(suggestedLocation(build)).toBe('meadow');
+    build.cells.fill(1);
+    expect(suggestedLocation(build)).toBe('glacier');
+    build.cells.fill(2).fill(3, 80);
+    expect(suggestedLocation(build)).toBe('badlands');
+    build.cells.fill(4).fill(5, 130);
+    expect(suggestedLocation(build)).toBe('meadow');
+    build.cells.fill(6, 150);
+    expect(suggestedLocation(build)).toBe('ocean');
   });
 });

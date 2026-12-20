@@ -1,6 +1,7 @@
 import { bearings, type ViewRequest } from './explore.ts';
 import { playerGuide } from './playerGuide.ts';
 import Ajv from 'ajv';
+import { grounds, surfaces, environmentLimits } from '../../core/environment.ts';
 import { landscapes, lighting } from '../../core/photo.ts';
 import type { Scene } from './prepare.ts';
 
@@ -31,6 +32,10 @@ const direction = object({
     markers:{...list(object({block:string,at:cells(3)})),maxItems:5},
   })),maxItems:4},
   landscape:{type:'string',enum:Object.keys(landscapes)},
+  ground:{type:'string',enum:Object.keys(grounds)},
+  surface:{type:'string',enum:Object.keys(surfaces)},
+  ...Object.fromEntries(Object.entries(environmentLimits).map(([key,[minimum,maximum]]) =>
+    [key, {type:'integer',minimum,maximum}])),
   light:{type:'string',enum:['auto',...Object.keys(lighting)]},
 });
 const copy = object({
@@ -45,7 +50,8 @@ const ajv = new Ajv();
 const model = {model:'gpt-5.4',input:2.5,output:15};
 const stages = {
   direct:{schema:direction,validate:ajv.compile(direction),...model,limit:2200,
-    instructions:`Direct a visual tour of this particular Minecraft Build. Read the designer's intent, Version notes, measured geometry and inventories together. Support anything a player could make. Choose a complementary available landscape and light, preferring auto for variety.
+    instructions:`Direct a visual tour of this particular Minecraft Build. Read the designer's intent, Version notes, measured geometry and inventories together. Support anything a player could make. Choose a complementary available landscape and light, preferring auto for variety. Consider how the Build meets the terrain. Use glacier for ice sheets and snowy ridges, badlands for dry layered ground, and ocean for a submerged subject with the top fifth above water. Lake is a dry bank with a dock. Respect existing landscaping and keep the intended entrances visible.
+Default to ground auto, surface native, relief 100, vegetation 100 and waterline -1. Choose ground blend to continue built-in terrain, level to expose a foundation. Reduce relief or vegetation toward zero to keep sightlines clear. Waterline is a percentage of Build height. -1 uses the landscape default, 0 disables immersion, 100 covers the entire Build. Choose a positive value only when immersion is intended and account for access above the surface.
 Choose zero to four different ideas worth seeing beyond the exterior gallery. Start with the single most revealing image. Prefer one or two strong ideas. Use more only when they reveal genuinely different things. Plan a view from inside a measured space when the experience of being there matters. Do not spend another shot on a reversed angle or a facade or roof the gallery already shows. Use short concrete subject names. Do not invent rooms or machinery. Keep related parts visible together. Plan for a small screen. Think through what the camera will actually see.
 Coordinates are merged cells [x,y,z] from zero, increasing east, up, south. Boxes are inclusive [minX,minY,minZ,maxX,maxY,maxZ]. Notes may use different origins. Trust measured coordinates. Locations give bounds, occupied samples and observed facings. A bounding box can contain air.
 Use one camera format per view.

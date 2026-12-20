@@ -2,7 +2,10 @@ import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { collections, fitSaved, generateCollection, savedSettings, shotName, type CollectionPlan } from '../core/collections.ts';
-import { landscapes, lighting, photoExport, photoFileName, photoNameProblem, type Preset } from '../core/photo.ts';
+import { checkedEnvironment, environmentKeys, type Environment } from '../core/environment.ts';
+import { landscapeLayout } from '../core/landscapes.ts';
+import { suggestedLocation } from '../core/location.ts';
+import { defaultPhoto, landscapes, lighting, photoExport, photoFileName, photoNameProblem, type Preset } from '../core/photo.ts';
 import { buildVolume, parseLitematic } from '../core/schematic/index.ts';
 import { nameProblem, parseVersionFileName, slugify } from '../core/workspace/names.ts';
 import type { LaunchArgs } from './cli.ts';
@@ -18,6 +21,8 @@ const numbers = (text: string) => split(text).map(s => /^\d+$/.test(s) ? Number(
 /** Resolve a batch before starting Electron. No user profile or active Workspace is needed. */
 export function studioLaunch(args: readonly string[], cwd: string): LaunchArgs {
   const { values: o } = parseArgs({ args: [...args], options: {
+    ground: { type: 'string' }, surface: { type: 'string' }, relief: { type: 'string' },
+    vegetation: { type: 'string' }, waterline: { type: 'string' },
     studio: { type: 'string' }, version: { type: 'string', default: 'latest' },
     collection: { type: 'string', default: 'pinterest' }, shots: { type: 'string' },
     locations: { type: 'string' }, lights: { type: 'string' }, rotations: { type: 'string' },
@@ -36,12 +41,14 @@ export function studioLaunch(args: readonly string[], cwd: string): LaunchArgs {
     return parsed?.build === build && parsed.kind === 'schematic' && (version === 'latest' || parsed.number === Number(version))
       ? [{ ...parsed, path: join(dir, leaf) }] : [];
   }).sort((a, b) => b.number - a.number);
-  let ref, size;
+  let ref, size, suggested: keyof typeof landscapes = 'meadow';
   for (const v of versions) {
     try {
       const file = lstatSync(v.path);
       if (!file.isFile() || file.size > 512 * 1024 * 1024) throw new Error('Invalid Schematic ' + v.path);
-      size = buildVolume(parseLitematic(readFileSync(v.path))).size;
+      const volume = buildVolume(parseLitematic(readFileSync(v.path)));
+      size = volume.size;
+      if (o.locations === 'auto') suggested = suggestedLocation(volume);
       if (size.some(n => n === 0)) throw new Error('Empty Schematic ' + v.path);
       ref = v;
       break;
@@ -54,7 +61,7 @@ export function studioLaunch(args: readonly string[], cwd: string): LaunchArgs {
   const collection = o.collection;
   const jobs = [];
   if (collection === 'saved' || collection === 'favorites') {
-    if (o.locations || o.lights || o.rotations || o.variations) throw new Error('Saved photos already specify their environment.');
+    if (o.locations || o.lights || o.rotations || o.variations || environmentKeys.some(key => o[key] !== undefined)) throw new Error('Saved photos already specify their environment.');
     const photos = join(dir, 'photos');
     folder(photos);
     const names = o.shots ? split(o.shots) : readdirSync(photos).filter(s => s.endsWith('.json')).map(s => s.slice(0, -5)).sort();
@@ -70,7 +77,7 @@ export function studioLaunch(args: readonly string[], cwd: string): LaunchArgs {
     if (!Object.hasOwn(collections, collection)) throw new Error('Unknown collection ' + collection);
     const plan: CollectionPlan = {
       shots: o.shots ? split(o.shots) as Preset[] : collections[collection as keyof typeof collections],
-      locations: o.locations === 'all' ? Object.keys(landscapes) :
+      locations: o.locations === 'auto' ? [suggested] : o.locations === 'all' ? Object.keys(landscapes) :
         split(o.locations ?? 'meadow').map(key => key.replace(/^library\//, 'file:')),
       lights: split(o.lights ?? 'auto').map(key => {
         if (key === 'auto') return key;
@@ -80,9 +87,17 @@ export function studioLaunch(args: readonly string[], cwd: string): LaunchArgs {
       }),
       rotations: numbers(o.rotations ?? '0'), variations: numbers(o.variations ?? '0'),
     };
-    jobs.push(...generateCollection(size, plan));
+    const options: Partial<Environment> = {};
+    for (const key of environmentKeys) {
+      const arg = o[key];
+      if (arg === undefined) continue;
+      if (key === 'ground' || key === 'surface') Object.assign(options, { [key]: arg });
+      else options[key] = /^-?\d+$/.test(arg) ? Number(arg) : NaN;
+    }
+    jobs.push(...generateCollection(size, plan, { ...defaultPhoto(size), ...checkedEnvironment(options) }));
   }
   if (!jobs.length) throw new Error('No photographs match the request.');
+  for (const job of jobs) if (!job.settings.terrain) landscapeLayout(size, job.settings);
   const timeoutMs = Number(o.timeout) * 1000;
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 2147483647) throw new Error('Invalid timeout.');
   const exports = join(dir, 'exports');

@@ -6,6 +6,8 @@ import { versionId } from '../../core/workspace/names.ts';
 import { stackSummary } from '../../core/stacks.ts';
 import { h } from '../dom.ts';
 import { galleryEditor } from './gallery.ts';
+import { checkedEnvironment } from '../../core/environment.ts';
+import { environmentControls } from '../studio/environment.ts';
 import { landscapes, lighting, type Photo } from '../../core/photo.ts';
 import { releaseForm } from './releaseForms.ts';
 import './publication.css';
@@ -296,14 +298,18 @@ export function openPublication(api: TuffkitApi, ref: VersionRef, studio: () => 
           h('option',{value,selected:state.landscape === label.toLowerCase().replaceAll(' ','-')},label)));
         const light = h('select',{'aria-label':'Lighting'},h('option',{value:'auto'},'Match each view'),
           ...Object.keys(lighting).map(value => h('option',{value},value)));
+        const environment = checkedEnvironment(state.recipe ?? {});
+        if (state.recipe) light.value = state.recipe.light;
+        const options = environmentControls(() => environment, patch => Object.assign(environment, patch));
+        options.refresh();
         const shoot = button('Shoot four photos',() => {
           if (dirty()) { message.textContent = 'Save or discard your gallery edits first.'; return; }
           if (state.photos.length && !window.confirm('Replace the gallery order, IDs and descriptions with four new photos? All existing PNGs stay in Studio.')) return;
-          void send({kind:'shoot',token:state.token,scene:{landscape:location.value as Photo['landscape'],light:light.value as Photo['light']|'auto'}});
+          void send({kind:'shoot',token:state.token,scene:{...environment,landscape:location.value as Photo['landscape'],light:light.value as Photo['light']|'auto'}});
         },true);
         body.append(h('h2',{},'Studio shoot'),row(h('label',{},'Landscape ',location),h('label',{},'Light ',light),shoot,
           button('Open Studio',() => { if (close()) studio(); })),
-          galleryEditor(state,async edits => {
+          options.element, galleryEditor(state,async edits => {
             if (!await send({kind:'photos',edits})) throw Error(message.textContent ?? 'Could not save.');
           }),row(button('Discard gallery edits',() => show('Gallery'))));
       });

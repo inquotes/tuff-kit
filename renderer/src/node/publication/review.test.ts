@@ -68,7 +68,7 @@ function simulated(...answers:unknown[]) {
   return {editor,requests};
 }
 
-const direction = {landscape:'lake',light:'Clear day',views:[
+const direction = {landscape:'lake',light:'Clear day',ground:'level',surface:'sand',relief:67,vegetation:45,waterline:0,views:[
   {subject:'Playing surface',space:0,box:[0,0,0,2,2,2],pitch:90,from:'north',markers:[{block:'stone',at:[1,2,1]}]},
 ]};
 const render = async ({size:[width,height]}:{size:[number,number]}) =>
@@ -95,6 +95,9 @@ it('uses rendered evidence to add Usage to a visual starter and keeps verificati
     return files;
   },render);
   expect(await run()).toContain('AI prepared');
+  const recipe = (await galleryState(source)).recipe;
+  expect(recipe).toMatchObject({landscape:'lake',light:'Clear day',ground:'level',surface:'sand',relief:67,vegetation:45,waterline:0});
+  expect(recipe).not.toHaveProperty('views');
   await run();
   expect(requests.map(r => r.model)).toEqual(['gpt-5.4','gpt-5.4']);
   expect(requests.every(r => r.store === false && r.text.format.strict)).toBe(true);

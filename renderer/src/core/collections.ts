@@ -110,6 +110,8 @@ export function savedSettings(name: string, data: unknown): SavedPhoto {
   if (photoNameProblem(name) || !data || typeof data !== 'object' || !('version' in data) || data.version !== 1 ||
       !('settings' in data)) throw new Error('Invalid photograph or unsupported format.');
   const photo: SavedPhoto = { name, settings: checkedPhoto(data.settings) };
+  // Saved scenes predating terrain fitting always used level clearings.
+  if (data.settings && typeof data.settings === 'object' && !('ground' in data.settings)) photo.settings.ground = 'level';
   if ('favorite' in data && data.favorite === true) photo.favorite = true;
   if ('size' in data && Array.isArray(data.size) && data.size.length === 3 && data.size.every(n => Number.isSafeInteger(n) && n > 0)) {
     photo.size = [data.size[0], data.size[1], data.size[2]];

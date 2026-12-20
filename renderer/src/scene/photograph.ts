@@ -5,6 +5,8 @@ import {
   PlaneGeometry, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderTarget, type WebGLRenderer, type BufferGeometry,
 } from 'three';
 import type { Vec3 } from '../core/types.ts';
+import { immersion } from '../core/environment.ts';
+import { immersionShader } from './immersion.ts';
 import { defaultPhoto, defaultTilt, type Photo } from '../core/photo.ts';
 export { defaultTilt } from '../core/photo.ts';
 import type { BlockMeshObject } from './blockMesh.ts';
@@ -235,6 +237,7 @@ export function photoCamera(geometries: readonly BufferGeometry[], size: Vec3, a
   const target = right.multiplyScalar((rightEdge - left) * horizontal / 2).addScaledVector(up, (top - bottom) * vertical / 2);
   const reach = Math.max(rightEdge + left, top + bottom) / 2;
   camera.position.copy(target).addScaledVector(direction, reach);
+  camera.far = Math.max(camera.far, camera.position.length() + 3 * Math.max(...size));
   camera.lookAt(target);
   camera.zoom = settings.zoom / 100;
   if (settings.preset === 'detail') {
@@ -263,8 +266,9 @@ export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, si
   const sun = new Vector3(...facing(180 - settings.sun + settings.rotation, settings.elevation)).negate();
   const center = new Vector3(size[0] / 2, size[1] / 2, size[2] / 2);
   const radius = Math.max(31, ...size.map(n => n * 1.4));
-  const sunCamera = new OrthographicCamera(-radius, radius, radius, -radius, .1, 280);
-  sunCamera.position.copy(center).addScaledVector(sun, 140);
+  const sunDistance = Math.max(140, radius);
+  const sunCamera = new OrthographicCamera(-radius, radius, radius, -radius, .1, 2 * sunDistance);
+  sunCamera.position.copy(center).addScaledVector(sun, sunDistance);
   sunCamera.lookAt(center);
   sunCamera.updateMatrixWorld();
   const shadow = new WebGLRenderTarget(SHADOW_SIZE, SHADOW_SIZE, { depthTexture: new DepthTexture(SHADOW_SIZE, SHADOW_SIZE) });
@@ -301,9 +305,14 @@ export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, si
   const gaze = camera.getWorldDirection(new Vector3());
   const focus = center.clone().sub(camera.position).dot(gaze);
   const span = .5 * (size[0] * Math.abs(gaze.x) + size[1] * Math.abs(gaze.y) + size[2] * Math.abs(gaze.z));
+  const surface = size[1] * immersion(settings) / 100;
   const finish = new ShaderMaterial({
     uniforms: {
       frame: { value: frame.texture },
+      invP: { value: camera.projectionMatrixInverse },
+      eyeWorld: { value: camera.matrixWorld },
+      surface: { value: surface },
+      highSun: { value: dusk ? .35 : 1 },
       depth: { value: frame.depthTexture },
       clip: { value: new Vector2(camera.near, camera.far) },
       focus: { value: new Vector2(focus, span) },
@@ -322,6 +331,7 @@ export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, si
       uniform float lod;
       uniform float softness;
       uniform vec3 grade;
+      ${surface > 0 ? immersionShader : ''}
       void main() {
         float z = texture2D(depth, coord).r;
         float distance = clip.x * clip.y / mix(clip.y, clip.x, z);
@@ -330,6 +340,7 @@ export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, si
         vec3 glow = textureLod(frame, coord, lod + 4.).rgb;
         colour += max(glow - .57, 0.) * vec3(.15, .105, .055);
         float falloff = smoothstep(.26, .78, length(coord - .5));
+        ${surface > 0 ? 'colour = oceanTint(colour, z, coord);' : ''}
         gl_FragColor = vec4(colour * grade * (1. - .13 * falloff), 1.);
       }
     `,

@@ -1,3 +1,4 @@
+import { defaults, immersion } from './environment.ts';
 import { describe, expect, it } from 'vitest';
 import { CollectionSession, collections, fitSaved, generateCollection, savedSettings, scenePlan, shotName, withLighting, type CollectionPlan } from './collections.ts';
 import { defaultPhoto, photoExport, photoFileName } from './photo.ts';
@@ -80,4 +81,21 @@ describe('Studio collections', () => {
     for (const patch of [{ rotations: [45] }, { variations: [0,0] }, { locations: ['file:../bad'] },
       { shots: [] }, { locations: Array(18).fill('spruce') }]) expect(() => generateCollection(small, { ...plan, ...patch })).toThrow();
   });
+});
+
+it('restores legacy settings, scales water with Build height and retains overrides through presets and refitting', () => {
+  const original = defaultPhoto(small);
+  const legacy = Object.fromEntries(Object.entries(original).filter(([key]) => !Object.hasOwn(defaults,key)));
+  expect(savedSettings('old', { version: 1, settings: legacy }).settings).toEqual({ ...original, ground: 'level' });
+  expect(immersion(original)).toBe(0);
+  expect(immersion({ ...original, landscape: 'ocean' })).toBe(80);
+  expect(immersion({ ...original, landscape: 'ocean', waterline: 0 })).toBe(0);
+  const options = { surface: 'sand', ground: 'blend', relief: 44, vegetation: 21, waterline: 132 } as const;
+  const scene = { ...original, ...options, landscape: 'ocean' as const };
+  for (const job of generateCollection(small, scenePlan(scene), scene)) {
+    const photo = savedSettings(job.name, {version:1, settings:job.settings, size:small});
+    expect(fitSaved(photo,large).settings).toMatchObject(options);
+  }
+  for (const patch of [{ground:'maybe'}, {surface:'__proto__'}, {waterline:-2}, {relief:101}, {vegetation:1.5}])
+    expect(() => savedSettings('bad',{version:1,settings:{...original,...patch}})).toThrow(/Invalid setting/);
 });

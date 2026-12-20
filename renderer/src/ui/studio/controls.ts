@@ -1,3 +1,5 @@
+import { environmentKeys } from '../../core/environment.ts';
+import { environmentControls } from './environment.ts';
 import { landscapes, lighting, limits, presets, presetPhoto, type Photo, type Preset } from '../../core/photo.ts';
 import { locationId, sceneShot } from '../../core/collections.ts';
 import { h } from '../dom.ts';
@@ -15,7 +17,7 @@ export function picker(label: string, options: Record<string, string>): HTMLSele
 
 type Numeric = keyof typeof limits;
 const camera = ['orbit', 'tilt', 'zoom', 'fov', 'panX', 'panY'] as const;
-const environment = ['landscape', 'terrain', 'east', 'south', 'rotation', 'variation'] as const;
+const environment = ['landscape', 'terrain', 'east', 'south', 'rotation', 'variation', ...environmentKeys] as const;
 const light = ['light', 'sun', 'elevation', 'exposure', 'fog', 'warmth'] as const;
 
 interface Target {
@@ -74,13 +76,18 @@ export function controls(shot: Target, group: Target, size: () => import('../../
   const illumination = section(shot, 'Lighting', light, times, slider('exposure', 'Exposure', ' EV'),
     slider('warmth', 'Warmth'), slider('fog', 'Mist', '%'),
     h('details', {}, h('summary', {}, 'Sun position'), slider('sun', 'Sun direction', '°'), slider('elevation', 'Sun height', '°')));
+  function terrainOptions(target: Target) {
+    const options = environmentControls(target.read, target.edit);
+    sync.push(options.refresh);
+    return options.element;
+  }
   const pages = [
     illumination,
     section(shot, 'Composition', camera, h('label', { class: 'st-choice' }, 'Shot preset', preset),
       slider('orbit', 'Orbit', '°'), slider('tilt', 'Tilt', '°'), slider('zoom', 'Zoom', '%'),
       slider('fov', 'Field of view', '°'), slider('panX', 'Horizontal shift', '%'), slider('panY', 'Vertical shift', '%'),
       h('p', {}, 'Drag the portrait to reframe. Scroll to zoom. Hold Shift and drag to orbit or tilt.')),
-    section(shot, 'Landscape', environment, choice('landscape', 'Location', landscapes), ...placement(shot),
+    section(shot, 'Landscape', environment, choice('landscape', 'Location', landscapes), terrainOptions(shot), ...placement(shot),
       h('p', {}, 'Placement moves the Build within the landscape. The camera keeps the Build in frame.')),
   ];
   const choose = (index: number) => pages.forEach((page, i) => {
@@ -107,7 +114,7 @@ export function controls(shot: Target, group: Target, size: () => import('../../
   const library = picker('Saved landscape', {});
   library.onchange = () => group.edit(library.value ? { terrain: library.value, landscape: 'meadow', variation: 0 } : { terrain: undefined });
   sync.push(() => { library.value = group.read().terrain ?? ''; });
-  const landscape = section(group, 'Landscape', environment, places, library,
+  const landscape = section(group, 'Landscape', environment, places, library, terrainOptions(group),
     h('details', {}, h('summary', {}, 'Placement & variation'), ...placement(group)));
   return { element: h('aside', { class: 'st-controls st-editor' }, tabs, ...pages), sync: () => sync.forEach(fn => fn()),
     landscape, places, illumination,

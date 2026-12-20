@@ -1,3 +1,4 @@
+import { TERRAIN_CELLS } from '../../core/landscapes.ts';
 import { gzipSync, gunzipSync } from 'fflate';
 import type { BlockVolume } from '../../core/types.ts';
 import type { TuffkitApi } from '../../preload/api.ts';
@@ -14,7 +15,7 @@ export function packTerrain(field: BlockVolume): Uint8Array {
 
 export function unpackTerrain(bytes: Uint8Array): BlockVolume {
   const lengthHint = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(bytes.byteLength - 4, true);
-  if (!lengthHint || lengthHint > 12_100_000) throw new Error('Invalid terrain cache size.');
+  if (!lengthHint || lengthHint > TERRAIN_CELLS + 100_000) throw new Error('Invalid terrain cache size.');
   const raw = gunzipSync(bytes, { out: new Uint8Array(lengthHint) });
   const start = raw.indexOf(10);
   const { size, states, regionNames, origin } = JSON.parse(new TextDecoder().decode(raw.subarray(0, start)));
@@ -31,13 +32,13 @@ export async function prepareTerrain(api: TuffkitApi, schematic: Uint8Array) {
   const entries = await api.terrainCache(id).catch(() => []);
   const cache = new Map(entries.map(e => [e.key, e.bytes]));
   return (scene: string, create: () => BlockVolume) => {
-    const key = 'v1-' + scene.replaceAll('/', '-');
+    const key = 'v2-' + scene.replaceAll('/', '-');
     const hit = cache.get(key);
     if (hit) {
       try { return unpackTerrain(hit); } catch { cache.delete(key); }
     }
     const field = create();
-    if (field.states.length <= 256 && field.cells.length <= 12_000_000) {
+    if (field.states.length <= 256 && field.cells.length <= TERRAIN_CELLS) {
       const bytes = packTerrain(field);
       if (cache.size >= 32) cache.delete(cache.keys().next().value!);
       cache.set(key, bytes);
