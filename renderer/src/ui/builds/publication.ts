@@ -113,7 +113,7 @@ function checklist(review: Review, images: Record<string,string>) {
 export function openPublication(api: TuffkitApi, ref: VersionRef, studio: () => void) {
   const body = h('main',{});
   const tabs = h('nav',{});
-  const message = h('div',{role:'status'});
+  const message = h('div',{role:'status','aria-atomic':'true'});
   const dirty = () => !!body.querySelector('[data-dirty="true"]');
   const close = () => {
     if (dirty() && !window.confirm('Discard unsaved Release edits?')) return false;
@@ -138,7 +138,8 @@ export function openPublication(api: TuffkitApi, ref: VersionRef, studio: () => 
   const send = async (action: PublicationAction) => {
     dialog.setAttribute('aria-busy','true');
     body.inert = tabs.inert = true;
-    message.textContent = action.kind === 'shoot' ? 'Shooting four new Studio photos…' :
+    message.textContent = action.kind === 'export' ? 'Exporting and validating the Release…' :
+      action.kind === 'shoot' ? 'Shooting four new Studio photos…' :
       action.kind === 'interiors' ? 'Rendering interior views…' :
       action.kind === 'planAI' ? 'Planning, rendering and reviewing new Explore views…' :
       action.kind === 'ai' ? 'OpenAI is reviewing the draft and images…' :
@@ -146,7 +147,12 @@ export function openPublication(api: TuffkitApi, ref: VersionRef, studio: () => 
       action.kind === 'prepare' ? 'Preparing the draft and Studio gallery…' : 'Checking ' + ref.build + '…';
     try {
       const result = await api.publication(ref,action);
-      message.textContent = result.message ?? '';
+      if (action.kind === 'export' && result.message) {
+        message.replaceChildren(h('strong',{class:'pub-exported'},'Export complete'),result.message);
+      } else {
+        message.textContent = result.message ?? '';
+      }
+      message.scrollTop = 0;
       if (result.review) {
         if (action.kind==='applyAI') previewToken=undefined;
         current = result;

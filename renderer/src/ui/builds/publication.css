@@ -17,8 +17,17 @@ dialog.publication {
 .publication header { padding:14px 22px; justify-content:space-between; background:var(--surface); border-bottom:1px solid var(--border) }
 .publication nav button { background:transparent; border-color:transparent }
 .publication nav [aria-pressed=true] { color:var(--accent); background:var(--sel); border-color:var(--sel-border) }
-.publication [role=status]:not(:empty) { padding:10px 22px; background:var(--surface-raised); overflow-wrap:anywhere; max-height:20vh; overflow:auto }
-.publication main { padding:24px clamp(18px,4vw,56px) 40px; overflow:auto; overflow-wrap:anywhere }
+.publication > header, .publication > [role=status] { flex:none }
+.publication > [role=status]:not(:empty) {
+  padding:10px 22px;
+  background:var(--surface-raised);
+  border-bottom:1px solid var(--border);
+  overflow-wrap:anywhere;
+  max-height:25vh;
+  overflow:auto;
+}
+.publication .pub-exported { display:block; color:var(--ok); margin-bottom:2px }
+.publication main { flex:1; min-height:0; padding:24px clamp(18px,4vw,56px) 40px; overflow:auto; overflow-wrap:anywhere }
 .publication section { border-top:1px solid var(--border); padding-top:22px; margin-top:24px }
 .publication .pub-row { margin:18px 0 }
 .publication .cta { color:var(--rail); background:var(--accent); font-weight:600; padding:8px 14px }
