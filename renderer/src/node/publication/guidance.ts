@@ -29,10 +29,14 @@ export interface Page {
   assumptions?: string;
 }
 
+export type DefaultCredit = Pick<Page['credits'][number],'creator'|'contribution'>;
+
 export interface Writing {
   page: Page;
   /** Private editor preference. Absent on drafts created before automatic tours. */
   autoExplore?: boolean;
+  /** Sections switched off in Review, retained locally for restoration. */
+  hidden?: Pick<Page,'explore'|'usage'> & {usageQuestion?:boolean; autoExplore?:boolean};
   evidence: {
     sha256: string;
     claims: {claim:string; source:string; file?:string; kind:'file'|'gameplay'|'editor'}[];
@@ -49,6 +53,9 @@ const writingShape = new Ajv({allErrors:true}).compile<Writing>({
   type:'object', definitions:schema.definitions, required:['page','evidence'], additionalProperties:false,
   properties:{
     autoExplore:{type:'boolean'},
+    hidden:{type:'object',additionalProperties:false,properties:{
+      explore,usage,usageQuestion:{type:'boolean'},autoExplore:{type:'boolean'},
+    }},
     page:{type:'object',required:['title','category','summary','archetypes','credits'],additionalProperties:false,
       properties:{title,category,summary,archetypes,explore,usage,credits,incorporates,assumptions}},
     evidence:{type:'object',required:['sha256','claims','gaps','questions'],properties:{

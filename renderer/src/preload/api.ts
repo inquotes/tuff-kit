@@ -12,6 +12,7 @@ import type { Brief } from '../core/workspace/brief.ts';
 import type { GalleryEdits, GalleryState } from '../node/publication/gallery.ts';
 import type { Draft } from '../node/publication/source.ts';
 import type { Review } from '../node/publication/review.ts';
+import type { DefaultCredit } from '../node/publication/guidance.ts';
 
 export interface AISettings {configured:boolean; automatic:boolean}
 export type AISettingsAction = {kind:'status'|'remove'} | {kind:'save';key:string} | {kind:'automatic';enabled:boolean};
@@ -394,6 +395,8 @@ export interface TuffkitApi {
   saveImage(png: Uint8Array, suggestedName: string, source?: string): Promise<SaveImageResult>;
   publication(ref: VersionRef, action: PublicationAction): Promise<PublicationResult>;
   releaseSettings(action:AISettingsAction):Promise<AISettings>;
+  /** Omit the argument to read this profile's default. Pass null to clear it. */
+  releaseCredit(value?:DefaultCredit|null):Promise<DefaultCredit|undefined>;
   studioLoad(ref: StudioRef): Promise<{
     bytes: Uint8Array; name: string; photos: SavedPhoto[]; warnings: string[]; landscapes: string[];
     gameFiles?: {targetVersion:string; jarBytes:Uint8Array; jar:ClientJar; clientHash:string};
@@ -477,6 +480,7 @@ export const Channel = {
   studioLoad: 'tuffkit:studio-load',
   publication: 'tuffkit:publication',
   releaseSettings: 'tuffkit:release-settings',
+  releaseCredit: 'tuffkit:release-credit',
   terrainCache: 'tuffkit:terrain-cache',
   studioTerrain: 'tuffkit:studio-terrain',
   studioSave: 'tuffkit:studio-save',

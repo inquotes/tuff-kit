@@ -10,7 +10,7 @@ import { openSource, readDraft } from '../node/publication/source.ts';
 import type { WorkspaceService } from './workspaceService.ts';
 import { ClientNeeded, prepareDraft, prepareExplore, prepareGallery, startDraft } from '../node/publication/prepare.ts';
 import { releasePlan, releaseShoot } from './releaseShoot.ts';
-import { releaseKey, releaseSettings } from './releaseSettings.ts';
+import { releaseCredit, releaseKey, releaseSettings } from './releaseSettings.ts';
 import { openAI, type Editor } from '../node/publication/openai.ts';
 import { aiFailure, applyProposal, firstPass, propose, type Proposal } from '../node/publication/editor.ts';
 
@@ -54,14 +54,15 @@ export async function publication(
       }))[0] : undefined;
       if (action.chooseJar && !jar) return {canceled:true};
       const source = await startDraft(found.file,ref.number,{client:clientJar,selected:jar,switchFrom:action.switchFrom});
+      const credit = await releaseCredit().catch(() => undefined);
       const automatic = !prior && (await settings()).automatic;
       const key = automatic ? await releaseKey(true).catch(() => undefined) : undefined;
       if (key) {
         const editor = openAI(key);
-        const result = await firstPass(source,editor,preview,releaseShoot,plan => releasePlan(source,plan));
+        const result = await firstPass(source,editor,preview,releaseShoot,plan => releasePlan(source,plan),credit);
         message = (result ?? '') + cost(editor);
       } else {
-        message = await prepareDraft(source,releaseShoot,plan => releasePlan(source,plan));
+        message = await prepareDraft(source,releaseShoot,plan => releasePlan(source,plan),undefined,credit);
         if (automatic) message = 'Could not unlock your OpenAI key. Check Settings. ' + (message ?? '');
       }
     } catch (error) {
@@ -162,6 +163,7 @@ export async function publication(
       return {message:'Validated Release saved to ' + await exportRelease(dir)};
   }
   const images: Record<string,string> = {};
-  const result = await review(dir, (file,bytes) => { images[file] = thumbnail(bytes,1200); });
+  const showImage = (file:string,bytes:Buffer) => { images[file] = thumbnail(bytes,1200); };
+  const result = await review(dir,showImage,showImage);
   return {draft:await readDraft(dir),review:result,images,message,ai:await settings()};
 }

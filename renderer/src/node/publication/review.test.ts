@@ -15,6 +15,7 @@ import { applyProposal, firstPass, propose } from './editor.ts';
 import { openAI, type Copy } from './openai.ts';
 
 const roots: string[] = [];
+const defaultCredit = {creator:'Studio',contribution:'Build design'};
 afterEach(async () => {
   for (const dir of roots.splice(0)) await rm(dir, {recursive:true, force:true});
 });
@@ -93,7 +94,7 @@ it('uses rendered evidence to add Usage to a visual starter and keeps verificati
     const files = ids.map(id => 'v001_tile_lakeside_standard_'+id+'.png');
     for (const file of files) await writeFile(join(dir,'exports','v001',file),await readFile(photo));
     return files;
-  },render);
+  },render,defaultCredit);
   expect(await run()).toContain('AI prepared');
   const recipe = (await galleryState(source)).recipe;
   expect(recipe).toMatchObject({landscape:'lake',light:'Clear day',ground:'level',surface:'sand',relief:67,vegetation:45,waterline:0});
@@ -110,6 +111,7 @@ it('uses rendered evidence to add Usage to a visual starter and keeps verificati
   expect(requests[1]!.input[0]!.content.filter(c => c.type === 'input_image')).toHaveLength(5);
   expect(editor.usage.usd).toBeCloseTo(0.0008,7);
   const result = await review(dir);
+  expect(result.manifest.credits).toEqual([defaultCredit]);
   expect(result.manifest.gallery.photos).toEqual(ids);
   expect(result.manifest.explore?.[0]).toMatchObject({title:'Playing surface',markers:[{title:'Center',x:50,y:expect.closeTo(50,1)}]});
   expect(result.writing.page.usage).toMatchObject({text:'Take turns marking one square.',note:'Leave the middle clear.',
@@ -249,6 +251,56 @@ it('starts from just a Version, shoots once and keeps later edits on reopen', as
   expect(shoots).toBe(1);
 });
 
+it('uses a default credit on new drafts and keeps per-Release edits when the default changes',async()=>{
+  const {dir,source} = await fixture();
+  await rm(join(dir,'release','writing.json'));
+  await prepareDraft(source,async()=>[],undefined,undefined,defaultCredit);
+  const first = await review(dir);
+  expect(first.manifest.credits).toEqual([defaultCredit]);
+  expect(first.errors).toEqual([]);
+  const custom = [{creator:'A',contribution:'Design',url:'https://example.org'}, {creator:'B',contribution:'Build'}];
+  first.writing.page.credits = custom;
+  await correct(source,first.editToken,'writing',first.writing);
+  await prepareDraft(source,async()=>[],undefined,undefined,{...defaultCredit,creator:'New name'});
+  expect((await review(dir)).manifest.credits).toEqual(custom);
+});
+
+it('fills empty legacy credits once and leaves incomplete third-party attribution for review',async()=>{
+  const {dir,source,writing,save} = await fixture();
+  const reopen = async () => {
+    await prepareDraft(source,async()=>[],undefined,undefined,defaultCredit);
+    return review(dir);
+  };
+  writing.page.credits = [];
+  await save();
+  expect((await reopen()).manifest.credits).toEqual([defaultCredit]);
+  expect((await reopen()).manifest.credits).toEqual([defaultCredit]);
+  writing.page.credits = [{creator:' ',contribution:'Design and build'}];
+  await save();
+  expect((await reopen()).manifest.credits).toEqual([{creator:'Studio',contribution:'Design and build'}]);
+  writing.page.credits = [{creator:'',contribution:'Inspiration'}];
+  await save();
+  const incomplete = await reopen();
+  expect(incomplete.manifest.credits).toEqual(writing.page.credits);
+  expect(incomplete.errors.join()).toContain('/credits');
+  const linked = {creator:'',contribution:'Build design',url:'https://example.org'};
+  writing.page.credits = [linked];
+  await save();
+  expect((await reopen()).manifest.credits).toEqual([linked]);
+});
+
+it('does not fill a removed credit after approval',async()=>{
+  const {dir,source,writing,save} = await fixture();
+  const first = await review(dir);
+  await approve(dir,first.token,first.checks);
+  writing.page.credits = [];
+  await save();
+  await prepareDraft(source,async()=>[],undefined,undefined,defaultCredit);
+  const revised = await review(dir);
+  expect(revised.manifest.credits).toEqual([]);
+  expect(revised.approved).toBe(false);
+});
+
 it('adds Explore to a previous starter with custom photo IDs, preserving edits and mixed Usage', async () => {
   const {dir,source,writing,save} = await fixture();
   writing.evidence.claims[0]!.source = 'Pinned Schematic';
@@ -302,6 +354,52 @@ it('exports the exact illustrated plan, never the private preference or the plan
   const files = await readdir(await exportRelease(dir));
   expect(files).toContain('illustration-floor-cutaway.png');
   expect(files).not.toContain('plans.json');
+});
+
+it('exports a shared image until its last section is hidden, keeping private views available to restore',async()=>{
+  const {dir,source,writing,save} = await fixture(3);
+  Object.assign(writing,{autoExplore:true});
+  await save();
+  const fail = async () => { throw Error('Unexpected render'); };
+  await prepareDraft(source,fail,async ({size:[width,height]}) =>
+    encode({width,height,channels:4,data:new Uint8Array(width*height*4).fill(255)}));
+  const first = await review(dir);
+  const tour = first.writing.page.explore!;
+  const asset = tour[0]!.asset;
+  const file = first.manifest.assets[asset]!.file;
+  const draft = first.writing;
+  draft.hidden = {explore:tour};
+  draft.autoExplore = false;
+  delete draft.page.explore;
+  draft.page.usage = {text:'Open the hatch.',illustration:{asset,label:'Hatch'}};
+  await correct(source,first.editToken,'writing',draft);
+  const shared = await review(dir);
+  expect(shared.errors).toEqual([]);
+  expect(shared.manifest.assets[asset]?.file).toBe(file);
+  draft.hidden.usage = draft.page.usage;
+  delete draft.page.usage;
+  await correct(source,shared.editToken,'writing',draft);
+  await prepareDraft(source,fail,fail);
+  const publicFiles:string[] = [], privateFiles:string[] = [];
+  const hidden = await review(dir,id=>publicFiles.push(id),id=>privateFiles.push(id));
+  expect(hidden.errors).toEqual([]);
+  expect(hidden.writing.hidden).toEqual(draft.hidden);
+  expect(hidden.manifest).not.toHaveProperty('explore');
+  expect(hidden.manifest).not.toHaveProperty('usage');
+  expect(hidden.manifest).not.toHaveProperty('hidden');
+  expect(hidden.manifest.assets[asset]).toBeUndefined();
+  expect(publicFiles).not.toContain(file);
+  expect(privateFiles).toContain(file);
+  await approve(dir,hidden.token,hidden.checks);
+  expect(await readdir(await exportRelease(dir))).not.toContain(file);
+  expect(await readdir(join(dir,'release','illustrations'))).toContain(file);
+  draft.page.explore = tour;
+  delete draft.hidden.explore;
+  await correct(source,hidden.editToken,'writing',draft);
+  const restored = await review(dir);
+  expect(restored.errors).toEqual([]);
+  expect(restored.approved).toBe(false);
+  expect(restored.manifest.assets[asset]).toEqual(first.manifest.assets[asset]);
 });
 
 it('replaces legacy plans only on request and preserves writing, previous files and verification',async()=>{
@@ -450,6 +548,20 @@ it('retains identity across a photo correction, new result and later geometry ch
   expect(updated.manifest.revision).toBe(3);
   expect((await openSource(dir)).draft.revision).toBe(3);
 }, 30000);
+
+it('allows an existing draft to pass review with a known item and no sourcing decision', async () => {
+  const {dir,source} = await fixture(2);
+  const first = await review(dir);
+  await correct(source,first.editToken,'materials',{...first.options,bases:[]});
+  const ready = await review(dir);
+  expect(ready.errors).toEqual([]);
+  expect(ready.options.bases).toEqual([]);
+  expect(ready.report.automaticBases).toEqual(['stone']);
+  expect(ready.manifest.items.stone).toMatchObject({quantity:8,recipe:null,display:{name:'Stone'}});
+  expect(ready.raw).toEqual({stone:8});
+  await approve(dir,ready.token,ready.checks);
+  expect((await review(dir)).approved).toBe(true);
+});
 
 it('blocks private paths in player copy and rejects malformed edits before replacing good work', async () => {
   const {dir,source,writing,save} = await fixture();

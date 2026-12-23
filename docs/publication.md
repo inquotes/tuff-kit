@@ -2,6 +2,12 @@
 
 A Release is a player-facing page and its files for one existing Version. A content revision can change the page or media without changing the Schematic. Drafts stay in the private Build folder. Optional AI editing sends selected inputs to OpenAI as described below. No step starts a Run or deploys a site.
 
+## Default credit
+
+In **Settings → Default Release credit**, enter a creator and contribution and choose **Save default**. Kit saves the pair in this desktop profile and uses it across Workspaces for both local and AI drafts. Reopening an unapproved draft fills an empty credit list or an old blank creator placeholder. Existing names, links, extra contributors and approved Releases stay intact.
+
+In **Review → Credits**, edit the credit for an individual Release or add other contributors. Check attribution before approving. Changing or clearing the default in Settings leaves credits already saved on a Release in place.
+
 ## First draft with OpenAI
 
 In **Settings → Release AI**, enter an OpenAI API key and choose **Save and enable**. Kit encrypts the key in the local app profile with the OS credential service. Uncheck automatic drafting to use AI only on request. Remove the saved key for local editing only.
@@ -24,9 +30,9 @@ Kit estimates the cost from reported tokens at standard [GPT-5.4](https://develo
 ## Editor workflow
 
 1. In **Builds**, choose **Release** beside the Version you like. Kit checks the Schematic, finds a matching local Minecraft client, drafts the page, calculates materials and prepares four [Studio photos](release-gallery.md). You can close the window and return later. Existing sections stay intact. If another Version is pinned, Kit asks before switching and keeps the existing sections for rechecking.
-2. In **Review**, click a thumbnail to inspect a photo and click the large image to enlarge it. Choose **View Explore** to inspect the rooms, cutaways and labels. Use **Gallery** to change landscape or lighting. In **Writing**, edit the page, tour captions and marker descriptions, add credits and resolve any open questions. Use **Materials** to adjust [supplies and sourcing choices](release-materials.md). Save before changing tabs.
+2. In **Review**, click a thumbnail to inspect a photo and click the large image to enlarge it. Choose **Edit details**, **Edit view**, **Edit Usage** or **Edit Credits** to open the matching fields beside the live preview. Use **Page type** and the **Explore** and **Usage** switches to decide what belongs on the page. Resolve open questions and choose **Save draft** (Ctrl+S) to recheck your changes before changing tabs. **Discard edits** returns to the last saved draft. Use **Gallery** to change landscape or lighting and **Materials** to adjust [supplies and sourcing choices](release-materials.md).
 3. For optional deeper work involving local references, attribution research, custom [illustrations](release-illustrations.md) or sourcing, choose **Copy agent prompt**. Check the prompt before sharing it with a coding agent in the tuff-kit checkout. It contains your local folder path and the exact Schematic fingerprint.
-4. **Recheck** after outside edits. Read the actual page, download facts, private sources, setup findings and both material views. Verify the cover and every caption and marker against the final image. Look for essential answers wherever they occur. Missing or misleading answers require a correction. Suggestions are optional. Confirm each editorial check and warning, then choose **Approve** and confirm the revision in the native dialog. Only the editor may do this.
+4. **Recheck** after outside edits. If the draft has errors, choose **View blockers** to see what needs fixing. Dyes and recognized items without a clear recipe default to **Gather directly**. Change these choices in **Materials** if you want a more detailed breakdown. The editor checklist appears once the draft passes validation. Read the actual page, download facts, private sources, setup findings and both material views. Verify the cover and every caption and marker against the final image. Suggestions are optional. Confirm each editorial check and warning, then choose **Approve** and confirm the revision in the native dialog. Only the editor may do this.
 5. Choose **Export approved directory**. Give Web only the resulting `release/bundles/r<number>/` directory. The complete inventory is UTF-8 `release.json`, one Schematic, selected PNGs and visible icons. Copy the directory outside the Workspace. In the local Web checkout, run `node packages/release/validate.mjs <directory> [previous-directory]`. A repeat export of the same revision should be compared byte for byte, without the previous-directory argument. Web owns display variants, presentation and player state.
 
 ## What Kit prepares
@@ -41,9 +47,11 @@ Matching files establish compatibility only. The local starter describes dimensi
 
 **Usage** explains what to do and what happens. It can include a separate caution, genuinely distinct tasks or an image from Explore. Check behavior against the notes and available gameplay evidence. A block count cannot prove function. New operating guidance starts with gameplay pending.
 
-On an older unapproved Kit draft, choose **Replace floor plans** in Review to replace the original overhead Explore images and captions locally. Kit saves the old plans and writing in `release/illustrations/before-interiors.json` and keeps the original PNGs. It leaves Usage and the gallery alone. Use **Preview AI edits** for a new writing pass, or edit Writing yourself. The local action skips custom selections and illustrations shared with Usage.
+**Technical** and **Both** require Usage and verification. Switching to **Architectural** hides Usage and keeps Explore as it is. Hiding Usage also switches a technical page to Architectural. You can turn Usage back on for optional instructions without changing the page type.
 
-Reopen **Release** to add a missing tour to an older Kit starter for the same Version. Kit preserves existing tours, independent writing and approved drafts. To add a tour manually, choose **Writing → Add photo to Explore**. Removing the last photo feature in Writing opts out of automatic generation. The optional private `autoExplore` preference stays out of the exported page.
+On an older unapproved Kit draft, choose **Replace floor plans** in Review to replace the original overhead Explore images and captions locally. Kit saves the old plans and writing in `release/illustrations/before-interiors.json` and keeps the original PNGs. It leaves Usage and the gallery alone. Use **Preview AI edits** for a new writing pass, or edit the page in Review. The local action skips custom selections and illustrations shared with Usage.
+
+Reopen **Release** to add a missing tour to an older Kit starter for the same Version. To add a view manually, open **Explore** in the editor, select a photo or illustration and choose **Add view**. Hiding Explore or removing its last view opts out of automatic generation. A hidden section keeps its text, markers, tasks and image references in the private draft, even after saving. Switch it back on to restore it. Only illustrations referenced by visible sections go into the Release. The private `hidden` and `autoExplore` fields stay in `writing.json`.
 
 Reopening a saved gallery preserves the selected files, order and descriptions. Use **Recheck** after outside edits. A failed shoot leaves the draft editable. A changed or missing approved input requires deliberate repair. **Source** shows the fingerprints and opens the private folder. **Edit JSON** is available for advanced corrections.
 

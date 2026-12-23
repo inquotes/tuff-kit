@@ -174,14 +174,15 @@ export async function renderIllustrations(source: Source, render: RenderPlan, on
   }
 }
 
-export async function readIllustrations(source: Source) {
+export async function readIllustrations(source: Source, used?: ReadonlySet<string>) {
   const assets: Record<string, Asset> = {}, files: Record<string, string> = {};
   const errors: string[] = [], warnings: string[] = [];
   const plans = await loadPlans(source).catch((e: Error) => {
-    errors.push(e.message);
+    if (!used || used.size) errors.push(e.message);
     return undefined;
   });
   for (const [id, plan] of Object.entries(plans?.illustrations ?? {})) {
+    const active = !used || used.has(id);
     try {
       const { path, file, record, inputs } = target(source, id, plan);
       const saved = await readJson<RenderRecord>(record);
@@ -189,11 +190,11 @@ export async function readIllustrations(source: Source) {
       if (!(await lstat(path)).isFile()) throw Error('Expected a regular illustration file.');
       const png = await readFile(path);
       if (hash(png) !== saved.sha256) throw Error('Illustration changed. Regenerate from the saved plan.');
-      if (saved.changed) warnings.push(id + ' changed. Recheck markers, captions and alt text on the final crop.');
+      if (active && saved.changed) warnings.push(id + ' changed. Recheck markers, captions and alt text on the final crop.');
       assets[id] = { kind: 'illustration', alt: plan.alt, file, bytes: png.length, sha256: saved.sha256 };
       files[file] = path;
     } catch (error) {
-      errors.push(id + ' — ' + (error as Error).message);
+      if (active) errors.push(id + ' — ' + (error as Error).message);
     }
   }
   return { assets, files, errors, warnings };

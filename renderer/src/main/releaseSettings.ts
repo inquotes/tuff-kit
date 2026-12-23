@@ -3,6 +3,23 @@ import { join } from 'node:path';
 import { rm } from 'node:fs/promises';
 import { readJson, writeJson } from '../node/publication/files.ts';
 import type { AISettings, AISettingsAction } from '../preload/api.ts';
+import type { DefaultCredit } from '../node/publication/guidance.ts';
+
+export async function releaseCredit(value?:DefaultCredit|null):Promise<DefaultCredit|undefined> {
+  const file = join(app.getPath('userData'),'release-credit.json');
+  if (value === null) {
+    await rm(file,{force:true});
+    return;
+  }
+  const credit = value ?? await readJson<DefaultCredit>(file);
+  if (credit === undefined) return;
+  if (typeof credit?.creator !== 'string' || !credit.creator.trim() ||
+      typeof credit.contribution !== 'string' || !credit.contribution.trim())
+    throw Error('Enter both a creator and a contribution.');
+  const result = {creator:credit.creator.trim(),contribution:credit.contribution.trim()};
+  if (value !== undefined) await writeJson(file,result);
+  return result;
+}
 
 type Saved = {encrypted:string;automatic:boolean};
 const path = () => join(app.getPath('userData'),'release-ai.json');

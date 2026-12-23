@@ -6,7 +6,7 @@
 import { clipboard, dialog, ipcMain, shell, type BrowserWindow, type OpenDialogOptions } from 'electron';
 import { StudioFiles } from './studio.ts';
 import { publication } from './publication.ts';
-import { releaseSettings } from './releaseSettings.ts';
+import { releaseCredit, releaseSettings } from './releaseSettings.ts';
 import { Channel, type OpenVersionResult, type PromptResult, type WorkspaceChange, type WorkspaceStatus } from '../preload/api.ts';
 import { PICTURE_TYPES } from '../node/workspace/builds.ts';
 import type { FamilyCache } from './families.ts';
@@ -34,6 +34,10 @@ export function registerWorkspaceHandlers(context: WorkspaceIpcContext): void {
   ipcMain.handle(Channel.releaseSettings, (event,action) => {
     if (event.senderFrame !== context.window()?.webContents.mainFrame) throw Error('Unknown settings window.');
     return releaseSettings(action);
+  });
+  ipcMain.handle(Channel.releaseCredit, (event,value) => {
+    if (event.senderFrame !== context.window()?.webContents.mainFrame) throw Error('Unknown settings window.');
+    return releaseCredit(value);
   });
   ipcMain.handle(Channel.publication, (event, ref, action) => {
     if (event.senderFrame !== context.window()?.webContents.mainFrame) throw Error('Unknown Release window.');

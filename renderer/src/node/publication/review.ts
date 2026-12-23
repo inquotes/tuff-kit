@@ -55,7 +55,7 @@ export async function correct(source: ReleaseSource, token: string, field: 'writ
 
 type Preview = (file: string, bytes: Buffer) => void;
 
-async function assemble(dir: string, preview?: Preview) {
+async function assemble(dir: string, preview?: Preview, libraryPreview?: Preview) {
   const source = await openSource(dir);
   const {draft} = source;
   const folder = join(dir, 'release');
@@ -64,17 +64,35 @@ async function assemble(dir: string, preview?: Preview) {
   const {writing,options} = await inputs(source);
   const copy = guidance(writing, source.sha256);
   const photos = await readGallery(source);
-  const art = await readIllustrations(source);
-  const materials = await prepareMaterials(source, options);
+  const used = new Set(copy.page.explore?.map(feature => feature.asset));
+  if (copy.page.usage?.illustration) used.add(copy.page.usage.illustration.asset);
+  for (const id of photos.gallery.photos) used.delete(id);
+  const art = await readIllustrations(source,used);
+  const materials = await prepareMaterials(source, options, prior?.manifest.items);
   const errors = [...copy.errors, ...photos.errors, ...art.errors, ...materials.errors];
   const warnings = [...source.warnings, ...photos.warnings, ...art.warnings, ...materials.warnings];
   for (const id of Object.keys(art.assets)) if (Object.hasOwn(photos.assets,id)) errors.push('Duplicate asset ID ' + id);
   const files: Record<string,string> = {
-    [draft.schematic.file]:source.file, ...photos.files, ...art.files, ...materials.files,
+    [draft.schematic.file]:source.file, ...photos.files,
   };
+  // Keep the local image library available to the editor. Only referenced
+  // illustrations belong in the approval fingerprint and exported directory.
+  const assets = {...photos.assets};
+  for (const [id,asset] of Object.entries(art.assets)) {
+    if (!used.has(id)) {
+      if (libraryPreview) {
+        const bytes = await verifiedFile(dir,art.files[asset.file]!,asset).catch(() => undefined);
+        if (bytes) libraryPreview(asset.file,bytes);
+      }
+      continue;
+    }
+    assets[id] = asset;
+    files[asset.file] = art.files[asset.file]!;
+  }
+  Object.assign(files,materials.files);
   const manifest: Manifest = {
     ...copy.page, format:1, id:draft.id, revision:prior?.manifest.revision ?? 1,
-    schematic:draft.schematic, assets:{...photos.assets,...art.assets}, gallery:photos.gallery, items:materials.items,
+    schematic:draft.schematic, assets, gallery:photos.gallery, items:materials.items,
   };
   for (const previous of history) {
     const old = previous.manifest;
@@ -125,15 +143,16 @@ async function assemble(dir: string, preview?: Preview) {
     ...warnings,
   ];
   const result = {
-    manifest, writing, options, editToken, raw:materials.raw, report:materials.report, sources:Object.fromEntries(sources),
+    manifest, illustrations:art.assets, writing, options, editToken, raw:materials.raw, report:materials.report, sources:Object.fromEntries(sources),
     token:snapshot.token, approved:prior?.token === snapshot.token && !errors.length,
-    changes:changes(prior,snapshot), errors, warnings, checks, suggestions:copy.suggestions,
+    changes:changes(prior,snapshot), errors, materialErrors:materials.errors, galleryErrors:photos.errors,
+    warnings, checks, suggestions:copy.suggestions,
   };
   return {result, history, snapshot, files, draft};
 }
 
-export async function review(dir: string, preview?: Preview) {
-  const {result,draft} = await assemble(dir,preview);
+export async function review(dir: string, preview?: Preview, libraryPreview?: Preview) {
+  const {result,draft} = await assemble(dir,preview,libraryPreview);
   const current = await readDraft(dir);
   if (!current || current.number !== draft.number || current.clientHash !== draft.clientHash)
     throw Error('Selection changed during review. Reopen the Release.');

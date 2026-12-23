@@ -7,7 +7,7 @@ import { parseVersionJson } from '../../gamefiles/version.ts';
 import type { ReleaseSource } from '../source.ts';
 import { directory, hash } from '../files.ts';
 import { survival } from './survival.ts';
-import { resolveRecipes, suggestRecipes } from './recipes.ts';
+import { resolveRecipes, suggestRecipes, type Item } from './recipes.ts';
 import { prepareDisplays } from './display.ts';
 
 export { rawIngredients, type Item } from './recipes.ts';
@@ -34,7 +34,7 @@ export async function suggestMaterials(source: MaterialSource, prior: MaterialOp
   return {...prior,...suggestRecipes(assets,counts.quantities,known,prior)};
 }
 
-export async function prepareMaterials(source: MaterialSource, options: MaterialOptions = {}) {
+export async function prepareMaterials(source: MaterialSource, options: MaterialOptions = {}, approved?: Record<string,Item>) {
   const {assets, clientHash, client} = await verifiedAssets(source);
   const errors: string[] = [];
   try { validateMaterialOptions(options); }
@@ -51,12 +51,14 @@ export async function prepareMaterials(source: MaterialSource, options: Material
       Boolean(override?.icon && override.name && override.stack && override.reason?.trim());
   }
   const counts = survival(source.volume, known, options);
-  const { items, sources, raw, errors: recipeErrors } = resolveRecipes(assets, counts.quantities, options, known);
+  const { items, sources, raw, recipeChoices, automaticBases, errors: recipeErrors } =
+    resolveRecipes(assets, counts.quantities, options, known, approved);
   const root = await directory(join(source.dir, 'release'));
   const displays = await prepareDisplays(assets, clientHash, await directory(join(root, 'icons')), items, raw, options);
   errors.push(...counts.errors, ...recipeErrors, ...displays.errors);
   return {
     items, raw, files: displays.files, errors, warnings: counts.warnings,
-    report: { counts, recipes: sources, displays: displays.report, client: client.id, clientHash },
+    report: { counts, recipes: sources, recipeChoices, automaticBases,
+      displays: displays.report, client: client.id, clientHash },
   };
 }

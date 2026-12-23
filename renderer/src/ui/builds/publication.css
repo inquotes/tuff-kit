@@ -1,6 +1,6 @@
 dialog.publication {
-  width: min(1050px, 94vw);
-  height: 90vh;
+  width: min(1370px, 96vw);
+  height: 94vh;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -57,7 +57,10 @@ dialog.publication {
 .publication input[type=checkbox] { accent-color:var(--accent) }
 .publication .pub-loading { margin:12vh auto; max-width:440px; text-align:center }
 .publication progress { width:80%; height:8px; margin:18px; accent-color:var(--accent) }
-.publication .pub-next:not(:empty) { border-left:3px solid var(--accent); margin-top:18px; padding:4px 16px; background:var(--surface) }
+.publication .pub-blocked { border:1px solid var(--border); border-left:3px solid var(--warn); padding:4px 18px 10px; background:var(--surface) }
+.publication .pub-blocked h3 { color:var(--warn) }
+.publication .pub-blocked ul { padding-left:20px }
+.publication .pub-blocked li { margin:6px 0 }
 .publication .pub-meta { color:var(--text-dim); font-variant-numeric:tabular-nums }
 .publication .pub-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr)); gap:12px; align-items:center }
 .publication .pub-field { display:grid; gap:6px; margin:10px 0; color:var(--text-dim); font-size:13px }
@@ -65,7 +68,6 @@ dialog.publication {
   font:14px/1.5 var(--font); background:var(--surface); color:var(--text); padding:8px 10px;
   border:1px solid var(--border); border-radius:6px; min-width:0; height:auto
 }
-.publication .pub-choice { display:inline-block; margin:4px 20px 4px 0 }
 .publication .pub-answer { display:flex; align-items:center; gap:10px; margin:14px 0 }
 .publication .pub-actions { position:sticky; top:-24px; background:var(--bg); padding:12px 0; z-index:1; display:flex; gap:8px; justify-content:flex-end; border-bottom:1px solid var(--border) }
 .publication .pub-overview { display:grid; grid-template-columns:minmax(0,1fr) min(29vw,300px); gap:clamp(16px,4vw,56px) }
@@ -89,3 +91,83 @@ dialog.publication {
 .publication .terrain-options { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); }
 .publication .environment-controls .st-slider { max-width: 300px; }
 .publication .environment-controls p { color: var(--text-dim); }
+
+
+/* Review keeps the player page and the draft controls independently scrollable. */
+.publication main:has(> .pub-workbench) { padding:0; overflow:hidden }
+.publication .pub-workbench { height:100%; display:grid; grid-template-columns:minmax(0,1fr) clamp(334px,32vw,408px) }
+.publication .pub-preview, .publication .pub-fields { overflow:auto; scrollbar-gutter:stable; scroll-padding:20px }
+.publication .pub-preview { padding:22px clamp(18px,3.4vw,48px) 42px; container-type:inline-size }
+.publication .pub-heading, .publication .pub-tools:not([hidden]), .publication .pub-save {
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+}
+.publication .pub-heading > :first-child, .publication .pub-save span { margin-right:auto }
+.publication .pub-heading > h2 { flex:1; min-width:min(180px,100%) }
+.publication .pub-heading button, .publication .pub-tools button, .publication .pub-page button { font-size:13px }
+.publication .pub-heading button, .publication .pub-page button { color:var(--accent); background:transparent }
+.publication .pub-heading button:hover, .publication .pub-page button:hover { background:var(--sel) }
+.publication .pub-hero { display:grid; gap:24px; margin-top:20px; align-items:start }
+@container (min-width:550px) {
+  .publication .pub-hero { grid-template-columns:minmax(0,1fr) min(43%,36vh); gap:clamp(24px,5cqw,50px) }
+}
+.publication .pub-preview .pub-intro h2 { font-size:clamp(24px,2.5vw,36px) }
+.publication .pub-preview .pub-intro p { margin:12px 0 }
+.publication .pub-preview .pub-intro > p:not(.pub-meta) { font-size:16px }
+.publication .pub-preview .pub-meta { font-size:13px }
+.publication .pub-preview > .pub-heading:not(:first-child), .publication .pub-page .pub-heading {
+  padding-top:16px; margin:20px 0 12px; border-top:1px solid var(--border);
+}
+.publication .pub-preview .pub-intro .pub-tools { margin-top:20px }
+.publication .pub-preview .pub-intro .pub-tools:last-child { border-top:1px solid var(--border); padding-top:16px; gap:16px }
+.publication .pub-preview .pub-intro .pub-tools:last-child button { color:var(--accent); background:none; padding:0; border:none }
+.publication .pub-preview .pub-intro .pub-tools:last-child button:hover { text-decoration:underline }
+.publication .pub-preview .pub-cover > img { max-height:54vh; background:var(--rail) }
+.publication .pub-preview .pub-images button { max-width:112px }
+.publication .pub-preview .pub-explore { grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr)); gap:20px }
+.publication .pub-preview .pub-explore figure { margin:0 }
+.publication .pub-preview .pub-explore h3 { margin-top:4px }
+.publication .pub-preview .pub-tools { margin:8px 0 }
+.publication .pub-editor { min-height:0; display:grid; grid-template-rows:minmax(0,1fr) auto; border-left:1px solid var(--border); background:var(--surface) }
+.publication .pub-fields { padding:22px 14px 22px 20px }
+.publication .pub-editor button:disabled, .publication .pub-preview button:disabled { opacity:.5; cursor:default }
+.publication .pub-type .segmented { margin:12px 0 }
+.publication .pub-type .segmented button { flex:auto; padding:7px 6px; font-size:13px }
+.publication .pub-switches { display:flex; gap:10px }
+.publication .pub-switches button { flex:1; display:flex; align-items:center; justify-content:space-between; padding:7px 10px }
+.publication .pub-switches button::after {
+  content:''; width:30px; height:17px; border-radius:10px;
+  background:radial-gradient(circle at 9px center,var(--text) 5px,transparent 6px) var(--bg);
+}
+.publication .pub-switches [aria-checked=true]::after {
+  background:radial-gradient(circle at 21px center,var(--rail) 5px,transparent 6px) var(--accent);
+}
+.publication .pub-type .hint { margin:10px 0 16px; color:var(--text-dim) }
+.publication .pub-fields details { margin:0; padding:0; border-radius:0; border-top:1px solid var(--border) }
+.publication .pub-fields summary { padding:13px 0; color:var(--text); font-weight:600 }
+.publication .pub-fields summary:hover, .publication .pub-fields [open] summary { color:var(--accent) }
+.publication .pub-fields > button { margin-top:14px }
+.publication .pub-panel { padding-bottom:16px }
+.publication .pub-panel button { font-size:13px; margin:3px 4px 3px 0 }
+.publication .pub-panel .pub-field { margin:0 0 12px; color:var(--text) }
+.publication .pub-panel .pub-field :is(textarea,input), .publication .pub-panel select { width:100%; background:var(--bg) }
+.publication .pub-panel textarea { field-sizing:content; min-height:78px; max-height:35vh }
+.publication .pub-panel .pub-tools { gap:4px; margin-bottom:10px }
+.publication .pub-panel .pub-tools strong { margin-right:auto }
+.publication .pub-panel .pub-tools select { flex:1 }
+.publication .pub-panel .pub-grid { gap:0; margin-bottom:12px }
+.publication .pub-feature { margin-bottom:14px; border-bottom:1px solid var(--border) }
+.publication .pub-feature > select { margin-bottom:10px }
+.publication .pub-save { padding:14px 16px; border-top:1px solid var(--border); font-size:13px }
+.publication .pub-save span { color:var(--text-dim) }
+.publication [data-dirty=true] .pub-save span { color:var(--warn) }
+@media (min-width:761px) and (min-height:700px) {
+  .publication .pub-fields { padding-top:0; scroll-padding-top:204px }
+  .publication .pub-type { position:sticky; top:0; z-index:1; padding-top:18px; background:var(--surface); display:flow-root }
+}
+@media (max-width:760px) {
+  .publication .pub-workbench { grid-template-columns:100%; grid-template-rows:minmax(0,1fr) 50% }
+  .publication .pub-editor { border-left:none; border-top:1px solid var(--border) }
+  .publication .pub-fields, .publication .pub-preview { padding:12px 16px }
+  .publication .pub-save { padding:8px 16px }
+  .publication header { padding:8px 12px }
+}

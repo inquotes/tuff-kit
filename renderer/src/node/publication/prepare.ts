@@ -12,7 +12,7 @@ import { galleryState, readGallery, saveGallery, type GalleryState } from './gal
 import { explorePlans } from './explore.ts';
 import { createIllustrations, type RenderPlan } from './illustrations.ts';
 import { correct, inputs } from './review.ts';
-import type { Writing } from './guidance.ts';
+import type { DefaultCredit, Writing } from './guidance.ts';
 import { suggestMaterials } from './materials/index.ts';
 import { openSource, pinSource, readDraft, type ReleaseSource } from './source.ts';
 
@@ -60,7 +60,7 @@ export async function startDraft(file:string, number:number, {client,selected,sw
   throw new ClientNeeded(requirement);
 }
 
-export function starter(source: ReleaseSource): Writing {
+export function starter(source: ReleaseSource, credit?:DefaultCredit): Writing {
   const {width,height,depth,blocks} = source.draft.schematic;
   const title = versionDisplayName(basename(source.dir),source.draft.number).split(' ').slice(0,-1).join(' ');
   const names = source.volume.states.map(state => state.name.replace(/^minecraft:/,''));
@@ -80,7 +80,7 @@ export function starter(source: ReleaseSource): Writing {
     page:{
       title, summary, category:'Build',
       archetypes:['architectural'],
-      credits:[], assumptions:'Counts cover placed materials and listed setup items.',
+      credits:credit ? [{...credit}] : [], assumptions:'Counts cover placed materials and listed setup items.',
     },
     evidence:{sha256:source.sha256, gaps:'', questions:[],
       claims:[{kind:'file',file:basename(source.file),source:'Pinned Schematic',claim:summary + ' Occupied positions: ' + blocks}]},
@@ -136,7 +136,7 @@ export async function prepareExplore(source:ReleaseSource, render?:RenderPlan, r
   const replacing=replaceToken!==undefined;
   const locked=evidence.sha256!==source.sha256 || await readJson(join(source.dir,'release','approvals.json'));
   if (replacing) {
-    if (locked || !automatic || replaceToken!==editToken || !page.explore?.length || page.usage?.illustration ||
+    if (locked || !automatic || replaceToken!==editToken || !page.explore?.length || page.usage?.illustration || writing.hidden?.usage?.illustration ||
         !page.explore.every(f=>['floor-plan','upper-plan'].includes(f.asset)) || !render)
       throw Error('Only an unapproved draft with Kit floor plans can be updated. Recheck the draft.');
   } else if (locked || !automatic || page.explore) return;
@@ -188,7 +188,21 @@ export async function prepareExplore(source:ReleaseSource, render?:RenderPlan, r
   return message;
 }
 
-export async function prepareDraft(source: ReleaseSource, shoot:Shoot, render?:RenderPlan, scene?:Scene) {
+async function fillMissingCredit(source:ReleaseSource, credit:DefaultCredit) {
+  const {writing,editToken} = await inputs(source);
+  const credits = writing.page.credits;
+  const first = credits[0];
+  // Older editors saved either an empty list or one placeholder row.
+  if (!first) credits.push({...credit});
+  else if (credits.length === 1 && !first.creator.trim() && !first.url &&
+      (!first.contribution.trim() || first.contribution === 'Design and build' || first.contribution === credit.contribution)) {
+    first.creator = credit.creator;
+    if (!first.contribution.trim()) first.contribution = credit.contribution;
+  } else return;
+  await correct(source,editToken,'writing',writing);
+}
+
+export async function prepareDraft(source: ReleaseSource, shoot:Shoot, render?:RenderPlan, scene?:Scene, credit?:DefaultCredit) {
   const path = (name:string) => join(source.dir,'release',name + '.json');
   if (await readJson(path('approvals'))) return;
   async function seed(name:string, create:()=>unknown) {
@@ -197,7 +211,8 @@ export async function prepareDraft(source: ReleaseSource, shoot:Shoot, render?:R
       if (e.code !== 'EEXIST') throw e;
     });
   }
-  await seed('writing',() => starter(source));
+  await seed('writing',() => starter(source,credit));
+  if (credit) await fillMissingCredit(source,credit);
   await seed('materials',() => suggestMaterials(source));
   let message;
   if (await readJson(path('gallery')) === undefined) {

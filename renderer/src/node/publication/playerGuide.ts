@@ -1,3 +1,5 @@
+export const usageQuestion = 'Check the instructions against this Version in game.';
+
 // Shared by the in-app editor and the prompt copied for an external agent.
 export const playerGuide = `Introduce this Build as its designer would to a Minecraft player. Use Explore and Usage as the section names.
 Explore is visual. One view per idea. Choose what is distinctive, surprising or hard to see in the gallery. Group related details in one composition. Give the subject a short name. A caption can be a noun phrase. Add a sentence only for a useful relationship the picture misses. Markers are optional pairs of short labels, never narrated directions.

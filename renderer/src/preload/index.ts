@@ -27,6 +27,7 @@ const api: TuffkitApi = {
   studioLoad: ref => ipcRenderer.invoke(Channel.studioLoad, ref),
   publication: (ref, action) => ipcRenderer.invoke(Channel.publication, ref, action),
   releaseSettings: action => ipcRenderer.invoke(Channel.releaseSettings,action),
+  releaseCredit: value => ipcRenderer.invoke(Channel.releaseCredit,value),
   studioTerrain: (ref, action) => ipcRenderer.invoke(Channel.studioTerrain, ref, action),
   studioSave: (ref, photo, replace) => ipcRenderer.invoke(Channel.studioSave, ref, photo, replace),
   studioExport: (ref, output, png) => ipcRenderer.invoke(Channel.studioExport, ref, output, png),

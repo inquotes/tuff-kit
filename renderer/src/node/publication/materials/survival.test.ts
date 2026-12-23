@@ -24,6 +24,15 @@ it('counts placements separately from occupied positions in the resolved volume'
   });
 });
 
+it('counts obsidian but needs no inventory item for either Nether portal orientation', () => {
+  const volume = row(['obsidian'],['nether_portal',{axis:'x'}],['nether_portal',{axis:'z'}],['obsidian']);
+  const result = survival(volume, id => id === 'obsidian');
+  expect(result.errors).toEqual([]);
+  expect(result.occupied).toBe(4);
+  expect(result.quantities).toEqual({obsidian:2});
+  expect(result.states.filter(s => s.key.startsWith('minecraft:nether_portal')).map(s => s.cost)).toEqual([{},{}]);
+});
+
 it('counts farmland and paths as dirt and crops as planting stock', () => {
   const volume = row(['farmland'],['dirt_path'],['wheat'],['beetroots'],['carrots'],['potatoes']);
   expect(survival(volume, () => true).quantities).toEqual({

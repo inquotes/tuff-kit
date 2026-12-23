@@ -1,12 +1,12 @@
 # Preparing the Material Checklist
 
-Open **Materials** on the pinned Release. Kit drafts gathering stops, recipes, common substitutions and one-for-one transformations from the matching client and the materials in your Build. Review the suggested choices, then adjust starting supplies and quantities where needed. Unsupported placements and unresolved recipes still need a decision. **Copy agent prompt** on the Review tab covers these cases.
+Open **Materials** on the pinned Release. Kit counts the items in the Build and uses the matching client to calculate Raw Ingredients. Dyes and recognized items without a clear recipe default to **Gather directly**. You can approve the Release without deciding how players will obtain them. Unsupported placements, unknown items and invalid saved decisions still need review.
 
 For a partial draft or new starting supplies, save your edits and choose **Fill missing choices** in Materials. Kit keeps existing decisions and adds suggestions for newly required ingredients. **Edit JSON** opens the Build's private `release/materials.json` for advanced corrections. Previous decisions can stay in the file when temporarily unused. Only reachable items leave the Build.
 
 ## Check placements and setup
 
-Review **Placement, setup, recipe and display evidence**. The resolved volume counts occupied positions separately from the cost per state. Double slabs consume two units, paired halves and extended pistons count once, and wire consumes dust. A state without a safe mapping blocks approval. Copy its exact key from the report, including sorted properties, into `placements`. Give the consumed items **per cell** and a reason. An empty map records a reviewed exclusion.
+Review **Placement, setup, recipe and display evidence**. The resolved volume counts occupied positions separately from the cost per state. Double slabs consume two units, paired halves and extended pistons count once, and wire consumes dust. Lighting a Nether portal creates its interior, so Kit counts only the obsidian frame for the portal. A state without a safe mapping blocks approval. Copy its exact key from the report, including sorted properties, into `placements`. Give the consumed items **per cell** and a reason. An empty map records a reviewed exclusion.
 
 Minecarts count even when a paste may already place them. Check detected counts before adding anything. Use `add` for a missing item and `correct` for the final total of an existing one. A correction to zero removes the quantity. Duplicate decisions fail. Set `sha256` to the full Schematic digest from the source after reviewing these decisions. Recheck them when selecting different geometry.
 
@@ -31,7 +31,9 @@ The report separates water, waterlogged cells, container supplies, loose items a
 
 ## Choose recipes
 
-Kit reads shaped and shapeless crafting and smelting recipes from the selected client. Each unresolved output needs a choice or an explicit stopping point. Use the exact recipe filename stem or tag key shown in the error. A substitution applies throughout the graph. A one-for-one transformation records a consumed input and the process. Remove conflicting choices when switching to a base.
+Kit reads shaped and shapeless crafting and smelting recipes from the selected client. When a recipe is missing or the choice of recipe or ingredient is unclear, Kit keeps the item and its full quantity in Raw Ingredients. For example, red concrete still counts sand, gravel and red dye. Players can obtain that dye however they like.
+
+Under **Materials → Optional recipes**, choose a specific recipe to count its inputs, or switch back to **Gather directly**. Saved choices and previously approved calculations stay in effect. For JSON edits, use the exact recipe filename stem or tag key. A substitution applies throughout the graph. A one-for-one transformation records a consumed input and the process. Remove conflicting choices when switching to a base.
 
 ```json
 {

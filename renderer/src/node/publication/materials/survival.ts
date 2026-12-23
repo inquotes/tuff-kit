@@ -18,7 +18,8 @@ function add(counts: Counts, id: string, amount: number) {
 function placement({ name, properties: p }: BlockState): Counts | undefined {
   if (!name.startsWith('minecraft:')) return;
   const id = name.slice(10);
-  if (['piston_head', 'water', 'bubble_column', 'fire', 'soul_fire'].includes(id)) return {};
+  // Lighting the frame creates the portal interior. Its obsidian is counted separately.
+  if (['piston_head', 'water', 'bubble_column', 'fire', 'soul_fire', 'nether_portal'].includes(id)) return {};
   if (id.endsWith('_bed')) {
     if (p.part === 'head') return {};
     if (p.part !== 'foot') return;

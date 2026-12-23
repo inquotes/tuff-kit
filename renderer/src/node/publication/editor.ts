@@ -3,7 +3,8 @@ import { versionFileName } from '../../core/workspace/names.ts';
 import { hash, readJson } from './files.ts';
 import { localFile } from './format.ts';
 import { galleryState, saveGallery, type GalleryEdits } from './gallery.ts';
-import { guidance, type Writing } from './guidance.ts';
+import { guidance, type DefaultCredit, type Writing } from './guidance.ts';
+import { usageQuestion } from './playerGuide.ts';
 import { EditorialError, type Copy, type Editor } from './openai.ts';
 import { randomUUID } from 'node:crypto';
 import { directedPlans, survey, type Pin } from './explore.ts';
@@ -15,6 +16,7 @@ import { openSource, type ReleaseSource } from './source.ts';
 
 export interface Proposal {
   token:string;
+  editToken:string;
   contextHash:string;
   gallery:GalleryEdits;
   writing:Writing;
@@ -121,15 +123,19 @@ function merge(result:Review, gallery:GalleryEdits, copy:Copy, art?:StagedArt, p
   if (art) {
     for (const key of Object.keys(art.selected)) if (!selected.has(key)) delete art.selected[key];
     writing.autoExplore=!!tour.length;
+    if (tour.length && writing.hidden) {
+      delete writing.hidden.explore;
+      delete writing.hidden.autoExplore;
+    }
   }
   // A visual draft is a starting point. Decide whether to teach an activity
   // only after the writer has seen both the notes and the rendered candidates.
-  if (art && !page.usage && (copy.type !== 'architectural' || copy.usage.trim())) {
+  if (art && !page.usage && !writing.hidden?.usage && (copy.type !== 'architectural' || copy.usage.trim())) {
     if (!page.archetypes.includes('technical')) page.archetypes.push('technical');
     const pending='Player actions and results have not been verified in game.';
     page.usage={text:'',verification:{summary:'Gameplay pending',evidence:pending,inGame:'pending'}};
     evidence.gaps ||= pending;
-    evidence.questions.push('Check the instructions against this Version in game.');
+    evidence.questions.push(usageQuestion);
   }
   if (page.usage) {
     const usage=page.usage;
@@ -202,6 +208,7 @@ export async function propose(source:ReleaseSource, editor:Editor, preview:Previ
     if (replacing && gallery.photos.length>=8) throw new EditorialError('Leave room for new illustrations by selecting fewer than eight gallery images.');
     const prior=await loadPlans(source);
     if (await readJson(join(source.dir,'release','approvals.json')) ||
+        (writing.hidden?.usage?.illustration && prior?.illustrations[writing.hidden.usage.illustration.asset]) ||
         Object.keys(prior?.illustrations ?? {}).some(id=>!writing.page.explore?.some(f=>f.asset===id)))
       throw new EditorialError('Keep the existing illustrations and use Preview AI edits for this draft.');
     const shootPlan=planning.shootPlan ?? await direct(source,editor,facts,writing.page);
@@ -248,13 +255,14 @@ export async function propose(source:ReleaseSource, editor:Editor, preview:Previ
   if (planning?.shootPlan && copy.type==='technical') proposal.writing.page.archetypes=['technical'];
   if (replacing && manifest.explore?.length && !proposal.writing.page.explore?.length)
     throw new EditorialError('No new views passed image review. Your draft is unchanged.');
-  return {token,contextHash:fingerprint(facts),...proposal};
+  return {token,editToken:result.editToken,contextHash:fingerprint(facts),...proposal};
 }
 
 export async function applyProposal(dir:string, proposal:Proposal) {
   const source = await openSource(dir);
   const latest = await review(dir);
-  if (latest.approved || latest.token !== proposal.token || fingerprint(await context(source)) !== proposal.contextHash) throw changed();
+  if (latest.approved || latest.token !== proposal.token || latest.editToken !== proposal.editToken ||
+      fingerprint(await context(source)) !== proposal.contextHash) throw changed();
   const gallery = await galleryState(source);
   if (gallery.token !== proposal.gallery.token) throw changed();
   const save=async()=>{
@@ -280,11 +288,11 @@ export function aiFailure(e:unknown) {
 }
 
 export async function firstPass(source:ReleaseSource, editor:Editor, preview:Preview,
-  shoot:Parameters<typeof prepareDraft>[1], render?:Parameters<typeof prepareDraft>[2]) {
+  shoot:Parameters<typeof prepareDraft>[1], render?:Parameters<typeof prepareDraft>[2], credit?:DefaultCredit) {
   const path = (name:string) => join(source.dir,'release',name+'.json');
   // A prior local release or failed attempt is never a reason to spend again.
   if (await readJson(path('writing')) || await readJson(path('approvals')) || await readJson(path('gallery')))
-    return prepareDraft(source,shoot,render);
+    return prepareDraft(source,shoot,render,undefined,credit);
   let shootPlan;
   let originalFacts;
   try {
@@ -293,15 +301,16 @@ export async function firstPass(source:ReleaseSource, editor:Editor, preview:Pre
     if (fingerprint(await context(await openSource(source.dir)))!==fingerprint(originalFacts)) throw changed();
   }
   catch (e) {
-    const local = await prepareDraft(source,shoot,render);
+    const local = await prepareDraft(source,shoot,render,undefined,credit);
     return [aiFailure(e),'Kit prepared a local draft.',local].filter(Boolean).join(' ');
   }
-  const local = await prepareDraft(source,shoot,render,shootPlan.direction);
+  const local = await prepareDraft(source,shoot,render,shootPlan.direction,credit);
+  const initial = fingerprint(starter(source,credit));
   try {
     const current = await openSource(source.dir);
     const before = await review(source.dir);
     if (fingerprint(await context(current))!==fingerprint(originalFacts)) throw changed();
-    if (current.sha256 !== source.sha256 || fingerprint(before.writing) !== fingerprint(starter(source)) ||
+    if (current.sha256 !== source.sha256 || fingerprint(before.writing) !== initial ||
         await readJson(path('approvals'))) throw changed();
     const proposal = await propose(current,editor,preview,before.token,{render,shootPlan});
     await applyProposal(source.dir,proposal);
@@ -311,7 +320,7 @@ export async function firstPass(source:ReleaseSource, editor:Editor, preview:Pre
     // Re-read the draft first so concurrent edits and approvals win.
     const fallback=await openSource(source.dir).then(async current=>{
       if (current.sha256===source.sha256 &&
-          fingerprint((await inputs(current)).writing)===fingerprint(starter(source)))
+          fingerprint((await inputs(current)).writing)===initial)
         return prepareExplore(current,render);
     }).catch(()=>undefined);
     return [aiFailure(e),'The local draft is available.',local,fallback].filter(Boolean).join(' ');

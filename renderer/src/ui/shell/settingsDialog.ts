@@ -32,6 +32,51 @@ function allGood(status: WorkspaceStatus | undefined): boolean {
   return status?.state === 'ready' && status.buildkit.state === 'linked';
 }
 
+function creditOptions(api:TuffkitApi) {
+  const creator = h('input',{type:'text','aria-label':'Default creator'});
+  const contribution = h('input',{type:'text','aria-label':'Default contribution'});
+  const save = h('button',{type:'button'},'Save default');
+  const clear = h('button',{type:'button'},'Clear default');
+  const status = h('span',{role:'status',class:'dim'});
+  const root = h('div',{class:'settings-credit'},
+    h('div',{class:'cap'},'Default Release credit'),
+    h('p',{class:'dim'},'Fills empty credits in this profile. You can edit the credit on each Release.'),
+    h('div',{class:'settings-folder'},h('label',{class:'field'},'Creator',creator),
+      h('label',{class:'field'},'Contribution',contribution)),
+    h('div',{class:'settings-actions'},save,clear,status));
+
+  async function update(action:'load'|'save'|'clear') {
+    root.inert = true;
+    try {
+      const value = action === 'save' ? {creator:creator.value,contribution:contribution.value}
+        : action === 'clear' ? null : undefined;
+      const credit = await api.releaseCredit(value);
+      creator.value = credit?.creator ?? '';
+      contribution.value = credit?.contribution ?? 'Build design';
+      clear.hidden = !credit;
+      save.disabled = true;
+      status.textContent = action === 'load' ? '' : credit ? 'Default saved' : 'Default cleared';
+    } catch (e) {
+      status.textContent = (e as Error).message;
+    } finally { root.inert = false; }
+  }
+  root.oninput = () => {
+    save.disabled = !creator.value.trim() || !contribution.value.trim();
+    status.textContent = save.disabled ? 'Enter both fields' : 'Unsaved';
+  };
+  root.onkeydown = event => {
+    if (event.key === 'Enter' && event.target instanceof HTMLInputElement) {
+      event.preventDefault();
+      event.stopPropagation();
+      save.click();
+    }
+  };
+  save.onclick = () => void update('save');
+  clear.onclick = () => void update('clear');
+  void update('load');
+  return root;
+}
+
 function releaseOptions(api:TuffkitApi) {
   const key = h('input',{type:'password',autocomplete:'off','aria-label':'OpenAI API key',placeholder:'OpenAI API key'});
   const save = h('button',{type:'button'},'Save and enable');
@@ -208,6 +253,7 @@ export function openSettings(context: SettingsContext): void {
       h('p', { class: 'dim settings-about' }, 'The private folder that holds ', h('code', {}, 'palettes/'), ' and ', h('code', {}, 'builds/'), '. The app watches ', h('code', {}, 'builds/'), ' for new Versions.'),
       statusBox,
       error,
+      creditOptions(context.api),
       releaseOptions(context.api),
     ],
     buttons: [

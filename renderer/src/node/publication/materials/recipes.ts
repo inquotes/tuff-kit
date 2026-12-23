@@ -93,6 +93,8 @@ function slots(recipe: ClientRecipe): Ingredient[] {
   }
 }
 
+class MissingSubstitution extends Error {}
+
 function ingredientResolver(assets: AssetSource, substitutions: Record<string, string>, prefer?: string[]) {
   function members(value: string, ancestors: string[]): string[] {
     if (!value.startsWith('#')) return [value.replace(/^minecraft:/, '')];
@@ -113,23 +115,25 @@ function ingredientResolver(assets: AssetSource, substitutions: Record<string, s
     }
     const selected = alternatives.length === 1 ? alternatives[0] : substitutions[key];
     if (!selected || !alternatives.includes(selected)) {
-      throw Error('Choose substitutions["' + key + '"] from ' + alternatives.join(', '));
+      const message = 'Choose substitutions["' + key + '"] from ' + alternatives.join(', ');
+      throw selected === undefined ? new MissingSubstitution(message) : Error(message);
     }
     return selected;
   };
 }
 
-/** Traverse only reachable inputs. An unresolved decision stays a blocker, never an inferred base. */
-export function resolveRecipes(assets: AssetSource, quantities: Counts, options: RecipeOptions, known: (id: string) => boolean) {
-  return traverse(assets,quantities,options,known);
+/** Reuse an approved single-recipe dye calculation so opening an older Release keeps its revision. */
+export function resolveRecipes(assets: AssetSource, quantities: Counts, options: RecipeOptions, known: (id: string) => boolean,
+  approved?: Record<string,Item>) {
+  return traverse(assets,quantities,options,known,undefined,approved);
 }
 
-// Practical gathering stops, including traded items. Never turn an arbitrary
-// missing recipe into a base just to make validation pass.
+// Practical gathering stops, including traded items with a crafting recipe.
 const gathered = new Set(`stone cobblestone cobbled_deepslate deepslate granite diorite andesite calcite
   tuff dripstone_block sand red_sand gravel clay_ball dirt rooted_dirt grass_block mud end_stone netherrack
   soul_soil soul_sand smooth_basalt sulfur cinnabar moss_block pale_moss_block vine short_grass azalea
-  oxeye_daisy orange_tulip bell wheat sugar_cane bamboo kelp carrot potato beetroot_seeds wheat_seeds ice packed_ice
+  oxeye_daisy orange_tulip poppy dandelion rose_bush sunflower red_tulip wildflowers beetroot
+  bell wheat sugar_cane bamboo kelp carrot potato beetroot_seeds wheat_seeds ice packed_ice
   honeycomb leather string wool white_wool slime_ball feather flint coal redstone lapis_lazuli emerald diamond
   iron_ingot copper_ingot gold_ingot quartz amethyst_shard glowstone_dust ink_sac bone_meal nether_wart
   prismarine_shard prismarine_crystals gunpowder blaze_rod snowball cactus cocoa_beans`.split(/\s+/));
@@ -147,43 +151,61 @@ export function suggestRecipes(assets: AssetSource, quantities: Counts, known: (
   return options;
 }
 
-function traverse(assets: AssetSource, quantities: Counts, options: RecipeOptions, known: (id: string) => boolean, prefer?: string[]) {
+function traverse(assets: AssetSource, quantities: Counts, options: RecipeOptions, known: (id: string) => boolean, prefer?: string[],
+  approved?: Record<string,Item>) {
   const byOutput = indexRecipes(assets);
   const ingredient = ingredientResolver(assets, options.substitutions ?? {},prefer);
   const bases = new Set(options.bases);
   const queue = new Set(Object.keys(quantities));
   const items: Record<string, Item> = {};
   const sources: Record<string, string> = {};
+  const recipeChoices: Record<string,string[]> = {};
+  const automaticBases: string[] = [];
   const errors: string[] = [];
   for (const id of queue) {
+    const quantity = quantities[id];
+    const direct = quantity === undefined ? {} : { quantity };
+    const savedChoice = options.choices?.[id];
+    function gather() {
+      items[id] = { ...direct, recipe:null };
+      sources[id] = 'Gather directly';
+      if (!bases.has(id)) {
+        automaticBases.push(id);
+        if (prefer) options.bases!.push(id);
+      }
+    }
     try {
       if (!itemId(id) || !known(id)) throw Error('Unknown item for the selected client');
-      if (prefer && !bases.has(id) && !options.transformations?.[id] && !options.choices?.[id]) {
-        const recipes = byOutput.get(id);
+      const recipes = byOutput.get(id);
+      const names = [...recipes?.keys() ?? []].sort();
+      const dye = id.endsWith('_dye');
+      if (!options.transformations?.[id] && (savedChoice !== undefined || names.length > 1 || (dye && names.length)))
+        recipeChoices[id] = names;
+      if (prefer && !bases.has(id) && !options.transformations?.[id] && !savedChoice && !dye) {
         const weather = /^(exposed|weathered|oxidized)_(.*copper.*)$/.exec(id);
         if (id.startsWith('stripped_') && known(id.slice(9))) {
           options.transformations![id] = {input:id.slice(9),reason:'Strip each block with an axe.'};
+        } else if (id.endsWith('_concrete') && !recipes && known(id + '_powder')) {
+          options.transformations![id] = {input:id + '_powder',reason:'Harden each powder block with water.'};
         } else if (weather && !recipes?.has(id)) {
           const input = weather[2] === 'copper' ? 'copper_block' : weather[2]!;
           if (known(input)) options.transformations![id] = {input,reason:'Allow each block to weather to the ' + weather[1] + ' stage.'};
         } else if (gathered.has(id) || /_(log|leaves|stem)$/.test(id)) {
-          bases.add(id);
-          options.bases!.push(id);
+          gather();
+          continue;
         } else if (recipes && recipes.size > 1) {
-          const name = [id,id + '_from_moss_block',id + '_from_oxeye_daisy',id + '_from_orange_tulip'].find(n => recipes.has(n));
+          const name = [id,id + '_from_moss_block'].find(n => recipes.has(n));
           if (name) options.choices![id] = name;
         }
       }
       const choice = options.choices?.[id];
       const transformation = options.transformations?.[id];
-      const quantity = quantities[id];
-      const direct = quantity === undefined ? {} : { quantity };
       if (Number(bases.has(id)) + Number(choice !== undefined) + Number(transformation !== undefined) > 1) {
         throw Error('Select only one base, recipe or transformation');
       }
-      if (bases.has(id)) {
-        items[id] = { ...direct, recipe: null };
-        sources[id] = 'Reviewed base';
+      const defaultDirect = names.length !== 1 || (dye && !approved?.[id]?.recipe);
+      if (bases.has(id) || (!choice && !transformation && defaultDirect)) {
+        gather();
         continue;
       }
       const inputs: Counts = {};
@@ -193,14 +215,9 @@ function traverse(assets: AssetSource, quantities: Counts, options: RecipeOption
         inputs[transformation.input] = 1;
         sources[id] = transformation.reason;
       } else {
-        const recipes = byOutput.get(id);
-        const names = [...recipes?.keys() ?? []];
-        const name = choice ?? (names.length === 1 ? names[0] : undefined);
-        const recipe = name && recipes?.get(name);
-        if (!name || !recipe) {
-          const help = names.length ? 'Set choices.' + id + ' to one of ' + names.join(', ') : 'No supported recipe';
-          throw Error(help + ', specify a transformation or list in bases');
-        }
+        const name = choice ?? names[0]!;
+        const recipe = recipes?.get(name);
+        if (!recipe) throw Error('Saved recipe ' + name + ' is unavailable. Choose a recipe or gather directly.');
         for (const slot of slots(recipe)) {
           const input = ingredient(slot);
           if (!itemId(input)) throw Error('Invalid ingredient ' + input);
@@ -212,6 +229,11 @@ function traverse(assets: AssetSource, quantities: Counts, options: RecipeOption
       items[id] = { ...direct, recipe: { yield: yieldCount, inputs } };
       for (const input of Object.keys(inputs)) queue.add(input);
     } catch (e) {
+      if (e instanceof MissingSubstitution && savedChoice === undefined) {
+        if (prefer) delete options.choices![id];
+        gather();
+        continue;
+      }
       errors.push(id + ': ' + (e as Error).message);
     }
   }
@@ -220,5 +242,5 @@ function traverse(assets: AssetSource, quantities: Counts, options: RecipeOption
     try { raw = rawIngredients(items); }
     catch (e) { errors.push((e as Error).message); }
   }
-  return { items, raw, sources, errors };
+  return { items, raw, sources, recipeChoices, automaticBases, errors };
 }
