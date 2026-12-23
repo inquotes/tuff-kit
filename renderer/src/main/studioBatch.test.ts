@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { defaultPhoto, presetPhoto } from '../core/photo.ts';
 import { writeLitematic } from '../core/schematic/index.ts';
 import { readLandscape, placeTerrain, terrainBytes } from '../core/terrain.ts';
+import { hash } from '../node/publication/files.ts';
 import { packTerrain, unpackTerrain } from '../ui/content/terrainCache.ts';
 import { studioLaunch } from './studioLaunch.ts';
 import { terrainCache } from './terrainCache.ts';
@@ -20,6 +21,65 @@ beforeEach(() => {
   for (const v of [1,2,3]) writeFileSync(join(dir, 'cabin_v00' + v + '.litematic'), v === 3 ? 'partial' : bytes);
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+it('exports a single orbit of the newest readable Version or a pinned Version', () => {
+  const run = (...args: string[]) => studioLaunch(['--studio', dir, ...args], root).shot!;
+  const latest = run('--orbit', 'cinematic');
+  expect(latest.orbit).toEqual({ style: 'cinematic', format: 'landscape', seconds: 15 });
+  expect(latest.renders).toEqual([{ view: undefined,
+    out: join(dir, 'exports', 'v002', 'v002_cabin_orbit_cinematic_landscape_15s.mp4') }]);
+  const pinned = run('--version', 'v001', '--orbit', 'technical', '--format', 'portrait', '--seconds', '20');
+  expect(pinned).toMatchObject({ width: 1080, height: 1920 });
+  expect(pinned.renders[0]!.out).toBe(join(dir, 'exports', 'v001', 'v001_cabin_orbit_technical_portrait_20s.mp4'));
+  for (const args of [['--format', 'constructor'], ['--seconds', '3.5'], ['--seconds', '31'], ['--seconds', '0'],
+    ['--shots', 'hero'], ['--locations', 'lake'], ['--waterline', '20']]) {
+    expect(() => run('--orbit', 'technical', ...args)).toThrow();
+  }
+  expect(() => run('--orbit', '../escape')).toThrow();
+  expect(() => run('--seconds', '15')).toThrow();
+});
+
+it('accepts orbit framing overrides and rejects invalid camera settings', () => {
+  const run = (...args: string[]) => studioLaunch(['--studio', dir, '--version', '1', ...args], root).shot!;
+  const shot = run('--orbit', 'cinematic', '--format', 'portrait', '--tilt', '35', '--zoom', '145', '--start', '0');
+  expect(shot.orbit).toMatchObject({ tilt: 35, zoom: 145, start: 0 });
+  expect(shot.renders[0]!.out).toContain('_portrait_tilt35_zoom145_start0_15s.mp4');
+  expect(run('--orbit', 'technical', '--zoom', '100', '--start', '30').renders)
+    .toEqual(run('--orbit', 'technical').renders);
+  for (const args of [['--tilt', '1'], ['--tilt', '81'], ['--zoom', '74'], ['--zoom', '301'],
+    ['--start', '360'], ['--start', ''], ['--start', '5.5'], ['--zoom', 'NaN']]) {
+    expect(() => run('--orbit', 'cinematic', ...args)).toThrow();
+  }
+  expect(() => run('--tilt', '30')).toThrow(/require --orbit/);
+});
+
+it('names orbits by background and rejects ambiguous or unsafe scene options', () => {
+  const run = (...args: string[]) => studioLaunch(['--studio', dir, '--orbit', 'technical', '--background', ...args], root).shot!;
+  expect(run('grid').renders[0]!.out).toContain('_technical_grid_landscape_15s.mp4');
+  expect(run('#B0c0d0').renders[0]!.out).toContain('_technical_rgb-b0c0d0_landscape_15s.mp4');
+  const lake = run('scenic', '--locations', 'lake', '--lights', 'misty-morning');
+  expect(lake.orbit).toMatchObject({ landscape: 'lake', light: 'Misty morning' });
+  expect(lake.renders[0]!.out).toContain('_technical_lake_misty-morning_landscape_15s.mp4');
+  expect(run('scenic').orbit).toMatchObject({ landscape: 'meadow', light: 'Clear day' });
+  for (const args of [['#abc'], ['#11223344'], ['../grid'], ['grid', '--lights', 'clear-day'],
+    ['scenic', '--locations', 'lake,garden'], ['scenic', '--locations', 'constructor'], ['scenic', '--lights', 'noon']]) {
+    expect(() => run(...args)).toThrow();
+  }
+});
+
+it('reuses a Gallery landscape only for its matching Version and Schematic', () => {
+  const run = (...args: string[]) => studioLaunch(['--studio', dir, '--orbit', 'cinematic', '--background', 'scenic', ...args], root).shot!.orbit;
+  mkdirSync(join(dir, 'release'));
+  const save = (schematic: string) => writeFileSync(join(dir, 'release', 'gallery.json'),
+    JSON.stringify({ version: 'v002', schematic, landscape: 'cherry-grove' }));
+  save(hash(bytes));
+  expect(run()).toMatchObject({ landscape: 'cherry', light: 'Golden hour' });
+  expect(run('--locations', 'auto')?.landscape).toBe('cherry');
+  expect(run('--locations', 'lake')?.landscape).toBe('lake');
+  expect(run('--version', '1')?.landscape).toBe('meadow');
+  save('outdated');
+  expect(run()?.landscape).toBe('meadow');
+});
 
 it('selects the newest readable Version, supports favorites and restricts output to the Build', () => {
   const settings = presetPhoto('hero', [5,3,5], defaultPhoto([5,3,5]));

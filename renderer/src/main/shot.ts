@@ -1,10 +1,9 @@
 /**
  * Main-process side of a headless launch (`pnpm shot`, `tuff-kit render`): echoes the window's
- * console, writes each PNG the window sends, and makes sure the process always exits: 0 once every
- * Render is written, 1 on any failure or on timeout.
+ * console, writes each requested PNG or MP4, and exits with 0 on success or 1 on failure or timeout.
  *
  * Named renders replace their destination via rename. Studio reserves each new copy with wx.
- * One line `Render written: <path>` per PNG goes to stdout.
+ * One line `Render written: <path>` per file goes to stdout.
  */
 
 import { randomBytes } from 'node:crypto';
@@ -12,6 +11,7 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { app, type WebContents } from 'electron';
 import type { ShotRequest } from '../preload/api.ts';
+import { writeStudioExport } from './studio.ts';
 import type { ShotArgs } from './cli.ts';
 
 export class ShotSession {
@@ -25,6 +25,7 @@ export class ShotSession {
     this.request = {
       cutaway: args.cutaway,
       studio: args.studio,
+      orbit: args.orbit,
       meadow: args.meadow,
       views: args.renders.map((r) => r.view),
       width: args.width,
@@ -53,7 +54,7 @@ export class ShotSession {
     contents.on('render-process-gone', (_event, details) => this.fail(`The window's process ended: ${details.reason}`));
   }
 
-  async write(index: number, png: Uint8Array): Promise<void> {
+  async write(index: number, bytes: Uint8Array): Promise<void> {
     if (this.finished) return;
     const target = this.args.renders[index];
     if (target === undefined || this.written.has(index)) {
@@ -64,14 +65,10 @@ export class ShotSession {
     let written = target.out;
     try {
       await mkdir(dirname(target.out), { recursive: true });
-      if (this.args.studio) {
-        for (let copy = 1; ; copy++) {
-          written = copy === 1 ? target.out : target.out.slice(0, -4) + '_' + String(copy).padStart(2, '0') + '.png';
-          try { await writeFile(written, png, { flag: 'wx' }); break; }
-          catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
-        }
+      if (this.args.studio || this.args.orbit) {
+        written = await writeStudioExport(target.out, bytes);
       } else {
-        await writeFile(temporary, png);
+        await writeFile(temporary, bytes);
         await rename(temporary, target.out);
       }
     } catch (error) {

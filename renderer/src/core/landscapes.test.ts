@@ -65,6 +65,32 @@ describe('photograph landscapes', () => {
     expect(field.origin[2] + field.size[2]).toBeGreaterThan(225);
   });
 
+  it('keeps the same forest around the full orbit and clears the camera path', () => {
+    const build = house();
+    const p = { ...defaultPhoto(build.size), landscape: 'spruce' as const };
+    const clearance = { radius: 26, height: 8 };
+    const key = landscapeKey(p, clearance);
+    expect(landscapeKey({ ...p, orbit: -140 }, clearance)).toBe(key);
+    expect(landscapeKey(p)).not.toBe(key);
+    expect(landscapeKey(p, { ...clearance, height: 17 })).not.toBe(key);
+    const field = landscapeVolume(build, p, clearance);
+    const [w, , d] = field.size;
+    expect(w).toBe(d);
+    expect(field.cells.length).toBeLessThanOrEqual(TERRAIN_CELLS);
+    const trunk = field.states.findIndex(s => s.name === 'minecraft:spruce_log');
+    const quadrants = new Set<string>();
+    let nearest = Infinity;
+    field.cells.forEach((state, i) => {
+      if (state !== trunk) return;
+      const x = i % w - Math.floor(w / 2);
+      const z = Math.floor(i / w) % d - Math.floor(d / 2);
+      quadrants.add([x < 0, z < 0].join('/'));
+      nearest = Math.min(nearest, Math.hypot(x, z));
+    });
+    expect(quadrants.size).toBe(4);
+    expect(nearest).toBeGreaterThan(clearance.radius);
+  });
+
   it('lines up with a path, steps or door in order of preference', () => {
     const build = house();
     expect(approach(build)).toBe(0);

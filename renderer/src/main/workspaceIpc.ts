@@ -46,6 +46,7 @@ export function registerWorkspaceHandlers(context: WorkspaceIpcContext): void {
   ipcMain.handle(Channel.studioLoad, (_, ref) => studio.load(ref));
   ipcMain.handle(Channel.studioSave, (_, ref, photo, replace) => studio.save(ref, photo, replace === true));
   ipcMain.handle(Channel.studioExport, (_, ref, output, png) => studio.export(ref, output, png));
+  ipcMain.handle(Channel.studioOrbit, (_, ref, orbit, mp4) => studio.exportOrbit(ref, orbit, mp4));
   ipcMain.handle(Channel.studioFolder, async (_, ref) => {
     const error = await shell.openPath(await studio.exportFolder(ref));
     if (error) throw new Error(error);

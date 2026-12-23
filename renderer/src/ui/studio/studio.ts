@@ -4,6 +4,7 @@ import { landscapeKey } from '../../core/landscapes.ts';
 import { defaultPhoto, limits, photoExport, photoFileName, photoNameProblem, presets, type Photo, type SavedPhoto } from '../../core/photo.ts';
 import { CollectionSession, collections, fitSaved, locationId, locationLabel, sameSettings, scenePlan, shotName, withLighting, type CollectionPlan, type CollectionShot } from '../../core/collections.ts';
 import { collectionDialog, collectionLabels } from './collectionDialog.ts';
+import { orbitDialog } from './orbitDialog.ts';
 import { libraryDialog } from './libraryDialog.ts';
 import { slugify } from '../../core/workspace/names.ts';
 import type { StudioRef, VersionRef } from '../../preload/api.ts';
@@ -22,6 +23,7 @@ const pause = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<GameFiles>): AreaHandle<VersionRef> {
   const { api, store, toast, modal } = ctx;
   let current: StudioRef | undefined;
+  let orbitLocation: Photo['landscape'] | undefined;
   let pinnedClient: string | undefined;
   let requested: VersionRef | undefined;
   let content: BuiltContent | undefined;
@@ -71,6 +73,7 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
   let original = draft;
   let visible = false;
   let busy = false;
+  let orbitOpen = false;
   let pendingRefresh = false;
   let previewTimer: number | undefined;
   let thumbnailTimer: number | undefined;
@@ -94,6 +97,16 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
   const gallery = h('div', { class: 'st-gallery' });
   const save = button('Save photo', () => void savePhoto(false));
   const copy = button('Save as…', () => void savePhoto(true));
+  const orbit = button('Orbit video…', async () => {
+    if (!current || !content || busy) return;
+    lock(true);
+    clearTimeout(thumbnailTimer);
+    thumbnailTimer = undefined;
+    orbitOpen = true;
+    try { await orbitDialog(ctx, current, content, files, orbitLocation); }
+    catch (e) { error(e); }
+    finally { orbitOpen = false; lock(false); preview(); queueThumbnail(); }
+  }, 'st-orbit-open');
   const single = button('Export PNG', () => void runExport(false));
   const batch = button('Export selected', () => void runExport(true), 'primary');
   const folder = button('Open folder', () => {
@@ -132,7 +145,7 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
     inspector.landscape);
   gestures(canvas, () => draft, edit);
   const top = h('header', { class: 'st-bar' }, h('h2', {}, 'Studio'), build, version,
-    h('nav', { 'aria-label': 'Studio' }, browse, saved), h('span', { class: 'spacer' }), folder, all, batch);
+    h('nav', { 'aria-label': 'Studio' }, browse, saved, orbit), h('span', { class: 'spacer' }), folder, all, batch);
   const actions = h('div', { class: 'st-actions' }, save, copy, single);
   const stage = h('main', { class: 'st-stage' },
     h('header', {}, title, framing, reset, guides), h('div', { class: 'st-mat' }, frame, notice),
@@ -218,7 +231,7 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
     copy.textContent = stored && !sameSettings(stored.settings, draft) ? 'Save as…' : 'Duplicate';
     collection.disabled = customize.disabled = !content;
     save.disabled = !content || (!!stored && sameSettings(stored.settings, draft));
-    single.disabled = !content;
+    orbit.disabled = single.disabled = !content;
     framing.hidden = !current || !content;
     if (current && content) {
       const output = photoExport(draft, content.volume.size, shotName({ name: active || draft.preset || draft.landscape, settings: draft }));
@@ -563,6 +576,7 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
     gallery.replaceChildren();
     try {
       const data = await api.studioLoad(ref);
+      orbitLocation = data.orbitLocation;
       pinnedClient = data.gameFiles?.clientHash;
       content = await buildContent(data.bytes, data.gameFiles ?? await files, data.name);
       await content.prepareLandscapes(api);
@@ -614,6 +628,6 @@ export function mountStudio(root: HTMLElement, ctx: AreaContext, files: Promise<
     request(ref) { void choose(ref); },
     shown() { visible = true; refresh(); },
     hidden() { visible = false; clearTimeout(thumbnailTimer); thumbnailTimer = undefined; },
-    idle: () => !busy && previewTimer === undefined && thumbnailTimer === undefined,
+    idle: () => (!busy || (orbitOpen && modal.isOpen)) && previewTimer === undefined && thumbnailTimer === undefined,
   };
 }

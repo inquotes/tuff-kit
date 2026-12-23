@@ -46,6 +46,18 @@ describe('Studio files', () => {
     expect(new Uint8Array(await readFile(path))).toEqual(png);
   });
 
+  it('keeps both simultaneous MP4 exports and checks the video settings and bytes', async () => {
+    const orbit = { style: 'technical', format: 'square', seconds: 20 } as const;
+    const video = new Uint8Array([0, 0, 0, 12, 102, 116, 121, 112, 105, 115, 111, 109]);
+    const first = join(build, 'exports', 'v002', 'v002_house_orbit_technical_square_20s');
+    const paths = await Promise.all([1, 2].map(() => files.exportOrbit(ref(), orbit, video)));
+    expect(paths.sort()).toEqual([first + '.mp4', first + '_02.mp4']);
+    await expect(files.exportOrbit(ref(), orbit, png)).rejects.toThrow(/MP4/);
+    await expect(files.exportOrbit(ref(), { ...orbit, seconds: NaN }, video)).rejects.toThrow(/seconds/);
+    await expect(files.exportOrbit(ref(), { ...orbit, zoom: Infinity }, video)).rejects.toThrow(/zoom/);
+    await expect(files.exportOrbit({ ...ref(), workspace: tmpdir() }, orbit, video)).rejects.toThrow(/Workspace changed/);
+  });
+
   it('rejects stale Workspaces, unsafe file names, malformed data and redirected output', async () => {
     await expect(files.load({ ...ref(), workspace: tmpdir() })).rejects.toThrow(/Workspace changed/);
     for (const name of ['../escape', 'con', 'a/b', '']) await expect(files.export(ref(), { ...output, name }, png)).rejects.toThrow(/name/);

@@ -31,7 +31,7 @@ export function openTerrain(photo: Photo, height: number,
     'orange','brown','orange','yellow','orange','red','orange','white'].map(n => block(n + '_terracotta'));
   const cover = photo.surface === 'native' ? undefined : block(photo.surface);
   const relief = photo.relief / 100;
-  return (x: number, z: number, px: number, pz: number, dist: number, rim: number, facing: number) => {
+  return (x: number, z: number, px: number, pz: number, dist: number, rim: number, facing: number, ceiling = Infinity) => {
     const r = hash(px,pz,9), n = noise(px,pz,20,8), f = noise(px,pz,6,13), k = noise(px,pz,3,19);
     const behind = smooth((.45 - facing) * 1.55), far = smooth((dist - 6) / 19);
     const variation = .65*n + .25*f + .1*k;
@@ -60,7 +60,7 @@ export function openTerrain(photo: Photo, height: number,
       rise = Math.min(rise, rim + Math.max(0, Math.floor((dist + f*8 + n*9 - 11) * .2)));
       if (dist >= 2 && relief > 0) rise = Math.max(1, rise + Math.round((k - .5) * 1.6 * smooth((dist - 1) / 4) * relief));
     }
-    rise = Math.min(height - 1, rise);
+    rise = Math.min(height - 1, Math.max(rim, ceiling), rise);
     for (let y = 0; y < rise; y++) {
       let material: number;
       if (glacier) material = rise < 7 || f > .4 ? (y < rise - 2 && k < .53 ? blue : ice) : y > rise - 3 ? snow : rock;

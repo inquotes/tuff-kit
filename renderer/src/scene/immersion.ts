@@ -2,8 +2,6 @@
 // plane. Absorption depends on the submerged segment, even with the lens
 // below the surface. The finish pass supplies frame, focus and lod.
 export const immersionShader = /* glsl */ `
-  uniform mat4 invP;
-  uniform mat4 eyeWorld;
   uniform float surface;
   uniform float highSun;
   float n2(vec2 v){

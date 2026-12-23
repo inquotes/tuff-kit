@@ -3,12 +3,14 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { collections, fitSaved, generateCollection, savedSettings, shotName, type CollectionPlan } from '../core/collections.ts';
 import { checkedEnvironment, environmentKeys, type Environment } from '../core/environment.ts';
+import { checkedOrbit, orbitFileName, orbitFormats } from '../core/orbit.ts';
 import { landscapeLayout } from '../core/landscapes.ts';
 import { suggestedLocation } from '../core/location.ts';
 import { defaultPhoto, landscapes, lighting, photoExport, photoFileName, photoNameProblem, type Preset } from '../core/photo.ts';
 import { buildVolume, parseLitematic } from '../core/schematic/index.ts';
 import { nameProblem, parseVersionFileName, slugify } from '../core/workspace/names.ts';
 import type { LaunchArgs } from './cli.ts';
+import { galleryLocation } from './orbitLocation.ts';
 import { readTerrain } from './terrain.ts';
 
 function folder(path: string) {
@@ -21,10 +23,12 @@ const numbers = (text: string) => split(text).map(s => /^\d+$/.test(s) ? Number(
 /** Resolve a batch before starting Electron. No user profile or active Workspace is needed. */
 export function studioLaunch(args: readonly string[], cwd: string): LaunchArgs {
   const { values: o } = parseArgs({ args: [...args], options: {
+    background: { type: 'string' }, orbit: { type: 'string' }, format: { type: 'string' }, seconds: { type: 'string' },
+    tilt: { type: 'string' }, zoom: { type: 'string' }, start: { type: 'string' },
     ground: { type: 'string' }, surface: { type: 'string' }, relief: { type: 'string' },
     vegetation: { type: 'string' }, waterline: { type: 'string' },
     studio: { type: 'string' }, version: { type: 'string', default: 'latest' },
-    collection: { type: 'string', default: 'pinterest' }, shots: { type: 'string' },
+    collection: { type: 'string' }, shots: { type: 'string' },
     locations: { type: 'string' }, lights: { type: 'string' }, rotations: { type: 'string' },
     variations: { type: 'string' }, timeout: { type: 'string', default: '600' }, 'client-jar': { type: 'string' },
   } });
@@ -46,9 +50,12 @@ export function studioLaunch(args: readonly string[], cwd: string): LaunchArgs {
     try {
       const file = lstatSync(v.path);
       if (!file.isFile() || file.size > 512 * 1024 * 1024) throw new Error('Invalid Schematic ' + v.path);
-      const volume = buildVolume(parseLitematic(readFileSync(v.path)));
+      const bytes = readFileSync(v.path);
+      const volume = buildVolume(parseLitematic(bytes));
       size = volume.size;
-      if (o.locations === 'auto') suggested = suggestedLocation(volume);
+      if (o.background === 'scenic' && (o.locations === undefined || o.locations === 'auto'))
+        suggested = galleryLocation(dir, v.number, bytes) ?? suggestedLocation(volume);
+      else if (o.locations === 'auto') suggested = suggestedLocation(volume);
       if (size.some(n => n === 0)) throw new Error('Empty Schematic ' + v.path);
       ref = v;
       break;
@@ -58,7 +65,26 @@ export function studioLaunch(args: readonly string[], cwd: string): LaunchArgs {
     }
   }
   if (!ref || !size) throw new Error('No complete Version found for ' + build + ' (' + o.version + ').');
-  const collection = o.collection;
+  const timeoutMs = Number(o.timeout) * 1000;
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 2147483647) throw new Error('Invalid timeout.');
+  const exports = join(dir, 'exports');
+  const dest = join(exports, 'v' + String(ref.number).padStart(3, '0'));
+  for (const d of [exports, dest]) if (existsSync(d)) folder(d);
+  const clientJarPath = o['client-jar'] ? resolve(cwd, o['client-jar']) : undefined;
+  if (o.orbit !== undefined) {
+    if ([o.collection, o.shots, o.rotations, o.variations, ...environmentKeys.map(k => o[k])].some(v => v !== undefined))
+      throw Error('Photo settings cannot be combined with --orbit.');
+    const location = o.background === 'scenic' && (o.locations === undefined || o.locations === 'auto') ? suggested : o.locations;
+    const framing = Object.fromEntries((['tilt', 'zoom', 'start'] as const).flatMap(key =>
+      o[key] === undefined ? [] : [[key, o[key].trim() ? Number(o[key]) : NaN]]));
+    const orbit = checkedOrbit(o.orbit, o.format ?? 'landscape', Number(o.seconds ?? 15), o.background, location, o.lights, framing);
+    const [width, height] = orbitFormats[orbit.format];
+    const renders = [{ view: undefined, out: join(dest, orbitFileName(ref, orbit)) }];
+    return { schematicPath: ref.path, clientJarPath, shot: { renders, width, height, transparent: false, timeoutMs, orbit } };
+  }
+  if ([o.format, o.seconds, o.background, o.tilt, o.zoom, o.start].some(value => value !== undefined))
+    throw Error('--background, --format, --seconds, --tilt, --zoom and --start require --orbit.');
+  const collection = o.collection ?? 'pinterest';
   const jobs = [];
   if (collection === 'saved' || collection === 'favorites') {
     if (o.locations || o.lights || o.rotations || o.variations || environmentKeys.some(key => o[key] !== undefined)) throw new Error('Saved photos already specify their environment.');
@@ -98,14 +124,9 @@ export function studioLaunch(args: readonly string[], cwd: string): LaunchArgs {
   }
   if (!jobs.length) throw new Error('No photographs match the request.');
   for (const job of jobs) if (!job.settings.terrain) landscapeLayout(size, job.settings);
-  const timeoutMs = Number(o.timeout) * 1000;
-  if (!Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 2147483647) throw new Error('Invalid timeout.');
-  const exports = join(dir, 'exports');
-  const dest = join(exports, 'v' + String(ref.number).padStart(3, '0'));
-  for (const d of [exports, dest]) if (existsSync(d)) folder(d);
   const library = [...new Set(jobs.flatMap(j => j.settings.terrain ? [j.settings.terrain] : []))]
     .map(name => readTerrain(dirname(dirname(dir)), name));
   const renders = jobs.map(j => ({ view: undefined, out: join(dest, photoFileName(ref, photoExport(j.settings, size, shotName(j)))) }));
-  return { schematicPath: ref.path, clientJarPath: o['client-jar'] ? resolve(cwd, o['client-jar']) : undefined,
+  return { schematicPath: ref.path, clientJarPath,
     shot: { renders, width: 1000, height: 1500, transparent: false, timeoutMs, studio: { jobs, library } } };
 }

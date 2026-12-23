@@ -46,11 +46,12 @@ export type GameFilesStatus =
 
 /**
  * A headless Render request (`pnpm shot`, `tuff-kit render`): once the Schematic is shown, Render
- * each View in order and hand back each PNG.
+ * each View in order or encode one Studio orbit.
  */
 export interface ShotRequest {
   /** JSON selection and View for a transparent illustration. */
   readonly cutaway?: string;
+  readonly orbit?: import('../core/orbit.ts').Orbit | undefined;
   readonly studio?: { jobs: SavedPhoto[]; library: { name: string; bytes: Uint8Array }[] } | undefined;
   readonly meadow?: boolean;
   /** Names of built-in or saved Views, one per Render; `undefined` means the default View. */
@@ -376,11 +377,8 @@ export interface TuffkitApi {
   onOpenSchematic(listener: (schematic: OpenedSchematic) => void): () => void;
   /** Download progress while main fetches the client jar. */
   onGameFilesProgress(listener: (received: number, total: number | undefined) => void): () => void;
-  /**
-   * Screenshot harness only: hands the PNG for `request.views[index]` to main, which writes it, and
-   * quits once every Render is in.
-   */
-  submitShot(index: number, png: Uint8Array): Promise<void>;
+  /** Headless exports only. Main writes each requested PNG or MP4 and quits after the last file. */
+  submitShot(index: number, bytes: Uint8Array): Promise<void>;
   /** Screenshot harness only: main prints the message and quits with an error. */
   failShot(message: string): Promise<void>;
   /** A player-head skin, from main's disk cache or Mojang; undefined when there is none or it fails. */
@@ -399,11 +397,13 @@ export interface TuffkitApi {
   releaseCredit(value?:DefaultCredit|null):Promise<DefaultCredit|undefined>;
   studioLoad(ref: StudioRef): Promise<{
     bytes: Uint8Array; name: string; photos: SavedPhoto[]; warnings: string[]; landscapes: string[];
+    orbitLocation?: SavedPhoto['settings']['landscape'];
     gameFiles?: {targetVersion:string; jarBytes:Uint8Array; jar:ClientJar; clientHash:string};
   }>;
   studioTerrain(ref: StudioRef, action: TerrainAction): Promise<{ name: string; bytes: Uint8Array } | undefined>;
   studioSave(ref: StudioRef, photo: SavedPhoto, replace: boolean): Promise<void>;
   studioExport(ref: StudioRef, output: PhotoExport, png: Uint8Array): Promise<string>;
+  studioOrbit(ref: StudioRef, orbit: import('../core/orbit.ts').Orbit, mp4: Uint8Array): Promise<string>;
   studioFolder(ref: StudioRef): Promise<void>;
   appInfo(): Promise<AppInfo>;
 
@@ -485,6 +485,7 @@ export const Channel = {
   studioTerrain: 'tuffkit:studio-terrain',
   studioSave: 'tuffkit:studio-save',
   studioExport: 'tuffkit:studio-export',
+  studioOrbit: 'tuffkit:studio-orbit',
   studioFolder: 'tuffkit:studio-folder',
   appInfo: 'tuffkit:app-info',
   getWorkspace: 'tuffkit:get-workspace',

@@ -13,11 +13,11 @@
 import { isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** One Render a harness launch makes: a View and the PNG it goes to. */
+/** One requested output file. Studio jobs and orbits supply their own cameras. */
 export interface ShotTarget {
   /** Name of a built-in or saved View; `undefined` means the default View. */
   readonly view: string | undefined;
-  /** Absolute path of the PNG to write. */
+  /** Absolute path of the PNG or MP4 to write. */
   readonly out: string;
 }
 
@@ -27,6 +27,7 @@ export interface ShotTarget {
  */
 export interface ShotArgs {
   readonly cutaway?: string;
+  readonly orbit?: import('../preload/api.ts').ShotRequest['orbit'];
   readonly studio?: import('../preload/api.ts').ShotRequest['studio'];
   readonly meadow?: boolean;
   /** At least one; every `out` is different. */

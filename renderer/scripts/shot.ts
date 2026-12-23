@@ -11,9 +11,10 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { spawnHeadless } from '../src/node/shotProfile.ts';
 
 const USAGE =
@@ -33,6 +34,10 @@ function die(message: string): never {
 const input = process.argv.slice(2);
 if (studio && (input.length < 2 || input.includes('--help') || input.includes('-h'))) {
   console.log('pnpm studio <workspace/builds/name> [--version latest|v002] [--collection pinterest|essentials|mood|saved|favorites] [--shots hero,detail] [--locations meadow,lake,library/courtyard|auto|all] [--lights golden-hour,clear-day] [--rotations 0,90] [--variations 0,1] [--ground auto|level|blend] [--surface native|sand|stone|...] [--relief 0-100] [--vegetation 0-100] [--waterline 0-150] [--no-build]');
+  console.log('pnpm studio <workspace/builds/name> --orbit cinematic|technical [--format landscape|portrait|square] [--seconds 3-30] [--version v002] [--no-build]');
+  console.log('pnpm studio <workspace> --all --orbit cinematic|technical [--format landscape|portrait|square] [--seconds 3-30] [--no-build]');
+  console.log('Orbit backgrounds: --background studio|grid|#rrggbb|scenic [--locations auto|meadow|lake|...] [--lights golden-hour|clear-day|misty-morning|blue-hour]');
+  console.log('Orbit camera: [--tilt 2-80] [--zoom 75-300] [--start 0-359] (angles in degrees, zoom in percent)');
   process.exit(input.length < 2 ? 2 : 0);
 }
 if (input.length === 0 || input.includes('--help') || input.includes('-h')) die(USAGE);
@@ -69,38 +74,54 @@ if (!existsSync(mainScript)) die(`${mainScript} is missing; run without --no-bui
 const electron = createRequire(import.meta.url)('electron') as unknown as string;
 // Its own process group on POSIX, so a kill takes Chromium's helper processes with it.
 const group = process.platform !== 'win32';
-const child = spawnHeadless(electron, [mainScript, ...appArgs], { cwd, stdio: ['ignore', 'inherit', 'inherit'], detached: group });
+async function render(args: string[]) {
+  const child = spawnHeadless(electron, [mainScript, ...args], { cwd, stdio: ['ignore', 'inherit', 'inherit'], detached: group });
 
-function killApp(): void {
+  function killApp(): void {
+    try {
+      if (group && child.pid !== undefined) process.kill(-child.pid, 'SIGKILL');
+      else child.kill('SIGKILL');
+    } catch {
+      // Already gone.
+    }
+  }
+
+  const killer = setTimeout(() => {
+    process.stderr.write(`shot: the app did not exit within ${timeoutS + GRACE_S} s; killing it\n`);
+    killApp();
+  }, (timeoutS + GRACE_S) * 1000);
+  function stop() {
+    process.exitCode = 130;
+    killApp();
+  }
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
   try {
-    if (group && child.pid !== undefined) process.kill(-child.pid, 'SIGKILL');
-    else child.kill('SIGKILL');
-  } catch {
-    // Already gone.
+    const [code, signal] = await once(child, 'exit');
+    if (code !== 0 && process.exitCode !== 130) {
+      console.error('shot: failed (' + (signal ?? 'exit code ' + code) + ')');
+      process.exitCode = code ?? 1;
+    }
+  } catch (error) {
+    die('could not start Electron: ' + (error as Error).message);
+  } finally {
+    clearTimeout(killer);
+    process.off('SIGINT', stop);
+    process.off('SIGTERM', stop);
   }
 }
 
-const killer = setTimeout(() => {
-  process.stderr.write(`shot: the app did not exit within ${timeoutS + GRACE_S} s; killing it\n`);
-  killApp();
-}, (timeoutS + GRACE_S) * 1000);
-
-for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-  process.on(signal, () => {
-    killApp();
-    process.exitCode = 130;
-  });
-}
-
-child.on('error', (error) => {
-  clearTimeout(killer);
-  process.stderr.write(`shot: could not start Electron: ${error.message}\n`);
-  process.exitCode = 2;
-});
-child.on('exit', (code, signal) => {
-  clearTimeout(killer);
-  // Let the launcher finish removing the temporary profile before Node exits.
-  if (code === 0 || process.exitCode === 130) return;
-  process.stderr.write(`shot: failed (${signal ?? `exit code ${code}`})\n`);
-  process.exitCode = code ?? 1;
-});
+if (studio && appArgs.includes('--all')) {
+  if (!appArgs.some(a => /^--orbit(=|$)/.test(a)) || appArgs.some(a => /^--version(=|$)/.test(a)))
+    die('Use --all with a Workspace and --orbit. Each Build uses its latest readable Version.');
+  const { readWorkspace } = await import('../src/node/workspace/index.ts');
+  const workspace = await readWorkspace(resolve(cwd, appArgs[1]!));
+  const builds = workspace.builds.filter(b => b.versions.length);
+  if (!builds.length) die('No Builds with Versions in ' + workspace.dir);
+  const options = appArgs.slice(2).filter(a => a !== '--all');
+  for (const [i, build] of builds.entries()) {
+    console.log('Orbit ' + (i + 1) + '/' + builds.length + ' ' + build.name);
+    await render(['--studio', build.dir, ...options]);
+    if (process.exitCode === 130) break;
+  }
+} else await render(appArgs);

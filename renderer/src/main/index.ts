@@ -175,9 +175,9 @@ ipcMain.handle(Channel.openPath, (_event, path: unknown) => {
   return undefined;
 });
 
-ipcMain.handle(Channel.submitShot, (_event, index: unknown, png: unknown) => {
-  if (typeof index === 'number' && png instanceof Uint8Array) return shot?.write(index, png);
-  shot?.fail('The window sent a Render that is not PNG bytes');
+ipcMain.handle(Channel.submitShot, (_event, index: unknown, bytes: unknown) => {
+  if (typeof index === 'number' && bytes instanceof Uint8Array) return shot?.write(index, bytes);
+  shot?.fail('Expected an export index and file bytes.');
   return undefined;
 });
 

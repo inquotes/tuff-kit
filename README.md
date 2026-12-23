@@ -73,6 +73,42 @@ Open a Schematic in the Viewer and click **Fly** or press **F**. Flight uses a 7
 
 Use **W/S** to fly forward or backward along your line of sight, **A/D** to strafe, **Space** to rise and **Shift** to descend. Scroll to change speed. Press **Esc** or **F** to return to orbit at your current position with the previous field of view. Choose a preset View to frame the whole build again.
 
+### Making an orbit video
+
+In **Studio**, choose a Build and Version, then **Orbit video…**. Play or scrub the preview to check the full turn. Choose the selected Version or **All Builds** for the latest complete Version of each Build in the Workspace. **Export MP4** writes one silent 30 fps loop per Version in its `exports/v002/` folder for Version 2. Cancel stops the batch and keeps completed videos. Repeating an export adds `_02`, `_03` and so on.
+
+* **Cinematic** starts with warm light and a low camera that rises for wide Builds. Try 15 seconds in landscape for a house or portrait for a tower.
+* **Technical** looks down at 39° and starts in clear daylight. Try a 20-second square loop with **Site grid** to show the footprint, access paths and exposed components of a farm.
+
+Choose a **Background** independently of the camera style.
+
+* **Scenic** is the default in Studio. The camera travels through a fixed landscape with room to see the Build from every direction. **Auto per Build** uses the Gallery landscape if the Version and Schematic match. Otherwise it suggests one from the blocks. Choose any of the 12 built-in landscapes to override it for the entire batch. **Match style** uses Golden hour for Cinematic and Clear day for Technical. You can also choose a specific light, including Misty morning and Blue hour.
+* **Site grid** uses the guide site's pale green paper, stationary grid and soft shadow.
+* **Solid color** opens a color picker. **Studio** keeps the original shaded backdrop.
+
+Studio starts in **Portrait** and remembers your last frame format. Use the **Camera** controls while playing or paused.
+
+* **Tilt** sets how far the camera looks down, from 2° near the horizon to 80° overhead. Auto follows the style and proportions of each Build.
+* **Zoom** ranges from 75% to 300%. At 100% the camera leaves a margin around the whole Schematic. Portrait starts at 112% to fill more of the frame. Up to 117% keeps the entire Build in view. Try 145% and 35° tilt for a closer portrait of a wide Build. Scrub through the turn to check which details move outside the frame.
+* **Start angle** chooses the opening view from 0° to 359° and pauses the preview there. The slider below the preview seeks without changing the opening view.
+
+**Reset camera** restores automatic tilt, the default zoom for the format and a 30° start. The camera keeps a steady distance and zoom throughout the turn. Batch exports apply your settings relative to each Build's own framing. Orbit settings are independent of photo edits, imported landscapes and hidden Viewer layers. Mechanisms stay in their saved state.
+
+From `renderer/`, pass a Build folder or use `--all` with the Workspace root. The batch skips Builds without Versions. To pin one Version or supply its matching client jar, use the single-Build command.
+
+```sh
+pnpm studio "/path/to/workspace" --all --orbit cinematic --background scenic
+pnpm studio "/path/to/workspace/builds/hall" --orbit cinematic --background scenic --format portrait --tilt 35 --zoom 145 --start 70
+pnpm studio "/path/to/workspace/builds/cottage" --orbit cinematic --background scenic --locations cherry --lights golden-hour
+pnpm studio "/path/to/workspace/builds/farm" --orbit technical --background grid --format square --seconds 20
+pnpm studio "/path/to/workspace/builds/farm" --orbit technical --background "#e2ebf5"
+pnpm studio "/path/to/workspace/builds/tower" --orbit cinematic --version v002 --format portrait --client-jar "/path/to/client.jar"
+```
+
+The CLI defaults to `--background studio` for compatibility. With `--background scenic`, omit `--locations` for automatic selection or pass one of `meadow`, `spruce`, `cherry`, `lake`, `valley`, `autumn`, `winter`, `desert`, `garden`, `glacier`, `badlands` or `ocean`. Use one of `golden-hour`, `clear-day`, `misty-morning` or `blue-hour` for `--lights`.
+
+The CLI accepts `landscape` (1920 × 1080, default), `portrait` (1080 × 1920) or `square` (1080 × 1080) and 3–30 whole seconds (default 15). Pass whole degrees to `--tilt` and `--start`, and a whole percentage to `--zoom` (CLI default 100 in every format). Export uses Electron's H.264 encoder and requires device support. Encoding runs locally. No FFmpeg installation is needed.
+
 ### Photographing a build
 
 Open **Studio** from the rail or beside a Version in **Builds**. Pick a Build and Version. The studio always uses the whole Schematic, independent of the Viewer’s hidden layers and inspection camera.

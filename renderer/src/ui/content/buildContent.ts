@@ -7,10 +7,10 @@
  * reused from the previous load when it has them all) → bake + mesh → Three.js objects.
  */
 
-import { Box3, Sphere, Vector3, type Object3D } from 'three';
+import { Box3, Sphere, Vector3 } from 'three';
 import { planStates, prepareSources, VolumeMesher, type MeshBuffers } from '../../core/mesh/index.ts';
 import { buildVolume, parseLitematic } from '../../core/schematic/index.ts';
-import { approach, landscapeKey, landscapeVolume, landscapeTint } from '../../core/landscapes.ts';
+import { approach, landscapeKey, landscapeVolume, landscapeTint, type OrbitClearance } from '../../core/landscapes.ts';
 import { defaultPhoto, type Photo } from '../../core/photo.ts';
 import { placeTerrain, readLandscape, terrainBytes } from '../../core/terrain.ts';
 import { prepareTerrain } from './terrainCache.ts';
@@ -50,9 +50,9 @@ export interface BuiltContent {
   addTerrain(name: string, bytes: Uint8Array): void;
   snapshotTerrain(name: string, settings: Photo): Uint8Array;
   /** Build the landscape only on demand, then share it between previews and exports. */
-  photograph(settings?: Photo): PhotoScene;
+  photograph(settings?: Photo, orbit?: OrbitClearance): PhotoScene;
   /** Placed in world coordinates: one block is one unit, +x east, +y up, +z south. */
-  readonly object: Object3D;
+  readonly object: BlockMeshObject;
   /** The box the content occupies; Views frame its bounding sphere. */
   readonly bounds: Box3;
   /** The merged volume that was meshed (cell (x, y, z) sits at world (x, y, z)), for inspection. */
@@ -148,9 +148,9 @@ export async function buildContent(schematicBytes: Uint8Array, gameFiles: GameFi
   let disposed = false;
   const library = new Map<string, Uint8Array>();
   let cache: Awaited<ReturnType<typeof prepareTerrain>> | undefined;
-  function generated(settings: Photo) {
-    const create = () => landscapeVolume(volume, settings);
-    return cache ? cache(landscapeKey(settings), create) : create();
+  function generated(settings: Photo, orbit?: OrbitClearance) {
+    const create = () => landscapeVolume(volume, settings, orbit);
+    return cache ? cache(landscapeKey(settings, orbit), create) : create();
   }
   // Keep a pair of scenes warm when switching between two compositions or drawing thumbnails.
   const scenes = new Map<string, { mesh: BlockMeshObject; release: () => void; landscape: Photo['landscape'] }>();
@@ -169,9 +169,9 @@ export async function buildContent(schematicBytes: Uint8Array, gameFiles: GameFi
       const origin: Vec3 = [field.origin[0] - Math.floor(volume.size[0] / 2), field.origin[1], field.origin[2] - Math.floor(volume.size[2] / 2)];
       return terrainBytes(name, { field: { ...field, origin }, landscape: settings.landscape }, schematic.dataVersion);
     },
-    photograph(settings = defaultPhoto(volume.size)) {
+    photograph(settings = defaultPhoto(volume.size), orbit) {
       if (disposed) throw new Error('Open a Schematic first.');
-      const key = landscapeKey(settings);
+      const key = landscapeKey(settings, orbit);
       let scene = scenes.get(key);
       if (scene) scenes.delete(key);
       else {
@@ -181,7 +181,7 @@ export async function buildContent(schematicBytes: Uint8Array, gameFiles: GameFi
         const imported = file ? readLandscape(file) : undefined;
         const landscape = imported?.landscape ?? settings.landscape;
         const { field, angle } = imported ? placeTerrain(imported.field, volume.size, settings)
-          : { field: generated(settings), angle: 0 };
+          : { field: generated(settings, orbit), angle: 0 };
         const plans = planStates(field, assets.sources, assets.resolver);
         const { entry: atlas } = atlasFor(assets.source, plans.textures);
         const terrain = new VolumeMesher(field, plans.parts, atlas.lookup, landscapeTint(landscape, assets.tint));

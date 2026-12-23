@@ -30,13 +30,36 @@ export function lakeCamera(camera: PerspectiveCamera): PerspectiveCamera {
   return reflected;
 }
 
+const SKY_TINT = /* glsl */ `
+  vec3 skyTint(vec3 c, vec3 ray, float daylight, float dusk) {
+    float glow = exp(-6. * length(vec2(ray.x + .76, ray.y - .13)));
+    c += vec3(.45, .23, .065) * glow;
+    c = mix(c, c * vec3(.63,.91,1.1) + vec3(.03,.07,.22), daylight * .85);
+    return mix(c, c * vec3(.68,.63,.9) + vec3(.04,.05,.21) - smoothstep(.015,.39,ray.y) * vec3(.22,.24,.31), dusk);
+  }
+`;
+
+// Fade before supersampling and lens blur so leaves and sky in the same pixel
+// contribute their own haze. A single depth sample after blur causes speckling.
+const HORIZON = /* glsl */ `
+uniform vec3 horizon;
+uniform float daylight, dusk;
+${SKY_TINT}
+vec3 fadeTerrain(vec3 color, vec3 world) {
+  if (horizon.z <= 0.) return color;
+  float r = length(world.xz - horizon.xy);
+  vec3 haze = skyTint(vec3(1.,.78,.56), normalize(world - cameraPosition), daylight, dusk);
+  return mix(color, haze, smoothstep(.74, .98, r / horizon.z));
+}
+`;
+
 // Only the lake's fluid layer gets this material. Glass and water in the house
 // keep their own atlas and transparency, including in the mirrored view.
 const WATER = /* glsl */ `
 uniform sampler2D reflection;
 uniform vec2 frameSize;
 uniform vec3 sun;
-uniform float dusk;
+${HORIZON}
 varying vec3 world;
 
 void main() {
@@ -57,7 +80,7 @@ void main() {
   vec3 normal = normalize(vec3(.038 * (a + c), 1., .061 * swell));
   float glint = pow(max(dot(reflect(-sun, normal), view), 0.), 200.);
   water += vec3(1.,.86,.57) * (glint * .74 + .034 * max(swell, 0.)) * (1. - dusk * .74);
-  gl_FragColor = vec4(water, 1.);
+  gl_FragColor = vec4(fadeTerrain(water, world), 1.);
 }
 `;
 
@@ -85,8 +108,7 @@ uniform vec3 sun;
 uniform float subjectDistance;
 uniform float shadowTexel;
 uniform float fog;
-uniform float dusk;
-uniform float daylight;
+${HORIZON}
 uniform float clipBelow;
 varying vec2 vUv;
 varying vec3 world;
@@ -134,10 +156,11 @@ void main() {
   mist += vec3(.14, .07, .015) * smoothstep(.43, .75, normalize(cameraPosition - world).x);
   mist = mix(mist, vec3(.82,.9,1.), daylight * .72);
   mist = mix(mist, vec3(.49,.53,.78), dusk);
+  vec3 result = fadeTerrain(mix(lit, mist, haze), world);
 #ifdef TRANSLUCENT
-  gl_FragColor = vec4(mix(lit, mist, haze), texel.a);
+  gl_FragColor = vec4(result, texel.a);
 #else
-  gl_FragColor = vec4(mix(lit, mist, haze), 1.);
+  gl_FragColor = vec4(result, 1.);
 #endif
 }
 `;
@@ -163,6 +186,7 @@ function sky(camera: PerspectiveCamera, daylight: number, dusk: number, rotation
       uniform mat4 projection;
       uniform float daylight;
       uniform float dusk;
+      ${SKY_TINT}
       float hash(vec2 p) {
         vec3 v = fract(p.xyx * vec3(.1031, .103, .0973));
         v += dot(v, v.yzx + 33.33);
@@ -193,11 +217,7 @@ function sky(camera: PerspectiveCamera, daylight: number, dusk: number, rotation
           colour += vec3(.11, .055, .02) * (1. - t);
           c = mix(c, colour, smoothstep(.52, .67, bank) * smoothstep(.025, .17, altitude) * .82);
         }
-        float glow = exp(-6. * length(vec2(ray.x + .76, altitude - .13)));
-        c += vec3(.45, .23, .065) * glow;
-        c = mix(c, c * vec3(.63,.91,1.1) + vec3(.03,.07,.22), daylight * .85);
-        c = mix(c, c * vec3(.68,.63,.9) + vec3(.04,.05,.21) - t * vec3(.22,.24,.31), dusk);
-        gl_FragColor = vec4(c, 1.);
+        gl_FragColor = vec4(skyTint(c, ray, daylight, dusk), 1.);
       }
     `,
   });
@@ -259,8 +279,9 @@ export interface PhotoScene {
   readonly size: Vec3;
 }
 
-export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, size, pitch, entrance, settings = defaultPhoto(size) }: PhotoScene, aspect: number): void {
-  const camera = photoCamera(house.blockLayers.map(layer => layer.geometry), size, aspect, pitch ?? settings.tilt, settings, entrance);
+/** Borrow the block buffers and bake the stationary sun shadow once per scene. */
+export function litScene(renderer: WebGLRenderer, house: BlockMeshObject, size: Vec3, settings: Photo,
+  camera: PerspectiveCamera, landscape?: BlockMeshObject, reflection?: WebGLRenderTarget, frameSize?: Vector2) {
   const daylight = settings.light === 'Clear day' ? 1 : settings.light === 'Misty morning' ? .5 : 0;
   const dusk = settings.light === 'Blue hour' ? 1 : 0;
   const sun = new Vector3(...facing(180 - settings.sun + settings.rotation, settings.elevation)).negate();
@@ -276,6 +297,7 @@ export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, si
     depths: { value: shadow.depthTexture },
     sunMatrix: { value: new Matrix4().multiplyMatrices(sunCamera.projectionMatrix, sunCamera.matrixWorldInverse) },
     sun: { value: sun },
+    horizon: { value: new Vector3(center.x, center.z, 0) },
     fog: { value: settings.fog / 100 },
     daylight: { value: daylight },
     dusk: { value: dusk },
@@ -285,80 +307,25 @@ export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, si
   };
   const casters = new Scene();
   const scene = new Scene();
-  const backdrop = sky(camera, daylight, dusk, settings.rotation * Math.PI / 180);
-  scene.add(backdrop);
-  // Alpha-tested flowers and leaves have edges inside their triangles, where MSAA
-  // can't help. Render at double resolution, then average each 2x2 group by filtering.
-  const { width, height } = renderer.getDrawingBufferSize(new Vector2());
-  const scale = Math.max(width, height) <= Math.min(1500, renderer.capabilities.maxTextureSize / 2) ? 2 : 1;
-  const frameWidth = width * scale;
-  const frameHeight = height * scale;
-  const reflection = settings.landscape === 'lake' || settings.landscape === 'desert' ? new WebGLRenderTarget(width, height) : undefined;
+  const materials: (MeshDepthMaterial | ShaderMaterial)[] = [];
   let water: Mesh | undefined;
-  const frame = new WebGLRenderTarget(frameWidth, frameHeight, {
-    depthTexture: new DepthTexture(frameWidth, frameHeight),
-    generateMipmaps: true,
-    minFilter: LinearMipmapLinearFilter,
-  });
-  // Preserve crisp block detail throughout the house, including the closest step
-  // and the farthest roof corner. Soften only foliage beyond that depth interval.
-  const gaze = camera.getWorldDirection(new Vector3());
-  const focus = center.clone().sub(camera.position).dot(gaze);
-  const span = .5 * (size[0] * Math.abs(gaze.x) + size[1] * Math.abs(gaze.y) + size[2] * Math.abs(gaze.z));
-  const surface = size[1] * immersion(settings) / 100;
-  const finish = new ShaderMaterial({
-    uniforms: {
-      frame: { value: frame.texture },
-      invP: { value: camera.projectionMatrixInverse },
-      eyeWorld: { value: camera.matrixWorld },
-      surface: { value: surface },
-      highSun: { value: dusk ? .35 : 1 },
-      depth: { value: frame.depthTexture },
-      clip: { value: new Vector2(camera.near, camera.far) },
-      focus: { value: new Vector2(focus, span) },
-      lod: { value: Math.log2(scale) },
-      softness: { value: Math.min(1, height / 1500) },
-      grade: { value: new Vector3(1 + settings.warmth / 200, 1, 1 - settings.warmth / 160).multiplyScalar(2 ** (settings.exposure / 10)) },
-    },
-    depthTest: false, depthWrite: false,
-    vertexShader: SCREEN_VERTEX,
-    fragmentShader: /* glsl */ `
-      varying vec2 coord;
-      uniform sampler2D frame;
-      uniform sampler2D depth;
-      uniform vec2 clip;
-      uniform vec2 focus;
-      uniform float lod;
-      uniform float softness;
-      uniform vec3 grade;
-      ${surface > 0 ? immersionShader : ''}
-      void main() {
-        float z = texture2D(depth, coord).r;
-        float distance = clip.x * clip.y / mix(clip.y, clip.x, z);
-        float blur = smoothstep(0., 38., abs(distance - focus.x) - focus.y);
-        vec3 colour = textureLod(frame, coord, lod + blur * softness * 1.28).rgb;
-        vec3 glow = textureLod(frame, coord, lod + 4.).rgb;
-        colour += max(glow - .57, 0.) * vec3(.15, .105, .055);
-        float falloff = smoothstep(.26, .78, length(coord - .5));
-        ${surface > 0 ? 'colour = oceanTint(colour, z, coord);' : ''}
-        gl_FragColor = vec4(colour * grade * (1. - .13 * falloff), 1.);
-      }
-    `,
-  });
-  const materials: (MeshDepthMaterial | ShaderMaterial)[] = [backdrop.material, finish];
+  function dispose() {
+    shadow.dispose();
+    for (const material of materials) material.dispose();
+  }
   const previous = renderer.getRenderTarget();
   try {
     // End portal surfaces keep their own starfield shader.
     for (const child of house.children) {
       if (child instanceof PortalMeshObject) for (const surface of child.children) scene.add(surface.clone());
     }
-    for (const source of [house, landscape]) {
+    for (const source of landscape ? [house, landscape] : [house]) {
       for (const layer of source.blockLayers) {
         const { defines, uniforms, transparent } = layer.material;
         const atlas = uniforms['atlas']!;
         if (reflection && source === landscape && transparent) {
           const material = new ShaderMaterial({
-            uniforms: { ...shared, reflection: { value: reflection.texture }, frameSize: { value: new Vector2(frameWidth, frameHeight) } },
+            uniforms: { ...shared, reflection: { value: reflection.texture }, frameSize: { value: frameSize } },
             vertexShader: VERTEX, fragmentShader: WATER,
           });
           materials.push(material);
@@ -389,31 +356,129 @@ export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, si
     }
     renderer.setRenderTarget(shadow);
     renderer.render(casters, sunCamera);
-    if (reflection && water) {
-      const mirror = lakeCamera(camera);
-      const reflectedSky = sky(mirror, daylight, dusk, settings.rotation * Math.PI / 180);
-      materials.push(reflectedSky.material);
-      scene.remove(backdrop);
-      scene.add(reflectedSky);
-      shared.clipBelow.value = LAKE_LEVEL;
-      renderer.setRenderTarget(reflection);
-      try { renderer.render(scene, mirror); }
-      finally { reflectedSky.geometry.dispose(); }
-      shared.clipBelow.value = -1000;
-      scene.remove(reflectedSky);
-      scene.add(backdrop, water);
-    }
-    renderer.setRenderTarget(frame);
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(previous);
-    backdrop.material = finish;
-    renderer.render(backdrop, camera);
+    return { scene, water, shared, daylight, dusk, center, dispose };
+  } catch (e) {
+    dispose();
+    throw e;
   } finally {
     renderer.setRenderTarget(previous);
-    shadow.dispose();
+  }
+}
+
+export function renderPhotograph(renderer: WebGLRenderer, { house, landscape, size, pitch, entrance, settings = defaultPhoto(size) }: PhotoScene, aspect: number): void {
+  const camera = photoCamera(house.blockLayers.map(layer => layer.geometry), size, aspect, pitch ?? settings.tilt, settings, entrance);
+  const pass = photographPass(renderer, { house, landscape, size, settings }, camera);
+  try { pass.draw(); } finally { pass.dispose(); }
+}
+
+/** Keep the static shadow, scenery and render targets alive as the orbit camera moves. */
+export function photographPass(renderer: WebGLRenderer, { house, landscape, size, settings = defaultPhoto(size) }: PhotoScene,
+  camera: PerspectiveCamera, horizonRadius = 0) {
+  // Alpha-tested flowers and leaves have edges inside their triangles, where MSAA
+  // can't help. Render at double resolution, then average each 2x2 group by filtering.
+  const { width, height } = renderer.getDrawingBufferSize(new Vector2());
+  const longest = Math.max(width, height);
+  const supersample = horizonRadius ? longest >= 1080 : longest <= 1500;
+  const scale = supersample && longest * 2 <= renderer.capabilities.maxTextureSize ? 2 : 1;
+  const frameWidth = width * scale;
+  const frameHeight = height * scale;
+  const reflection = settings.landscape === 'lake' || settings.landscape === 'desert' ? new WebGLRenderTarget(width, height) : undefined;
+  const light = litScene(renderer, house, size, settings, camera, landscape, reflection, new Vector2(frameWidth, frameHeight));
+  const { scene, water, shared, daylight, dusk, center } = light;
+  shared.horizon.value.z = horizonRadius;
+  const backdrop = sky(camera, daylight, dusk, settings.rotation * Math.PI / 180);
+  scene.add(backdrop);
+  const frame = new WebGLRenderTarget(frameWidth, frameHeight, {
+    depthTexture: new DepthTexture(frameWidth, frameHeight),
+    generateMipmaps: true,
+    minFilter: LinearMipmapLinearFilter,
+  });
+  // Preserve crisp block detail throughout the house, including the closest step
+  // and the farthest roof corner. Soften only foliage beyond that depth interval.
+  const gaze = new Vector3();
+  const focus = new Vector2();
+  const surface = size[1] * immersion(settings) / 100;
+  const finish = new ShaderMaterial({
+    uniforms: {
+      frame: { value: frame.texture },
+      invP: { value: camera.projectionMatrixInverse },
+      eyeWorld: { value: camera.matrixWorld },
+      surface: { value: surface },
+      highSun: { value: dusk ? .35 : 1 },
+      depth: { value: frame.depthTexture },
+      clip: { value: new Vector2(camera.near, camera.far) },
+      focus: { value: focus },
+      lod: { value: Math.log2(scale) },
+      softness: { value: Math.min(1, height / 1500) },
+      grade: { value: new Vector3(1 + settings.warmth / 200, 1, 1 - settings.warmth / 160).multiplyScalar(2 ** (settings.exposure / 10)) },
+    },
+    depthTest: false, depthWrite: false,
+    vertexShader: SCREEN_VERTEX,
+    fragmentShader: /* glsl */ `
+      varying vec2 coord;
+      uniform sampler2D frame;
+      uniform sampler2D depth;
+      uniform vec2 clip;
+      uniform vec2 focus;
+      uniform float lod;
+      uniform float softness;
+      uniform vec3 grade;
+      uniform mat4 invP, eyeWorld;
+      ${surface > 0 ? immersionShader : ''}
+      void main() {
+        float z = texture2D(depth, coord).r;
+        float distance = clip.x * clip.y / mix(clip.y, clip.x, z);
+        float blur = smoothstep(0., 38., abs(distance - focus.x) - focus.y);
+        vec3 colour = textureLod(frame, coord, lod + blur * softness * 1.28).rgb;
+        vec3 glow = textureLod(frame, coord, lod + 4.).rgb;
+        colour += max(glow - .57, 0.) * vec3(.15, .105, .055);
+        float falloff = smoothstep(.26, .78, length(coord - .5));
+        ${surface > 0 ? 'colour = oceanTint(colour, z, coord);' : ''}
+        gl_FragColor = vec4(colour * grade * (1. - .13 * falloff), 1.);
+      }
+    `,
+  });
+  const skyMaterial = backdrop.material;
+  const orientation = skyMaterial.uniforms['orientation']!.value as Matrix3;
+  const rotation = new Matrix4().makeRotationY(settings.rotation * Math.PI / 180);
+  const transform = new Matrix4();
+  function draw() {
+    const previous = renderer.getRenderTarget();
+    camera.getWorldDirection(gaze);
+    shared.subjectDistance.value = camera.position.distanceTo(center);
+    focus.set(gaze.dot(center) - gaze.dot(camera.position),
+      .5 * (size[0] * Math.abs(gaze.x) + size[1] * Math.abs(gaze.y) + size[2] * Math.abs(gaze.z)));
+    try {
+      if (reflection && water) {
+        const mirror = lakeCamera(camera);
+        orientation.setFromMatrix4(transform.multiplyMatrices(rotation, mirror.matrixWorld));
+        skyMaterial.uniforms['projection']!.value = mirror.projectionMatrixInverse;
+        shared.clipBelow.value = LAKE_LEVEL;
+        renderer.setRenderTarget(reflection);
+        renderer.render(scene, mirror);
+        shared.clipBelow.value = -1000;
+        scene.add(water);
+      }
+      orientation.setFromMatrix4(transform.multiplyMatrices(rotation, camera.matrixWorld));
+      skyMaterial.uniforms['projection']!.value = camera.projectionMatrixInverse;
+      renderer.setRenderTarget(frame);
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(previous);
+      backdrop.material = finish;
+      renderer.render(backdrop, camera);
+    } finally {
+      backdrop.material = skyMaterial;
+      if (water) scene.remove(water);
+      renderer.setRenderTarget(previous);
+    }
+  }
+  function dispose() {
+    light.dispose();
     reflection?.dispose();
     frame.dispose();
     backdrop.geometry.dispose();
-    for (const material of materials) material.dispose();
+    skyMaterial.dispose();
+    finish.dispose();
   }
+  return { draw, dispose };
 }

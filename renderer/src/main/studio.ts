@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { lstat, mkdir, readFile, readdir, rename, unlink, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
+import { orbitFileName, type Orbit } from '../core/orbit.ts';
 import { photoFileName, photoNameProblem, type PhotoExport, type SavedPhoto } from '../core/photo.ts';
 import { savedSettings } from '../core/collections.ts';
 import type { StudioRef, TerrainAction } from '../preload/api.ts';
@@ -10,6 +11,7 @@ import { readLandscape, terrainBytes } from '../core/terrain.ts';
 import type { WorkspaceService } from './workspaceService.ts';
 import { readSchematic } from './openSchematic.ts';
 import { openSource, readDraft } from '../node/publication/source.ts';
+import { galleryLocation } from './orbitLocation.ts';
 import { hash } from '../node/publication/files.ts';
 
 function checkName(name: string): void {
@@ -23,6 +25,16 @@ async function directory(parent: string, child: string): Promise<string> {
   }
   if (!(await lstat(folder)).isDirectory()) throw new Error('Expected a folder, without links, at ' + folder);
   return folder;
+}
+
+/** Reserve a new copy even if Studio and the CLI finish at the same time. */
+export async function writeStudioExport(first: string, bytes: Uint8Array): Promise<string> {
+  const extension = extname(first);
+  for (let n = 1; ; n++) {
+    const path = n === 1 ? first : first.slice(0, -extension.length) + '_' + String(n).padStart(2, '0') + extension;
+    try { await writeFile(path, bytes, { flag: 'wx' }); return path; }
+    catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
+  }
 }
 
 /** All paths are derived from a checked, complete Version in the active Workspace. */
@@ -87,7 +99,8 @@ export class StudioFiles {
         jar: {path:source.jar,version:source.java,origin:'flag' as const},
       };
     }
-    return { bytes: opened.bytes, name: opened.name, photos, warnings, landscapes, gameFiles };
+    return { bytes: opened.bytes, name: opened.name, photos, warnings, landscapes, gameFiles,
+      orbitLocation: galleryLocation(dirname(file), ref.number, opened.bytes) };
   }
 
   async terrain(ref: StudioRef, action: TerrainAction, pick: (kind: 'world' | 'import') => Promise<string | undefined>) {
@@ -140,11 +153,13 @@ export class StudioFiles {
     const first = photoFileName(ref, output);
     if (!(png instanceof Uint8Array) || png.length > 32 * 1024 * 1024 ||
         ![137,80,78,71,13,10,26,10].every((byte,i) => png[i] === byte)) throw new Error('Expected a PNG image.');
-    const folder = await this.exportFolder(ref);
-    for (let n = 1; ; n++) {
-      const path = join(folder, n === 1 ? first : photoFileName(ref, output, n));
-      try { await writeFile(path, png, { flag: 'wx' }); return path; }
-      catch (e) { if ((e as NodeJS.ErrnoException).code !== 'EEXIST') throw e; }
-    }
+    return writeStudioExport(join(await this.exportFolder(ref), first), png);
+  }
+
+  async exportOrbit(ref: StudioRef, orbit: Orbit, mp4: Uint8Array): Promise<string> {
+    const first = orbitFileName(ref, orbit);
+    if (!(mp4 instanceof Uint8Array) || mp4.length > 128 * 1024 * 1024 ||
+        String.fromCharCode(...mp4.subarray(4, 8)) !== 'ftyp') throw Error('Expected an MP4 video.');
+    return writeStudioExport(join(await this.exportFolder(ref), first), mp4);
   }
 }
