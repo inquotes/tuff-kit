@@ -86,7 +86,7 @@ Choose a **Background** independently of the camera style.
 * **Site grid** uses the guide site's pale green paper, stationary grid and soft shadow.
 * **Solid color** opens a color picker. **Studio** keeps the original shaded backdrop.
 
-Studio starts in **Portrait** and remembers your last frame format. Use the **Camera** controls while playing or paused.
+Studio starts in **Portrait** and remembers your last frame format. Drag a **Camera** slider or click the number beside it and type a whole value. The preview updates as you type. Press Enter to finish editing without starting an export.
 
 * **Tilt** sets how far the camera looks down, from 2° near the horizon to 80° overhead. Auto follows the style and proportions of each Build.
 * **Zoom** ranges from 75% to 300%. At 100% the camera leaves a margin around the whole Schematic. Portrait starts at 112% to fill more of the frame. Up to 117% keeps the entire Build in view. Try 145% and 35° tilt for a closer portrait of a wide Build. Scrub through the turn to check which details move outside the frame.

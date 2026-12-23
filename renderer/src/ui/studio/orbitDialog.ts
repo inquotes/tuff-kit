@@ -11,17 +11,41 @@ import type { AreaContext } from '../shell/areas.ts';
 import { versionLabel } from '../shell/versionCrumb.ts';
 import { button, picker } from './controls.ts';
 
-function slider(key: keyof typeof orbitLimits, label: string, unit: string, initial: number) {
+function cameraControl(key: keyof typeof orbitLimits, label: string, unit: string, initial: number, edit: () => void) {
   const [min, max] = orbitLimits[key];
-  const input = h('input', { type: 'range', 'aria-label': label, min: String(min), max: String(max) });
-  const output = h('output');
+  const limits = { min: String(min), max: String(max), step: '1' };
+  const input = h('input', { type: 'range', 'aria-label': label, ...limits });
+  const field = h('input', { type: 'number', required: true, ...limits,
+    'aria-label': label + (unit === '%' ? ' in percent' : ' in degrees') });
+  const badge = h('small', {}, 'Auto');
   function set(value: number, auto = false) {
     input.valueAsNumber = Math.round(value);
-    output.value = (auto ? 'Auto ' : '') + input.value + unit;
-    input.setAttribute('aria-valuetext', output.value);
+    if (field.valueAsNumber !== input.valueAsNumber) field.value = input.value;
+    badge.hidden = !auto;
+    input.setAttribute('aria-valuetext', (auto ? 'Auto ' : '') + input.value + unit);
   }
   set(initial);
-  return { input, set, row: h('label', { class: 'st-orbit-slider' }, label, input, output) };
+  input.oninput = () => { set(input.valueAsNumber); edit(); };
+  field.oninput = () => {
+    // Leave partial entries alone until they are valid, e.g. the first digit of 145%.
+    if (!field.validity.valid) return;
+    set(field.valueAsNumber);
+    edit();
+  };
+  // Chromium places the caret after focus. Select on the first click and
+  // allow subsequent clicks to position the caret for single-digit edits.
+  let selectOnClick = false;
+  field.onpointerdown = () => { selectOnClick = document.activeElement !== field; };
+  field.onclick = () => { if (selectOnClick) field.select(); };
+  field.onkeydown = event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    event.stopPropagation(); // The dialog otherwise starts an export.
+    if (field.reportValidity()) field.blur();
+  };
+  const row = h('div', { class: 'st-orbit-slider' }, h('span', {}, label, ' ', badge), input,
+    h('label', {}, field, h('span', {}, unit)));
+  return { input, field, set, row };
 }
 
 export async function orbitDialog({ api, modal, store, toast }: AreaContext, current: StudioRef,
@@ -49,9 +73,6 @@ export async function orbitDialog({ api, modal, store, toast }: AreaContext, cur
   format.value = loadSetting<Orbit['format']>('orbit.format', 'portrait',
     (v): v is Orbit['format'] => typeof v === 'string' && Object.hasOwn(orbitFormats, v));
   const defaultZoom = () => format.value === 'portrait' ? 112 : 100;
-  const tilt = slider('tilt', 'Tilt', '°', 20);
-  const zoom = slider('zoom', 'Zoom', '%', defaultZoom());
-  const start = slider('start', 'Start angle', '°', 30);
   const hint = h('small');
   let autoTilt = true, autoZoom = true;
   let tiltTimer: number | undefined;
@@ -141,12 +162,11 @@ export async function orbitDialog({ api, modal, store, toast }: AreaContext, cur
   };
   // Tilt changes the clearance needed for scenery. Avoid rebuilding the
   // landscape at every pixel of a drag. Zoom and start only change the lens.
-  tilt.input.oninput = () => {
+  const tilt = cameraControl('tilt', 'Tilt', '°', 20, () => {
     autoTilt = false;
-    tilt.set(tilt.input.valueAsNumber);
     clearTimeout(tiltTimer);
     tiltTimer = window.setTimeout(refresh, 160);
-  };
+  });
   tilt.input.onchange = () => {
     autoTilt = false;
     tilt.set(tilt.input.valueAsNumber);
@@ -157,17 +177,15 @@ export async function orbitDialog({ api, modal, store, toast }: AreaContext, cur
     updateHint();
     if (!playing) animate();
   }
-  zoom.input.oninput = () => {
+  const zoom = cameraControl('zoom', 'Zoom', '%', defaultZoom(), () => {
     autoZoom = false;
-    zoom.set(zoom.input.valueAsNumber);
     reframe();
-  };
-  start.input.oninput = () => {
+  });
+  const start = cameraControl('start', 'Start angle', '°', 30, () => {
     playing = false;
     turn = 0;
-    start.set(start.input.valueAsNumber);
     reframe();
-  };
+  });
   const reset = button('Reset camera', () => {
     autoTilt = autoZoom = true;
     zoom.set(defaultZoom());
@@ -240,6 +258,9 @@ export async function orbitDialog({ api, modal, store, toast }: AreaContext, cur
     await new Promise<void>(resolve => {
       modal.open({ title: 'Orbit video', className: 'st-orbit', body: [body, progress, status],
         buttons: [{ label: 'Cancel' }, { label: 'Export MP4', primary: true, action: async () => {
+          for (const { field } of [tilt, zoom, start]) {
+            if (!field.reportValidity()) return false;
+          }
           if (!seconds.reportValidity()) {
             status.textContent = 'Choose 3 to 30 whole seconds.';
             return false;

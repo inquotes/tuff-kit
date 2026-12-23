@@ -252,9 +252,16 @@ dialog.modal.st-orbit { width: min(880px, 94vw); }
 .st-orbit select { width: 210px; min-width: 0; }
 .st-orbit input[type=number] { width: 74px; }
 .st-orbit-camera { border-top: 1px solid var(--border); padding-top: 9px; }
-.st-orbit .st-options .st-orbit-slider { display: grid; grid-template-columns: 76px 1fr 64px; gap: 5px; }
-.st-orbit-slider input { width: 100%; min-width: 0; margin: 0; }
-.st-orbit-slider output { color: var(--accent); text-align: right; font: 12px var(--mono); }
+.st-orbit .st-options .st-orbit-slider { display: grid; grid-template-columns: 76px 1fr 66px; gap: 8px; }
+.st-orbit-slider input[type=range] { width: 100%; min-width: 0; margin: 0; }
+.st-orbit-slider label { position: relative; }
+.st-orbit-slider label span { position: absolute; right: 8px; color: var(--text-dim); pointer-events: none; }
+.st-orbit-slider input[type=number] {
+  width: 100%; min-width: 0; margin: 0; padding: 5px 23px 5px 4px;
+  color: var(--accent); text-align: right; font: 13px var(--mono);
+}
+.st-orbit-slider input::-webkit-inner-spin-button { appearance: none; }
+.st-orbit-slider input:invalid { border-color: var(--danger); }
 .st-orbit-info { display: block; margin-top: 12px; color: var(--text-dim); font-size: 12px; }
 .st-monitor {
   display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; height: clamp(235px, 56vh, 500px);
