@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { BUILT_IN_PALETTES } from '../core/workspace/builtInPalettes.ts';
+import { linkCommand } from '../node/workspace/status.ts';
 import type { BriefInput, WorkspaceChange } from '../preload/api.ts';
 import { draftOf, loadSetting, WorkspaceService } from './workspaceService.ts';
 
@@ -67,10 +68,12 @@ describe('the Workspace setting', () => {
   });
 
   it('sets up folders only when packaged, and the full Workspace from a checkout', async () => {
+    // Exercise a path that needs quoting, like the Windows CI runner's temporary folder.
+    ws = path.join(root, 'RUNNER~1', 'ws');
     await service.setDir(ws);
     expect(await service.setUp()).toEqual({
       ok: true,
-      status: { state: 'ready', dir: ws, canLinkBuildkit: false, buildkit: { state: 'missing', fix: `node buildkit/bin/tuff-kit.ts init ${ws}` } },
+      status: { state: 'ready', dir: ws, canLinkBuildkit: false, buildkit: { state: 'missing', fix: linkCommand(ws) } },
     });
     expect((await readdir(ws)).sort()).toEqual(['builds', 'palettes']);
 

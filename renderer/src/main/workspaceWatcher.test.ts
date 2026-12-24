@@ -190,7 +190,8 @@ describe('WorkspaceWatcher', () => {
     await mkdir(path.join(other, 'builds', 'hut'), { recursive: true });
     await rm(ws, { recursive: true });
     await rename(other, ws);
-    await until('status after the swap', () => events.some((e) => e.type === 'status'));
+    // A poll between rm and rename can report the old folder missing before the new one is ready.
+    await until('ready after the swap', () => events.some((e) => e.type === 'status' && e.status.state === 'ready'));
     // Then it keeps watching the new folder.
     events.length = 0;
     await writeFile(path.join(ws, 'builds', 'hut', 'hut_v001.litematic'), SCHEMATIC);
