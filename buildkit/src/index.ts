@@ -4,6 +4,7 @@
  * The API reference for build scripts is ../README.md.
  */
 export { openBuild, workspaceOf, type OpenOptions } from './open.ts';
+export { nbt, TAG_COMPOUND, TAG_FLOAT } from '../../renderer/src/core/nbt/index.ts';
 export {
   Build,
   type BuildReport,

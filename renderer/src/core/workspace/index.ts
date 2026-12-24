@@ -9,7 +9,9 @@ export {
 } from './names.ts';
 export { parsePalette, serializePalette, checkPalette, type Palette } from './palette.ts';
 export { BUILT_IN_PALETTES, builtInPalette } from './builtInPalettes.ts';
-export { parseBrief, serializeBrief, checkBrief, referenceProblem, type Brief } from './brief.ts';
+export {
+  parseBrief, serializeBrief, checkBrief, referenceProblem, validationFor, type Brief, type BuildType, type ValidationPreferences,
+} from './brief.ts';
 export { parseSize, formatSize, type BriefSize, type SizeLimit } from './size.ts';
 export { buildPrompt, promptLine, defaultPromptKind, type PromptKind } from './prompt.ts';
 export { WorkspaceFileError } from './yaml.ts';

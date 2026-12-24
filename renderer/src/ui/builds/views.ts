@@ -5,6 +5,7 @@
  */
 
 import type { WorkspaceBuild, WorkspaceVersion } from '../../preload/api.ts';
+import { validationFor } from '../../core/workspace/brief.ts';
 import { builtInPalette } from '../../core/workspace/builtInPalettes.ts';
 import { versionId } from '../../core/workspace/names.ts';
 import { formatSize } from '../../core/workspace/size.ts';
@@ -12,6 +13,7 @@ import { h } from '../dom.ts';
 import { paletteStrip } from '../shared/paletteStrip.ts';
 import { newBadge } from '../shared/toast.ts';
 import type { WorkspaceStore } from '../workspace/store.ts';
+import { BUILD_TYPES } from './briefDraft.ts';
 import { formatWhen, plural, versionLabel } from './domHelpers.ts';
 import type { NextChoice, PromptBlockView } from './promptBlock.ts';
 
@@ -86,9 +88,12 @@ export function briefCard(info: BriefSummaryInfo): HTMLElement[] {
       ),
     ];
   }
+  const type = brief.buildType ?? 'architectural';
   const palette = store.palette(brief.palette);
   let paletteValue: (Node | string | undefined)[];
-  if (palette === undefined) {
+  if (brief.palette === '') {
+    paletteValue = [h('span', { class: 'dim' }, 'none')];
+  } else if (palette === undefined) {
     const go = h('button', { type: 'button', class: 'link', 'data-key': 'brief-palettes' }, 'Palettes →');
     go.addEventListener('click', info.showPalettes);
     paletteValue = [h('span', { class: 'warn-text' }, `${brief.palette} is missing`), h('span', { class: 'dim' }, ` (no palettes/${brief.palette}.yaml; a Run can’t use it) `), go];
@@ -98,17 +103,28 @@ export function briefCard(info: BriefSummaryInfo): HTMLElement[] {
     paletteValue = [name, paletteStrip(palette.families, (id) => store.family(id), { mini: true })];
   }
   const refs = brief.references.map((r) => r.replace(/^refs\//, ''));
+  const validation: HTMLElement[] = [];
+  if (type !== 'architectural') {
+    const v = validationFor(brief);
+    const checks = ['Disposable world', v.production && 'production', v.containment && 'unintended spawns'];
+    validation.push(h('dt', {}, 'Simulation'), h('dd', {}, v.enabled ? checks.filter(Boolean).join(' · ') : 'Off'));
+    if (v.enabled && v.target) validation.push(h('dt', {}, 'Performance target'), h('dd', { class: 'kv-text' }, v.target));
+    if (v.enabled && v.conditions) validation.push(h('dt', {}, 'Conditions'), h('dd', { class: 'kv-text' }, v.conditions));
+  }
   return [
     head,
     h(
       'dl',
       { class: 'kv' },
+      h('dt', {}, 'Build type'),
+      h('dd', {}, BUILD_TYPES[type].label, ' · ', BUILD_TYPES[type].hint),
       h('dt', {}, 'Palette'),
       h('dd', { class: 'kv-palette' }, ...paletteValue),
       h('dt', {}, 'Size limits'),
       h('dd', {}, brief.size === undefined ? 'Auto' : `${formatSize(brief.size, ' × ')} (X × Y × Z)`),
-      h('dt', {}, 'Style'),
-      h('dd', {}, brief.style === '' ? h('span', { class: 'dim' }, 'not given') : brief.style),
+      type !== 'technical' && h('dt', {}, 'Style'),
+      type !== 'technical' && h('dd', {}, brief.style === '' ? h('span', { class: 'dim' }, 'not given') : brief.style),
+      ...validation,
       h('dt', {}, 'References'),
       h('dd', {}, refs.length === 0 ? h('span', { class: 'dim' }, 'none') : refs.join(', ')),
     ),

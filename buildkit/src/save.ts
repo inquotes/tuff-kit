@@ -87,7 +87,7 @@ export function formatSummary(file: string, report: BuildReport, options: { rend
   lines.push(`Saved ${shown}`);
   lines.push(`  size     ${reportSize(report, 'W x H x D, x y z')}`);
   lines.push(`  corner   your (${report.min.join(', ')}) is (0, 0, 0) in the Schematic`);
-  lines.push(`  blocks   ${report.blockCount}: ${report.byFamily.map(([f, n]) => `${f} ${n}${report.palette.families.includes(f) ? '' : ' (not in Palette)'}`).join(', ')}`);
+  lines.push(`  blocks   ${report.blockCount}: ${report.byFamily.map(([f, n]) => `${f} ${n}${report.palette && !report.palette.families.includes(f) ? ' (not in Palette)' : ''}`).join(', ')}`);
   lines.push('Checks:');
   for (const c of report.checks) lines.push(`  ${c.ok ? 'ok  ' : 'FAIL'}  ${c.name.padEnd(8)}  ${c.message}`);
   if (report.warnings.length > 0) {

@@ -26,6 +26,7 @@ import { formatClock, keepFocus, plural, reconcile, versionLabel } from './domHe
 import { FeedbackBox } from './feedbackBox.ts';
 import { FeedbackSession } from './feedbackSession.ts';
 import { NotesBox } from './notesBox.ts';
+import { ValidationPanel } from './validationPanel.ts';
 import { nextKind, promptBlockView, watchingEnded, type NextChoice, type Watching } from './promptBlock.ts';
 import { NO_THUMBNAILS, type Thumbnails } from './thumbnails.ts';
 import { briefCard, buildListItem, lastActivity, promptBlock, versionRow, writingRow } from './views.ts';
@@ -36,6 +37,7 @@ interface Detail {
   readonly build: string;
   readonly number: number;
   readonly element: HTMLElement;
+  readonly validation: ValidationPanel;
   readonly notes: NotesBox;
   readonly box: FeedbackBox;
   readonly notice: HTMLElement;
@@ -132,6 +134,8 @@ export class BuildsArea {
   shown(): void {
     this.visible = true;
     void this.store.loadFamilies();
+    // Evidence in scratch/ can change while the Builds area is hidden.
+    if (this.detail && !this.detail.validation.busy) this.detail.validation.reload(this.store.build(this.detail.build)?.brief);
     this.draw();
   }
 
@@ -143,7 +147,7 @@ export class BuildsArea {
   get idle(): boolean {
     if (this.drawQueued || this.copying || this.promptReads.size > 0) return false;
     if (this.form?.busy === true) return false;
-    if (this.detail?.notes.busy === true) return false;
+    if (this.detail?.notes.busy || this.detail?.validation.busy) return false;
     for (const session of this.sessions.values()) if (session.busy) return false;
     return this.thumbnails.idle();
   }
@@ -243,7 +247,7 @@ export class BuildsArea {
       'div',
       { class: 'empty-detail' },
       h('div', { class: 'h1' }, 'No Builds yet'),
-      h('p', {}, 'Describe your idea and choose a Palette. You can also add size limits and reference pictures.'),
+      h('p', {}, 'Choose a Build type and describe your idea. You can also add size limits and reference pictures.'),
       h(
         'ol',
         { class: 'loop' },
@@ -298,7 +302,7 @@ export class BuildsArea {
       );
     }
     let detail: HTMLElement | undefined;
-    if (selected !== undefined) detail = this.ensureDetail(build, selected).element;
+    if (selected !== undefined) detail = this.ensureDetail(build, selected, snapshot.dir).element;
     else this.dropDetail();
     for (const version of [...build.versions].reverse()) {
       const ref = { build: build.name, number: version.number };
@@ -338,7 +342,7 @@ export class BuildsArea {
     const briefIssue =
       build.brief === undefined
         ? 'brief.md can’t be read'
-        : this.store.palette(build.brief.palette) === undefined
+        : build.brief.palette !== '' && this.store.palette(build.brief.palette) === undefined
           ? `its Palette ${build.brief.palette} is missing`
           : undefined;
     const view = promptBlockView({ build, choice, latestHasFeedback, briefIssue, watching: this.watching.get(build.name), formatTime: (ms) => formatClock(ms) });
@@ -415,7 +419,7 @@ export class BuildsArea {
     }
   }
 
-  private ensureDetail(build: WorkspaceBuild, number: number): Detail {
+  private ensureDetail(build: WorkspaceBuild, number: number, workspace: string): Detail {
     const key = sessionKey({ build: build.name, number });
     if (this.detail?.key === key) return this.detail;
     this.dropDetail();
@@ -424,14 +428,16 @@ export class BuildsArea {
     const session = this.session({ build: build.name, number });
     const box = new FeedbackBox({ session, fileName: versionFileName(build.name, number, 'feedback'), editable });
     const notes = new NotesBox(this.api, build.name, number);
+    const validation = new ValidationPanel(this.api, { workspace, build: build.name, number }, build.brief);
     const notice = h('div', { class: 'fb-notice', hidden: true });
     const element = h(
       'div',
       { class: 'vdetail', 'data-detail': String(number) },
+      validation.element,
       h('div', { class: 'vcol' }, h('div', { class: 'cap' }, `Notes from the Run · ${versionFileName(build.name, number, 'notes')}`), notes.element),
       h('div', { class: 'vcol' }, h('div', { class: 'cap' }, editable ? `Your Feedback on ${versionLabel(number)}` : `Feedback on ${versionLabel(number)}`), notice, box.element),
     );
-    this.detail = { key, build: build.name, number, element, notes, box, notice, editable };
+    this.detail = { key, build: build.name, number, element, validation, notes, box, notice, editable };
     return this.detail;
   }
 
@@ -646,9 +652,6 @@ export class BuildsArea {
           void this.sessions.get(sessionKey({ build: event.build, number: event.number }))?.outsideChange();
           break;
         }
-        case 'notes':
-          if (this.detail?.build === event.build && this.detail.number === event.number) void this.detail.notes.reload();
-          break;
         case 'version-added':
           // The store counts an arrival as news even when a read already listed it; the one shown is being looked at.
           if (this.visible && this.form === undefined && this.detail?.build === event.build && this.detail.number === event.version.number) {
@@ -658,7 +661,15 @@ export class BuildsArea {
         case 'version-removed':
           this.versionRemoved({ build: event.build, number: event.number });
           break;
+        case 'notes':
+        case 'version-updated':
+          if (this.detail?.build === event.build && this.detail.number === event.number) {
+            if (event.type === 'notes') void this.detail.notes.reload();
+            this.detail.validation.reload(this.store.build(event.build)?.brief);
+          }
+          break;
         case 'brief':
+          if (this.detail?.build === event.build) this.detail.validation.reload(this.store.build(event.build)?.brief);
           if (!event.byApp && this.form?.build === event.build) this.form.briefChangedOutside();
           break;
         case 'build':

@@ -2,7 +2,7 @@
 
 buildkit is the library a Build's script (`build.ts`) uses to make a Minecraft build as a Litematica Schematic (`.litematic`). The script places blocks and pieces (walls, frames, doors, roofs). Saving runs the hard checks and writes the Schematic. You then Render it to PNGs, look at them, edit the script and run it again. When it is right, `tuff-kit make-version` turns it into the Build's next numbered Version.
 
-Words used here: a **Workspace** holds `palettes/` and `builds/`. A **Build** is one folder, `builds/<name>/`, holding `brief.md`, `build.ts`, its Versions and a `scratch/` folder. The **Brief** gives the Build's idea, its **Palette** and any size limits. A Palette is a list of **Families**; a Family is one material in every shape (`spruce` = spruce planks, logs, stripped logs, stairs, slabs, fences, doors…). The Target version is Minecraft 26.3.
+The **Workspace** holds `palettes/` and `builds/`. A **Build** is one folder, `builds/<name>/`, holding `brief.md`, `build.ts`, its Versions and a `scratch/` folder. The **Brief** gives the idea, Build type, validation preferences, any size limits and a **Palette** (optional for Technical). A Palette is a list of **Families**. A Family is one material in every shape (`spruce` = spruce planks, logs, stripped logs, stairs, slabs, fences, doors…). The Target version is Minecraft 26.3.
 
 ## Running a build script
 
@@ -13,6 +13,12 @@ node <tuff-kit>/buildkit/bin/tuff-kit.ts render scratch/cottage.litematic --out 
 ```
 
 `<tuff-kit>` is the tuff-kit checkout; the summary prints the exact render line. Run with plain `node` (no flags, no build step). The script must be deterministic: the same script must always give the same Schematic. Use `mix` and `gradient` for randomness, never `Math.random()` or the clock.
+
+## Testing a technical Build
+
+An absent `buildType` means Architectural. Technical Builds use only functional components. Both combines a mechanism with architecture. Validation defaults on for Technical and Both. Follow any explicit `validation` settings in the Brief.
+
+For requested checks, write [a simulation profile](../docs/simulation.md) at `scratch/simulation.json` and use `tuff-kit simulate scratch/<name>.litematic` to measure container gains or first-seen spawn positions, or both, in a disposable Java 26.3 GameTest world. Repair and retest before making the Version. Then run `tuff-kit simulate <name>_vNNN.litematic` on the numbered file. Only that trial can verify the Version. Record actual results, failures and unsupported checks in the notes.
 
 ## Coordinates
 
@@ -46,7 +52,7 @@ import { openBuild } from 'buildkit';
 const b = await openBuild(import.meta.dirname);
 ```
 
-`openBuild(dir)` reads `brief.md`, the Brief's Palette, the block catalog and the data version. `b.brief`, `b.palette` and `b.catalog` are there to read. A Palette can be a name from `<workspace>/palettes/` or a built-in ID such as `builtin:mosswood`. Both work with `catalog --palette` and `catalog --build`.
+`openBuild(dir)` reads `brief.md`, any selected Palette, the block catalog and the data version. `b.brief`, `b.palette` and `b.catalog` are there to read. A Palette can be a name from `<workspace>/palettes/` or a built-in ID such as `builtin:mosswood`. Both work with `catalog --palette` and `catalog --build`. A Technical Brief can omit `palette`, in which case `b.brief.palette` is an empty string and `b.palette` is `undefined`.
 
 Types: `Pos = [x, y, z]`; `Material = string | Mix` (a block, a Family ID, or a Mix); `Direction = 'north' | 'east' | 'south' | 'west'`. Everything that places blocks returns `b`, apart from `gableRoof`.
 
@@ -61,6 +67,20 @@ Types: `Pos = [x, y, z]`; `Material = string | Mix` (a block, a Family ID, or a 
 | `b.blocks()` | Every placed block as `[pos, block]`, sorted. |
 | `b.hollowBox(from, to, material, { top?, bottom? })` | The shell of the box: four walls, plus the top and bottom faces unless `top: false` / `bottom: false`. The inside is cleared to air. |
 | `b.floor(from, to, material)` | One horizontal layer (both corners at the same y). |
+
+### Starting occupants
+
+`b.addEntity(pos, id, nbt?)` places a starting entity in both scratch and numbered Schematics. Use fractional script coordinates inside the box defined by the blocks. Saving shifts the position by the same minimum corner as the blocks. The writer supplies the root entity ID and position. Use typed NBT for additional data such as passengers.
+
+```ts
+import { nbt, TAG_COMPOUND } from 'buildkit';
+
+b.addEntity([2.5, 1, 1.5], 'oak_boat', nbt.compound({
+  Passengers: nbt.list(TAG_COMPOUND, [nbt.compound({ id: nbt.string('minecraft:chicken') })]),
+}));
+```
+
+The block catalog does not validate entity types or behavior. Check the occupant list and mounts in the simulation evidence. Explain any manual stocking needed for survival use.
 
 ### Pieces
 
@@ -109,7 +129,7 @@ Render: node …/tuff-kit.ts render …/scratch/cottage.litematic --out …/scra
 It still writes when a check fails (so you can Render it), but the script then exits with code 1. A scratch save is never a Version. Call `save()` exactly once, at the end. `b.schematic()` gives the same result without writing anything.
 
 **Hard checks** (a Version can't be made unless all pass):
-- **palette**: every block's Family is in the Palette. Air is always allowed. With `strict: true`, any other Family fails. With `strict: false`, other Families are allowed as a few bridging blocks and listed with their counts; keep them few. Glass is a Family too.
+- **palette** applies only when a Palette is selected. Air is always allowed. With `strict: true`, any Family outside the Palette fails. With `strict: false`, other Families are allowed as bridging blocks and listed with their counts. Glass is a Family too.
 - **size**: measures the box around every placed block (overhangs, chimneys and steps included) and checks each maximum the Brief specifies.
 - **floating**: every block joins the ground through other blocks, face to face (touching only at an edge or corner doesn't count). The ground is the lowest layer of placed blocks. Failures list each loose group with its position.
 
@@ -123,7 +143,7 @@ Once per Run, when the Build is right:
 node <tuff-kit>/buildkit/bin/tuff-kit.ts make-version <workspace>/builds/cottage
 ```
 
-This runs `build.ts` twice. It refuses, and writes nothing, if a hard check fails, if the two runs give different Schematics, or if the script calls `save()` other than once. Otherwise it writes `cottage_v001.litematic` (the next number; the name stored inside is "Cottage v001"; it never overwrites a file) and `cottage_v001.notes.md`. The notes start with the facts: the tuff-kit commit, the Palette, size, block counts and checks. **Then fill in the notes' two `AGENT` sections**: which blocks went where and why, and what changed since the last Version.
+This runs `build.ts` twice. It refuses, and writes nothing, if a hard check fails, if the two runs give different Schematics, or if the script calls `save()` other than once. Otherwise it writes the next numbered Schematic and notes, for example `cottage_v001.litematic` and `cottage_v001.notes.md`. It never overwrites a file. Leave the generated facts alone and **fill in each `AGENT` section**, including functional validation when requested.
 
 ## Commands
 
@@ -132,9 +152,10 @@ All are run as `node <tuff-kit>/buildkit/bin/tuff-kit.ts <command>`; `--help` af
 | Command | Use |
 |---|---|
 | `render <file.litematic> --out <dir> [--views a,b] [--size WxH]` | Renders the four fixed Views (`front-left`, `front-right`, `top-down`, `side`) to `<dir>/<name>.<view>.png`. `--views` replaces that list, it doesn't add to it. |
-| `catalog --build <dir>` | Every Family of the Build's Palette, darkest first, each with its full and pillar blocks (value, colour, busyness) and its shaped blocks. Start here when choosing blocks. `--palette <name>` does the same for any Palette. |
+| `catalog --build <dir>` | Lists the selected Palette's Families darkest first, or reports that no Palette is selected. `--palette <name>` lists any Palette. |
 | `catalog <family-or-block>…` | One Family (its blocks darkest first) or one block (Family, shape, value, colour, properties and their values). |
 | `make-version <build-dir>` | Makes the next Version (above). |
+| `simulate <file.litematic> [--profile <file.json>] [--server-jar <path>]` | Tests a scratch Schematic or an existing Version. See [simulation](../docs/simulation.md) for defaults and evidence. |
 | `init <dir>` | Creates a Workspace that build scripts can import buildkit from. |
 
 ## Example

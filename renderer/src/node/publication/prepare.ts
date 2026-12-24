@@ -7,6 +7,9 @@ import { parseLitematic } from '../../core/schematic/index.ts';
 import { versionDisplayName } from '../../core/workspace/names.ts';
 import { localClientCandidates } from '../gamefiles/index.ts';
 import { readClientJarVersion } from '../gamefiles/version.ts';
+import { readBrief } from '../workspace/index.ts';
+import { readValidation } from '../validation.ts';
+import { usageQuestion } from './playerGuide.ts';
 import { readJson, validId } from './files.ts';
 import { galleryState, readGallery, saveGallery, type GalleryState } from './gallery.ts';
 import { explorePlans } from './explore.ts';
@@ -70,8 +73,7 @@ export function starter(source: ReleaseSource, credit?:DefaultCredit): Writing {
     totals.set(id,(totals.get(id) ?? 0) + 1);
   }
   const main = [...totals].sort((a,b) => b[1]-a[1]).slice(0,3).map(([name]) => name.replaceAll('_',' '));
-  // Without editorial direction, start with a visual page. Only an editor
-  // can say whether there is an activity that warrants operating advice.
+  // Existing Briefs without a Build type keep their visual starting point.
   const summary = title + ' occupies a ' + width + ' × ' + depth + ' footprint and stands ' + height +
     (height === 1 ? ' block' : ' blocks') + ' tall. ' + (main.length === 1 ? 'It uses ' : 'Its most common blocks are ') +
     new Intl.ListFormat('en').format(main) + '.';
@@ -85,6 +87,52 @@ export function starter(source: ReleaseSource, credit?:DefaultCredit): Writing {
     evidence:{sha256:source.sha256, gaps:'', questions:[],
       claims:[{kind:'file',file:basename(source.file),source:'Pinned Schematic',claim:summary + ' Occupied positions: ' + blocks}]},
   };
+}
+
+/** Seed new drafts only. An editor's existing instructions and claims always take precedence. */
+export async function starterWithValidation(source: ReleaseSource, credit?:DefaultCredit): Promise<Writing> {
+  const writing = starter(source, credit);
+  const brief = await readBrief(source.dir).catch(() => undefined);
+  const technical = brief?.buildType === 'technical' || brief?.buildType === 'both';
+  const trial = await readValidation(source.dir, source.draft.number, source.sha256).catch(() => undefined);
+  const evidence = trial?.evidence;
+  const { page } = writing;
+  if (technical) {
+    page.archetypes = brief.buildType === 'both' ? ['architectural', 'technical'] : ['technical'];
+    writing.evidence.questions.push(usageQuestion);
+    const pending = 'Player setup and operation still need an in-game check.';
+    writing.evidence.gaps = pending;
+    page.usage = { text: '', verification: { summary: 'Gameplay pending', evidence: pending, inGame: 'pending' } };
+  }
+  if (!evidence) return writing;
+
+  // Only generated facts go into player-facing copy. Keep paths and the Brief's free text private.
+  const label = (id: string) => id.replace(/^minecraft:/, '').replaceAll('_', ' ');
+  const observations = evidence.rates.map(({ item, delta, perHour }) => {
+    const change = delta === 0 ? 'stayed the same' : (delta > 0 ? 'rose' : 'fell') + ' by ' + Math.abs(delta);
+    return `The ${label(item)} count ${change} (${Number(perHour.toFixed(2))} per hour).`;
+  });
+  if (evidence.watch) {
+    const entity = label(evidence.watch);
+    observations.push(evidence.total
+      ? `Of ${evidence.total} first sightings of ${entity}, ${evidence.outside} were outside the intended area${evidence.warmupTicks ? ' including warm-up' : ''}.`
+      : `There were no new sightings of ${entity} to check containment.`);
+  }
+  const warmup = evidence.warmupTicks ? ` after ${evidence.warmupTicks.toLocaleString('en-US')} warm-up ticks` : '';
+  const measurement = `GameTest measured ${evidence.measureTicks.toLocaleString('en-US')} ticks on flat stone${warmup}. ${observations.join(' ')}`;
+  const folder = 'scratch/simulations/' + basename(evidence.path);
+  writing.evidence.claims.push(
+    { kind: 'gameplay', claim: measurement, file: folder + '/summary.json', source: 'Local GameTest measurements' },
+    { kind: 'file', claim: 'Test conditions and Schematic digest', file: folder + '/conditions.json', source: 'Local GameTest setup' },
+    { kind: 'file', claim: 'Container samples and first sightings', file: folder + '/observations.jsonl', source: 'Local GameTest observations' },
+  );
+  if (page.usage) {
+    const caveat = 'The simulation used Normal difficulty with no players. Client placement, other terrain and live server behaviour remain untested.';
+    page.usage.verification = { summary: measurement, evidence: caveat, inGame: 'partial' };
+    writing.evidence.gaps = [caveat, ...trial.reasons].join(' ');
+    if (trial.status !== 'passed') writing.evidence.questions.push('Review the simulation limits and failures before making performance claims.');
+  }
+  return writing;
 }
 
 export const shots = ['hero','approach','overview','evening'] as const;
@@ -211,7 +259,7 @@ export async function prepareDraft(source: ReleaseSource, shoot:Shoot, render?:R
       if (e.code !== 'EEXIST') throw e;
     });
   }
-  await seed('writing',() => starter(source,credit));
+  await seed('writing',() => starterWithValidation(source,credit));
   if (credit) await fillMissingCredit(source,credit);
   await seed('materials',() => suggestMaterials(source));
   let message;

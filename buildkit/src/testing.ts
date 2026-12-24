@@ -115,7 +115,7 @@ export function testBuild(options: { brief?: Partial<Brief>; palette?: Partial<P
   return new Build({
     catalog: testCatalog(),
     brief: testBrief(options.brief),
-    palette: testPalette(options.palette),
+    palette: options.brief?.palette === '' ? undefined : testPalette(options.palette),
     dataVersion: 5023,
     ...(options.dir === undefined ? {} : { dir: options.dir }),
   });

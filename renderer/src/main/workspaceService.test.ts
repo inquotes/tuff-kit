@@ -117,6 +117,22 @@ describe('reading and writing', () => {
     expect(await service.createBuild(brief({ palette: 'builtin:missing' }))).toMatchObject({ ok: false, reason: 'invalid' });
   });
 
+  it('writes, reads and edits a technical Brief without a Palette, checking any named Palette', async () => {
+    const validation = { enabled: true, production: false, containment: true, conditions: 'No players' };
+    const input = brief({ buildType: 'technical', palette: '', style: '', validation });
+    expect(await service.createBuild(input)).toMatchObject({ ok: true, brief: input });
+    const file = path.join(ws, 'builds', input.name, 'brief.md');
+    const original = await readFile(file, 'utf8');
+    expect(original).not.toContain('palette:');
+    expect(await service.read()).toMatchObject({ workspace: { builds: [{ brief: input }], problems: [] } });
+    expect(await service.updateBrief({ ...input, palette: 'gone' })).toMatchObject({ ok: false, reason: 'invalid' });
+    expect(await service.updateBrief({ ...input, buildType: 'both' })).toMatchObject({ ok: false, reason: 'invalid' });
+    expect(await readFile(file, 'utf8')).toBe(original);
+    const edited = brief({ buildType: 'both', palette: BUILT_IN_PALETTES[0].name, validation: { ...validation, enabled: false, target: '10/h' } });
+    expect(await service.updateBrief(edited)).toMatchObject({ ok: true, brief: edited });
+    expect(await service.read()).toMatchObject({ workspace: { builds: [{ brief: edited }] } });
+  });
+
   it('saves Palettes under the name rules, refusing to overwrite unless asked', async () => {
     const saved = await service.savePalette({ name: 'tudor-cottage', families: ['spruce', 'cobblestone'], strict: false }, false);
     expect(saved).toEqual({
@@ -226,6 +242,10 @@ describe('draftOf', () => {
     expect(draftOf(null)).toMatch(/not a Brief/);
     expect(draftOf({ ...brief(), references: 'refs/a.png' })).toMatch(/references/);
     expect(draftOf({ ...brief(), addPictures: [1] })).toMatch(/addPictures/);
+    expect(draftOf({ ...brief(), buildType: 'other' })).toMatch(/buildType/);
+    expect(draftOf({ ...brief(), validation: { enabled: 1, production: false, containment: true } })).toMatch(/validation/);
+    expect(draftOf({ ...brief(), buildType: 'both', validation: { enabled: true, production: false, containment: false } })).toMatch(/at least one measurement/);
+    expect(draftOf({ ...brief(), buildType: 'technical', palette: '../gone' })).toMatch(/palette/);
     expect(draftOf(brief())).toMatchObject({ name: 'cottage', addPictures: [] });
   });
 });

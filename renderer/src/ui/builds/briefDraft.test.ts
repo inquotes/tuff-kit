@@ -72,6 +72,46 @@ describe('checkDraft', () => {
   });
 });
 
+describe('Build type and validation', () => {
+  const defaults = { enabled: true, production: true, containment: true };
+  const initial = draftFromBrief(brief);
+
+  it('requires a measurement only while simulation is on for a functional Build', () => {
+    const validation = { enabled: true, production: false, containment: false };
+    for (const buildType of ['technical', 'both'] as const) {
+      expect(checkDraft({ ...initial, buildType, validation }, editContext).problems.validation).toMatch(/at least one measurement/);
+      expect(checkDraft({ ...initial, buildType, validation: { ...validation, enabled: false } }, editContext).ok).toBe(true);
+    }
+    expect(checkDraft({ ...initial, validation }, editContext).ok).toBe(true);
+  });
+
+  it('keeps legacy fields absent and clears hidden options when saving another type', () => {
+    expect(briefInputOf(initial)).toStrictEqual(brief);
+    const technical = { ...initial, buildType: 'technical' as const, palette: '' };
+    expect(draftChanged(technical, initial)).toBe(true);
+    expect(checkDraft(technical, editContext).ok).toBe(true);
+    expect(briefInputOf(technical)).toStrictEqual({ ...brief, buildType: 'technical', palette: '', style: '', validation: defaults });
+    expect(checkDraft({ ...technical, palette: 'gone' }, editContext).ok).toBe(false);
+    expect(checkDraft({ ...technical, buildType: 'both' }, editContext).ok).toBe(false);
+    const restored = { ...initial, validation: { ...defaults, target: '200/h' } };
+    expect(briefInputOf(restored)).toStrictEqual(brief);
+    expect(draftChanged(restored, initial)).toBe(false);
+  });
+
+  it('keeps the Style and Palette for Both and tracks each preference independently', () => {
+    const both = { ...initial, buildType: 'both' as const };
+    expect(briefInputOf(both)).toStrictEqual({ ...brief, buildType: 'both', validation: defaults });
+    expect(draftChanged({ ...both, validation: defaults }, both)).toBe(false);
+    for (const change of [{ enabled: false }, { production: false }, { containment: false }, { target: '200/h' }, { conditions: 'Day' }]) {
+      const edited = { ...both, validation: { ...defaults, ...change } };
+      expect(draftChanged(edited, both)).toBe(true);
+      expect(draftFromBrief(briefInputOf(edited))).toStrictEqual(edited);
+    }
+    const validation = { ...defaults, target: '  ', conditions: '  Day\nNo players  ' };
+    expect(briefInputOf({ ...both, validation }).validation).toStrictEqual({ ...defaults, conditions: 'Day\nNo players' });
+  });
+});
+
 describe('draftChanged', () => {
   const initial = draftFromBrief(brief);
   it('is false for the same contents, and for spaces around a number', () => {

@@ -45,7 +45,11 @@ Matching files establish compatibility only. The local starter describes dimensi
 
 **Explore** should show something the gallery misses. Check each selection, sight line and label against the actual Render. A page can have no tour when the gallery already shows everything.
 
-**Usage** explains what to do and what happens. It can include a separate caution, genuinely distinct tasks or an image from Explore. Check behavior against the notes and available gameplay evidence. A block count cannot prove function. New operating guidance starts with gameplay pending.
+**Usage** explains what to do and what happens. It can include a separate caution, genuinely distinct tasks or an image from Explore. Check behavior against the notes and available gameplay evidence. A block count cannot prove function.
+
+The first draft for a Technical or Both Brief starts with the corresponding page type and a Usage section for you to complete. Gameplay starts pending. If [a simulation](simulation.md) matches the selected Schematic's SHA-256 and the raw observations reproduce its summary, Kit records the measurements as partial gameplay evidence. Check the instructions in game and resolve any outstanding questions. A passing simulation alone cannot verify the whole player experience.
+
+The private claims link the summary, conditions and observations in the Build folder. Retesting or changing the Brief preserves existing draft edits. Review and update those claims if you use a later trial.
 
 **Technical** and **Both** require Usage and verification. Switching to **Architectural** hides Usage and keeps Explore as it is. Hiding Usage also switches a technical page to Architectural. You can turn Usage back on for optional instructions without changing the page type.
 

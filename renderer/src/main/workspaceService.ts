@@ -11,7 +11,7 @@
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
-  builtInPalette, checkPalette, LAYOUT, nameProblem, parseVersionFileName, promptLine, versionFileName, WorkspaceFileError, type Brief, type PromptKind,
+  builtInPalette, checkBrief, checkPalette, LAYOUT, nameProblem, parseVersionFileName, promptLine, versionFileName, WorkspaceFileError, type Brief, type PromptKind,
 } from '../core/workspace/index.ts';
 import {
   buildDir, initWorkspace, readBuild, readFeedback as readFeedbackFile, readPalette as readPaletteFile, readWorkspace, writeFeedback as writeFeedbackFile,
@@ -289,7 +289,7 @@ export class WorkspaceService {
     if (typeof ws !== 'string') return { ok: false, reason: 'no-workspace', message: ws.message };
     const draft = draftOf(input);
     if (typeof draft === 'string') return { ok: false, reason: 'invalid', message: draft };
-    if (!builtInPalette(draft.palette) && nameProblem(draft.palette) === undefined && (await stampOf(path.join(ws, LAYOUT.palettes, `${draft.palette}.yaml`))) === undefined) {
+    if (draft.palette !== '' && !builtInPalette(draft.palette) && (await stampOf(path.join(ws, LAYOUT.palettes, `${draft.palette}.yaml`))) === undefined) {
       return { ok: false, reason: 'invalid', message: `There is no saved Palette named ${draft.palette}` };
     }
     try {
@@ -343,27 +343,16 @@ export async function statusOf(dir: string | undefined, canLinkBuildkit: boolean
   return { state: 'ready', dir: folder.dir, buildkit, canLinkBuildkit };
 }
 
-/** Checks the form's fields enough to hand them on; the Brief rules themselves are checked when it's written. */
+/** Apply the same Brief rules to the window's input as to a Brief read from disk. */
 export function draftOf(input: unknown): BriefDraft | string {
   if (typeof input !== 'object' || input === null) return 'The window sent something that is not a Brief';
-  const i = input as Record<string, unknown>;
-  const size = i['size'];
-  const strings = (v: unknown) => Array.isArray(v) && v.every((x) => typeof x === 'string');
-  if (typeof i['name'] !== 'string') return 'The Brief has no name';
-  if (typeof i['palette'] !== 'string') return 'The Brief names no Palette';
-  if (size !== undefined && (typeof size !== 'object' || size === null || Array.isArray(size))) return 'Invalid size limits';
-  if (typeof i['style'] !== 'string' || typeof i['body'] !== 'string') return 'The Brief\'s style and idea must be text';
-  if (!strings(i['references'])) return 'references must be a list of paths';
-  if (i['addPictures'] !== undefined && !strings(i['addPictures'])) return 'addPictures must be a list of paths';
-  return {
-    name: i['name'],
-    palette: i['palette'],
-    ...(size === undefined ? {} : { size: { ...size } }),
-    style: i['style'],
-    body: i['body'],
-    references: [...(i['references'] as string[])],
-    addPictures: [...((i['addPictures'] as string[] | undefined) ?? [])],
-  };
+  const { addPictures = [], ...fields } = input as { [K in keyof BriefInput]: unknown };
+  if (!Array.isArray(addPictures) || !addPictures.every((p) => typeof p === 'string')) return 'addPictures must be a list of paths';
+  try {
+    return { ...checkBrief(fields, 'Brief'), addPictures: [...addPictures] };
+  } catch (e) {
+    return e instanceof WorkspaceFileError ? e.problem : (e as Error).message;
+  }
 }
 
 function checkName(name: unknown, what: string): string | undefined {

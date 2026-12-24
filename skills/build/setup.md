@@ -32,6 +32,10 @@ Everything reads blocks, models and textures from the Minecraft client jar of th
 
 `catalog` and `render` take `--client-jar <path>`, but `build.ts` and `make-version` don't: keep jar paths out of `build.ts`, since the script must run the same on any machine.
 
+## Simulation fails to start or complete
+
+Check `java -version`, `javac -version` (JDK 25) and the [server bundle and profile paths](../../docs/simulation.md). The simulator accepts `--server-jar`, `TUFF_KIT_SERVER_JAR` or the local GameTest cache. Keep the hash check intact. The client jar cannot substitute for the server bundle. Fix any profile or design errors indicated by the command or its `server.log`. If setup or the requested conditions remain unsupported, record that gap and continue handoff after the regular checks. Never use a live world as a fallback.
+
 ## `No display: DISPLAY and WAYLAND_DISPLAY are both unset`
 
 The renderer is an Electron app and needs a display even for its hidden window. With `xvfb-run` on `PATH` it uses a virtual display by itself. Otherwise the user must run the session from a desktop or install xvfb.

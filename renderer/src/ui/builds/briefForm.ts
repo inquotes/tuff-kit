@@ -5,6 +5,7 @@
  * owner is typing in.
  */
 
+import { validationFor, type BuildType, type ValidationPreferences } from '../../core/workspace/brief.ts';
 import { BUILT_IN_PALETTES } from '../../core/workspace/builtInPalettes.ts';
 import type { BuildSaveResult, TuffkitApi, WorkspaceBrief } from '../../preload/api.ts';
 import { h } from '../dom.ts';
@@ -13,7 +14,7 @@ import { paletteStrip } from '../shared/paletteStrip.ts';
 import { code, type Toast } from '../shared/toast.ts';
 import type { Navigation } from '../shell/areas.ts';
 import type { WorkspaceStore } from '../workspace/store.ts';
-import { addPictures, briefInputOf, checkDraft, draftChanged, draftFromBrief, emptyDraft, fileNameOf, sizeFieldProblem, type BriefDraft, type DraftCheck } from './briefDraft.ts';
+import { addPictures, briefInputOf, BUILD_TYPES, checkDraft, draftChanged, draftFromBrief, emptyDraft, fileNameOf, sizeFieldProblem, type BriefDraft, type DraftCheck } from './briefDraft.ts';
 import { plural } from './domHelpers.ts';
 
 export type FormMode =
@@ -59,11 +60,34 @@ export class BriefForm {
   private readonly nameInput = h('input', { type: 'text', class: 'f-name', placeholder: 'cottage', spellcheck: 'false', maxlength: '64', 'aria-label': 'Name', 'data-key': 'f-name' });
   private readonly nameHint = h('span', { class: 'dim mono f-path' });
   private readonly nameError = h('div', { class: 'field-error', role: 'alert' });
+  private readonly typeSelect = h('select', { id: 'f-build-type', 'data-key': 'f-build-type' });
+  private readonly typeHint = h('span', { class: 'dim' });
+  private autoPalette: string | undefined;
   private readonly paletteRow = h('div', { class: 'f-palette' });
   private readonly paletteError = h('div', { class: 'field-error', role: 'alert' });
   private readonly sizeInputs: readonly HTMLInputElement[];
   private readonly sizeError = h('div', { class: 'field-error', role: 'alert' });
-  private readonly styleInput = h('input', { type: 'text', class: 'f-style', placeholder: 'free text, e.g. tudor cottage', 'aria-label': 'Style', 'data-key': 'f-style' });
+  private readonly styleLabel = h('label', { for: 'f-style' }, 'Style');
+  private readonly styleInput = h('input', { id: 'f-style', type: 'text', class: 'f-style', placeholder: 'free text, e.g. tudor cottage', 'data-key': 'f-style' });
+  private readonly validationLabel = h('label', { for: 'f-simulate' }, 'Validation');
+  private readonly simulate = h('input', { id: 'f-simulate', type: 'checkbox', 'data-key': 'f-simulate' });
+  private readonly production = h('input', { type: 'checkbox', 'data-key': 'f-production' });
+  private readonly containment = h('input', { type: 'checkbox', 'data-key': 'f-containment' });
+  private readonly checks = h('div', { class: 'f-checks' },
+    h('label', {}, this.production, 'Measure production'),
+    h('label', {}, this.containment, 'Check for unintended spawns'),
+  );
+  private readonly validationError = h('div', { class: 'field-error', role: 'alert' });
+  private readonly target = h('textarea', { rows: '2', 'data-key': 'f-target', placeholder: 'e.g. At least 200 eggs per hour' });
+  private readonly conditions = h('textarea', { rows: '2', 'data-key': 'f-conditions', placeholder: 'e.g. After a 20-minute warm-up, with no players nearby' });
+  private readonly goals = h('div', { class: 'f-goals' },
+    h('label', {}, 'Performance target (optional)', this.target),
+    h('label', {}, 'Conditions (optional)', this.conditions),
+  );
+  private readonly validationRow = h('div', { class: 'f-validation' },
+    h('label', {}, this.simulate, 'Simulate in a disposable world'),
+    this.checks, this.validationError, this.goals,
+  );
   private readonly refs = h('div', { class: 'refs' });
   private readonly refsNote = h('div', { class: 'field-error', role: 'alert' });
   private readonly idea = h('textarea', { rows: '7', placeholder: 'In your own words: what is it, what matters, what to avoid…', 'aria-label': 'The idea', 'data-key': 'f-idea' });
@@ -78,12 +102,32 @@ export class BriefForm {
   ) {
     const palettes = context.store.snapshot?.palettes ?? [];
     if (mode.kind === 'edit') this.initial = draftFromBrief(mode.brief);
-    else if (mode.kind === 'rewrite') this.initial = { ...emptyDraft(palettes.length === 1 ? palettes[0]!.name : ''), name: mode.build };
-    else this.initial = emptyDraft(mode.palette ?? (palettes.length === 1 ? palettes[0]!.name : ''));
+    else {
+      const requested = mode.kind === 'new' ? mode.palette : undefined;
+      if (requested === undefined && palettes.length === 1) this.autoPalette = palettes[0]!.name;
+      this.initial = { ...emptyDraft(requested ?? this.autoPalette), name: mode.kind === 'rewrite' ? mode.build : '' };
+    }
     this.draft = this.initial;
 
     this.nameInput.value = this.draft.name;
     this.nameInput.disabled = mode.kind !== 'new';
+    for (const [value, { label }] of Object.entries(BUILD_TYPES)) this.typeSelect.append(h('option', { value }, label));
+    this.typeSelect.value = this.draft.buildType ?? 'architectural';
+    this.typeSelect.addEventListener('change', () => {
+      const type = this.typeSelect.value as BuildType;
+      this.set({
+        buildType: type === 'architectural' && this.initial.buildType !== 'architectural' ? undefined : type,
+        // A sole Workspace Palette is a convenience only for Builds that require one.
+        palette: this.autoPalette === undefined ? this.draft.palette : type === 'technical' ? '' : this.autoPalette,
+      });
+    });
+    this.target.value = this.draft.validation?.target ?? '';
+    this.conditions.value = this.draft.validation?.conditions ?? '';
+    this.simulate.addEventListener('change', () => this.setValidation({ enabled: this.simulate.checked }));
+    this.production.addEventListener('change', () => this.setValidation({ production: this.production.checked }));
+    this.containment.addEventListener('change', () => this.setValidation({ containment: this.containment.checked }));
+    this.target.addEventListener('input', () => this.setValidation({ target: this.target.value }));
+    this.conditions.addEventListener('input', () => this.setValidation({ conditions: this.conditions.value }));
     this.styleInput.value = this.draft.style;
     this.idea.value = this.draft.body;
     this.sizeInputs = (['width', 'height', 'depth'] as const).map((key) => {
@@ -109,6 +153,8 @@ export class BriefForm {
       { class: 'form card' },
       h('label', {}, 'Name'),
       h('div', {}, h('div', { class: 'row' }, this.nameInput, this.nameHint), this.nameError),
+      h('label', { for: 'f-build-type' }, 'Build type'),
+      h('div', { class: 'row' }, this.typeSelect, this.typeHint),
       h('label', {}, 'Palette'),
       h('div', {}, this.paletteRow, this.paletteError),
       h('label', {}, 'Size limits'),
@@ -121,8 +167,10 @@ export class BriefForm {
         h('div', { class: 'dim' }, 'Optional. Enter a maximum in blocks or leave it blank for the agent to choose from your idea.'),
         this.sizeError,
       ),
-      h('label', {}, 'Style'),
-      h('div', { class: 'row' }, this.styleInput),
+      this.styleLabel,
+      this.styleInput,
+      this.validationLabel,
+      this.validationRow,
       h('label', {}, 'Reference pictures'),
       h('div', {}, this.refs, this.refsNote),
       h('label', {}, 'The idea'),
@@ -176,6 +224,7 @@ export class BriefForm {
 
   /** Chooses a Palette (a `new-build` request with one, while this form is open). */
   setPalette(name: string): void {
+    this.autoPalette = undefined;
     this.set({ palette: name });
   }
 
@@ -207,6 +256,10 @@ export class BriefForm {
     this.saveError = undefined;
     this.refresh();
     this.context.changed();
+  }
+
+  private setValidation(change: Partial<ValidationPreferences>): void {
+    this.set({ validation: { ...validationFor(this.draft), ...change } });
   }
 
   private touch(field: Field): void {
@@ -248,6 +301,17 @@ export class BriefForm {
       }
     }
 
+    const type = this.draft.buildType ?? 'architectural';
+    this.nameInput.placeholder = type === 'architectural' ? 'cottage' : 'egg-farm';
+    this.typeHint.textContent = BUILD_TYPES[type].hint;
+    this.styleLabel.hidden = this.styleInput.hidden = type === 'technical';
+    this.validationLabel.hidden = this.validationRow.hidden = type === 'architectural';
+    const v = validationFor(this.draft);
+    this.simulate.checked = v.enabled;
+    this.checks.hidden = this.goals.hidden = !v.enabled;
+    this.validationError.textContent = check.problems.validation ?? '';
+    this.production.checked = v.production;
+    this.containment.checked = v.containment;
     this.drawPalette(check);
     this.sizeError.textContent = show('size') ? (check.problems.size ?? '') : '';
     for (const input of this.sizeInputs) input.classList.toggle('bad', show('size') && sizeFieldProblem(input.value) !== undefined);
@@ -274,8 +338,9 @@ export class BriefForm {
 
     const palette = store.palette(this.draft.palette);
     const select = h('select', { 'aria-label': 'Palette', 'data-key': 'f-palette' });
-    if (this.draft.palette === '') select.append(h('option', { value: '', selected: true, disabled: true }, 'Choose a Palette…'));
-    else if (palette === undefined) select.append(h('option', { value: this.draft.palette }, `${this.draft.palette} (missing)`));
+    if (this.draft.buildType === 'technical') select.append(h('option', { value: '' }, 'No Palette'));
+    else if (this.draft.palette === '') select.append(h('option', { value: '', disabled: true }, 'Choose a Palette…'));
+    if (this.draft.palette !== '' && palette === undefined) select.append(h('option', { value: this.draft.palette }, `${this.draft.palette} (missing)`));
     if (palettes.length > 0) {
       const local = h('optgroup', { label: 'Workspace' });
       for (const p of palettes) local.append(h('option', { value: p.name }, p.name));
@@ -285,7 +350,7 @@ export class BriefForm {
     for (const p of BUILT_IN_PALETTES) builtIns.append(h('option', { value: p.name }, p.title));
     select.append(builtIns);
     select.value = this.draft.palette;
-    select.addEventListener('change', () => this.set({ palette: select.value }));
+    select.addEventListener('change', () => this.setPalette(select.value));
 
     const facts = palette === undefined ? undefined : h('span', { class: 'dim' }, `${plural(palette.families.length, 'Family', 'Families')}${palette.strict ? ', strict' : ''}`);
     this.paletteRow.replaceChildren(h('div', { class: 'row' }, select, facts, goToPalettes));
@@ -452,7 +517,7 @@ export class BriefForm {
     if (!check.ok) {
       this.refresh();
       const first = check.problems.name !== undefined && this.mode.kind === 'new' ? this.nameInput : this.sizeInputs.find((i) => sizeFieldProblem(i.value) !== undefined);
-      (first ?? this.paletteRow.querySelector<HTMLElement>('select, button'))?.focus();
+      (first ?? (check.problems.palette ? this.paletteRow.querySelector<HTMLElement>('select, button') : this.production))?.focus();
       return;
     }
     if (this.mode.kind === 'rewrite' && !(await this.context.modal.confirm('Replace brief.md?', `brief.md of ${this.mode.build} can’t be read as a Brief now (${this.mode.problem}). Saving writes a new one from this form; what the file holds now is lost.`, 'Replace brief.md'))) return;

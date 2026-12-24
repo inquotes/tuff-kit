@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildPrompt, defaultPromptKind, formatSize, isValidName, nameProblem, nextVersionNumber, parseBrief, parsePalette, parseSize,
   parseVersionFileName, promptLine, serializeBrief, serializePalette, slugify, versionDisplayName, versionFileName, versionFileNames,
-  versionId, WorkspaceFileError, type Brief, type Palette,
+  validationFor, versionId, WorkspaceFileError, type Brief, type Palette,
 } from './index.ts';
 
 const SPEC_PALETTE = `name: tudor-cottage
@@ -80,7 +80,46 @@ describe('Brief', () => {
   };
 
   it('reads the spec example', () => {
-    expect(parseBrief(SPEC_BRIEF, 'builds/cottage/brief.md')).toEqual(brief);
+    const legacy = parseBrief(SPEC_BRIEF, 'builds/cottage/brief.md');
+    expect(validationFor(legacy)).toEqual({ enabled: false, production: false, containment: false });
+    expect(legacy).toStrictEqual(brief);
+  });
+
+  it('defaults technical and combined Builds to both checks and only allows technical Builds to omit the Palette', () => {
+    const technical = parseBrief('---\nname: coop\nbuildType: technical\n---\nCollect eggs.', 'brief.md');
+    expect(technical).toStrictEqual({ name: 'coop', buildType: 'technical', palette: '', style: '', references: [], body: 'Collect eggs.' });
+    expect(serializeBrief(technical)).not.toMatch(/^(palette|style|validation):/m);
+    expect(parseBrief(serializeBrief(technical), 'brief.md')).toStrictEqual(technical);
+    for (const buildType of ['technical', 'both'] as const) {
+      expect(validationFor({ ...brief, buildType })).toStrictEqual({ enabled: true, production: true, containment: true });
+    }
+    for (const buildType of ['architectural', 'both'] as const) {
+      expect(() => parseBrief(`---\nname: coop\nbuildType: ${buildType}\n---\n`, 'brief.md')).toThrow(/palette/);
+      expect(() => serializeBrief({ ...brief, buildType, palette: '' })).toThrow(/palette/);
+    }
+  });
+
+  it('round-trips explicit choices and free text without interpreting YAML or changing the idea', () => {
+    for (const buildType of ['technical', 'both'] as const) {
+      const validation = { enabled: false, production: true, containment: false, target: '200', conditions: 'Time: day #1\n---\nNo players' };
+      const b = { ...brief, buildType, style: buildType === 'technical' ? '' : brief.style, validation };
+      const parsed = parseBrief(serializeBrief(b), 'brief.md');
+      expect(parsed).toStrictEqual(b);
+      expect(validationFor(parsed)).toStrictEqual(validation);
+    }
+  });
+
+  it('rejects unrecognised types and malformed simulation preferences', () => {
+    const read = (fields: string) => parseBrief(`---\nname: coop\npalette: p\n${fields}\n---\n`, 'brief.md');
+    expect(() => read('buildType: machine')).toThrow(/buildType/);
+    expect(() => read('validation: {enabled: true, production: false, containment: false}')).toThrow(/at least one measurement/);
+    expect(read('validation: {enabled: false, production: false, containment: false}').validation?.enabled).toBe(false);
+    for (const value of ['null', '[]', 'yes', '{enabled: true}', '{enabled: true, production: true, containment: "false"}']) {
+      expect(() => read(`validation: ${value}`)).toThrow(/validation/);
+    }
+    for (const field of ['target: 42', 'conditions: [abc]', 'extra: true']) {
+      expect(() => read(`validation: {enabled: true, production: true, containment: true, ${field}}`)).toThrow(/target|conditions|extra/);
+    }
   });
 
   it('writes and reads back the same, keeping the body byte for byte', () => {

@@ -22,6 +22,36 @@ afterEach(() => {
 });
 
 describe('save', () => {
+  it('keeps size and floating checks active without a Palette', () => {
+    const b = testBuild({ brief: { buildType: 'technical', palette: '', size: { height: 2 } } });
+    b.setBlock([0, 0, 0], 'cobblestone');
+    b.setBlock([0, 2, 0], 'glass');
+    const { report } = b.schematic();
+    expect(report.ok).toBe(false);
+    const text = formatSummary('collector.litematic', report);
+    expect(text).not.toMatch(/palette/i);
+    expect(text).toMatch(/FAIL {2}size/);
+    expect(text).toMatch(/FAIL {2}floating/);
+    expect(() => testBuild({ brief: { palette: '' } })).toThrow(/Palette/);
+  });
+
+  it('keeps strict Palettes and combines mechanism and architectural notes for Both', () => {
+    const b = testBuild({ brief: { buildType: 'both' }, palette: { strict: true, families: ['spruce'] } });
+    b.setBlock([0, 0, 0], 'glass');
+    const { report } = b.schematic();
+    expect(report.checks.find(c => c.name === 'palette')?.ok).toBe(false);
+    const facts = {
+      build: report.build, number: 1, report: { ...report, saves: 1 }, git: { commit: 'abc', dirty: false },
+      now: new Date(), schematicBytes: new Uint8Array(), script: new Uint8Array(),
+    };
+    const notes = notesText({ ...facts, brief: b.brief });
+    expect(notes).toContain('mechanism');
+    expect(notes).toContain('role plan');
+    expect(notes).toContain('## Functional validation');
+    const validation = { enabled: false, production: true, containment: true };
+    expect(notesText({ ...facts, brief: { ...b.brief, validation } })).not.toContain('## Functional validation');
+  });
+
   it('reports the measured size without imposing a default footprint', async () => {
     const b = testBuild({ dir: tempDir(), brief: { size: undefined } });
     b.fill([0, 0, 0], [22, 0, 25], 'cobblestone');

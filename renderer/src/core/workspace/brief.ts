@@ -16,10 +16,23 @@ import { nameProblem } from './names.ts';
 import { formatSize, parseSize, sizeLimitOf, type SizeLimit } from './size.ts';
 import { checkKeys, flowList, parseMapping, scalar, WorkspaceFileError } from './yaml.ts';
 
+export type BuildType = 'architectural' | 'technical' | 'both';
+
+export interface ValidationPreferences {
+  readonly enabled: boolean;
+  readonly production: boolean;
+  readonly containment: boolean;
+  readonly target?: string;
+  readonly conditions?: string;
+}
+
 export interface Brief {
   /** The Build's name, which is also its folder's name. */
   readonly name: string;
-  /** Workspace Palette name or a built-in identifier like `builtin:mosswood`. */
+  /** A Brief without a type is architectural. */
+  readonly buildType?: BuildType;
+  readonly validation?: ValidationPreferences;
+  /** Workspace Palette name, built-in identifier, or '' for a technical Build without a Palette. */
   readonly palette: string;
   /** Omit to let the agent choose all three dimensions from the idea. */
   readonly size?: SizeLimit;
@@ -31,7 +44,18 @@ export interface Brief {
   readonly body: string;
 }
 
-const KEYS = ['name', 'palette', 'size', 'style', 'references'] as const;
+/** Apply defaults without adding fields to an existing Brief. */
+export function validationFor(brief: Pick<Brief, 'buildType' | 'validation'>): ValidationPreferences {
+  const enabled = brief.buildType === 'technical' || brief.buildType === 'both';
+  return brief.validation ?? { enabled, production: enabled, containment: enabled };
+}
+
+export function validationProblem(v: ValidationPreferences): string | undefined {
+  if (v.enabled && !v.production && !v.containment) return 'Choose at least one measurement or turn off simulation.';
+  return undefined;
+}
+
+const KEYS = ['name', 'buildType', 'palette', 'size', 'style', 'validation', 'references'] as const;
 const OPEN = /^---[ \t]*\r?\n/;
 const CLOSE = /^---[ \t]*(?:\r?\n|$)/m;
 
@@ -58,7 +82,9 @@ export function parseBrief(text: string, file: string): Brief {
   return checkBrief(
     {
       name: data['name'],
-      palette: data['palette'],
+      buildType: data['buildType'],
+      validation: data['validation'],
+      palette: data['buildType'] === 'technical' && data['palette'] === undefined ? '' : data['palette'],
       size: typeof data['size'] === 'string' ? (parseSize(data['size']) ?? data['size']) : data['size'],
       style: data['style'] ?? '',
       references: data['references'] ?? [],
@@ -68,9 +94,30 @@ export function parseBrief(text: string, file: string): Brief {
   );
 }
 
+function checkValidation(value: unknown, file: string): ValidationPreferences {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new WorkspaceFileError(file, '"validation" must be a mapping');
+  }
+  const data = value as Record<string, unknown>;
+  checkKeys(data, ['enabled', 'production', 'containment', 'target', 'conditions'], file);
+  const { enabled, production, containment, target, conditions } = data;
+  if (typeof enabled !== 'boolean' || typeof production !== 'boolean' || typeof containment !== 'boolean') {
+    throw new WorkspaceFileError(file, '"validation" needs true or false for enabled, production and containment');
+  }
+  const problem = validationProblem({ enabled, production, containment });
+  if (problem) throw new WorkspaceFileError(file, `"validation": ${problem}`);
+  if (target !== undefined && typeof target !== 'string') throw new WorkspaceFileError(file, '"validation.target" must be text');
+  if (conditions !== undefined && typeof conditions !== 'string') throw new WorkspaceFileError(file, '"validation.conditions" must be text');
+  return {
+    enabled, production, containment,
+    ...(target === undefined ? {} : { target }),
+    ...(conditions === undefined ? {} : { conditions }),
+  };
+}
+
 /** Checks a Brief's fields; returns it with its own copies of them. */
 export function checkBrief(
-  b: { name: unknown; palette: unknown; size?: unknown; style: unknown; references: unknown; body: unknown },
+  b: { [K in keyof Brief]: unknown },
   file: string,
 ): Brief {
   const fail = (problem: string): never => {
@@ -79,9 +126,16 @@ export function checkBrief(
   if (typeof b.name !== 'string') fail('"name" is missing (the Build\'s name, which is its folder name)');
   const nameBad = nameProblem(b.name as string);
   if (nameBad) fail(`"name": ${nameBad}`);
+  const { buildType } = b;
+  if (buildType !== undefined && buildType !== 'architectural' && buildType !== 'technical' && buildType !== 'both') {
+    throw new WorkspaceFileError(file, '"buildType" must be architectural, technical or both');
+  }
+  const validation = b.validation === undefined ? undefined : checkValidation(b.validation, file);
   if (typeof b.palette !== 'string') fail('"palette" is missing (the name of a saved Palette, like tudor-cottage)');
-  const paletteBad = builtInPalette(b.palette as string) ? undefined : nameProblem(b.palette as string);
-  if (paletteBad) fail(`"palette": ${paletteBad}`);
+  if (buildType !== 'technical' || b.palette !== '') {
+    const paletteBad = builtInPalette(b.palette as string) ? undefined : nameProblem(b.palette as string);
+    if (paletteBad) fail(`"palette": ${paletteBad}`);
+  }
   let size: SizeLimit | undefined;
   if (b.size !== undefined) {
     if (
@@ -101,6 +155,8 @@ export function checkBrief(
   if (typeof b.body !== 'string') fail('the body must be text');
   return {
     name: b.name as string,
+    ...(buildType === undefined ? {} : { buildType }),
+    ...(validation === undefined ? {} : { validation }),
     palette: b.palette as string,
     ...(size === undefined ? {} : { size }),
     style: b.style as string,
@@ -112,12 +168,22 @@ export function checkBrief(
 /** Writes `brief.md`: the fields in a fixed order, then the body exactly as given. */
 export function serializeBrief(brief: Brief): string {
   const b = checkBrief(brief, `brief ${brief.name}`);
+  const v = b.validation;
   const lines = [
     '---',
     `name: ${b.name}`,
-    `palette: ${b.palette}`,
+    ...(b.buildType === undefined ? [] : [`buildType: ${b.buildType}`]),
+    ...(b.palette === '' ? [] : [`palette: ${b.palette}`]),
     ...(b.size === undefined ? [] : [`size: ${formatSize(b.size)}`]),
-    `style: ${scalar(b.style)}`,
+    ...(b.buildType === 'technical' && b.style === '' ? [] : [`style: ${scalar(b.style)}`]),
+    ...(v === undefined ? [] : [
+      'validation:',
+      `  enabled: ${v.enabled}`,
+      `  production: ${v.production}`,
+      `  containment: ${v.containment}`,
+      ...(v.target === undefined ? [] : [`  target: ${scalar(v.target)}`]),
+      ...(v.conditions === undefined ? [] : [`  conditions: ${scalar(v.conditions)}`]),
+    ]),
     `references: ${flowList(b.references)}`,
     '---',
   ];

@@ -149,8 +149,8 @@ function checkedBuildDir(workspaceDir: string, name: string): string {
 function briefOf(draft: BriefDraft, added: readonly string[]): Brief {
   const references = [...draft.references];
   for (const r of added) if (!references.includes(r)) references.push(r);
-  const { name, palette, size, style, body } = draft;
-  return { name, palette, ...(size === undefined ? {} : { size }), style, references, body };
+  const { addPictures, ...brief } = draft;
+  return { ...brief, references };
 }
 
 /** Throws `invalid` when the draft (with stand-ins for the pictures still to copy) isn't a Brief. */

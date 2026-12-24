@@ -10,7 +10,7 @@ import { randomUUID } from 'node:crypto';
 import { directedPlans, survey, type Pin } from './explore.ts';
 import { cropImage, installArt, loadPlans, type RenderPlan, type StagedArt } from './illustrations.ts';
 import { inventoryCounts } from './materials/survival.ts';
-import { prepareDraft, prepareExplore, starter } from './prepare.ts';
+import { prepareDraft, prepareExplore, starterWithValidation } from './prepare.ts';
 import { correct, inputs, review, type Review } from './review.ts';
 import { openSource, type ReleaseSource } from './source.ts';
 
@@ -252,7 +252,7 @@ export async function propose(source:ReleaseSource, editor:Editor, preview:Previ
     rawIngredients:result.raw,questions:writing.evidence.questions,
   },images);
   const proposal=merge(result,gallery,copy,art,pins);
-  if (planning?.shootPlan && copy.type==='technical') proposal.writing.page.archetypes=['technical'];
+  if (planning?.shootPlan && copy.type==='technical' && !archetypes.includes('technical')) proposal.writing.page.archetypes=['technical'];
   if (replacing && manifest.explore?.length && !proposal.writing.page.explore?.length)
     throw new EditorialError('No new views passed image review. Your draft is unchanged.');
   return {token,editToken:result.editToken,contextHash:fingerprint(facts),...proposal};
@@ -305,7 +305,7 @@ export async function firstPass(source:ReleaseSource, editor:Editor, preview:Pre
     return [aiFailure(e),'Kit prepared a local draft.',local].filter(Boolean).join(' ');
   }
   const local = await prepareDraft(source,shoot,render,shootPlan.direction,credit);
-  const initial = fingerprint(starter(source,credit));
+  const initial = fingerprint(await starterWithValidation(source,credit));
   try {
     const current = await openSource(source.dir);
     const before = await review(source.dir);

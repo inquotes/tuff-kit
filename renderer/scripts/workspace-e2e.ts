@@ -87,6 +87,47 @@ const steps = [
     const b = await t.savePalette(p, false); check(!b.ok && b.reason === 'exists', 'no silent overwrite');
     const c = await t.savePalette({ ...p, name: 'Tudor Cottage' }, false); check(!c.ok && c.reason === 'invalid', 'name rules');
     return [a.ok, b.reason, c.reason];`),
+  { click: '[data-area="builds"]' },
+  { waitIdle: true },
+  { click: '[data-key="new-build"]' },
+  run(`
+    const field = key => document.querySelector('[data-key="f-' + key + '"]');
+    const set = (key, value) => {
+      const el = field(key);
+      el.value = value;
+      el.dispatchEvent(new Event(el.tagName === 'SELECT' ? 'change' : 'input'));
+    };
+    check(field('palette').value === 'tudor-cottage' && !field('simulate').checkVisibility(), 'architectural defaults');
+    set('name', 'coop');
+    set('build-type', 'technical');
+    check(field('palette').value === '' && !field('style').checkVisibility(), 'functional Build without decoration');
+    check(['simulate', 'production', 'containment'].every(k => field(k).checked && field(k).checkVisibility()), 'technical defaults');
+    field('containment').click();
+    set('target', '200 eggs per hour');
+    set('conditions', 'No players');
+    field('production').click();
+    field('submit').click();
+    check(document.querySelector('.brief-form').innerText.includes('at least one measurement'), 'simulation needs a measurement');
+    field('simulate').click();
+    check(!field('target').checkVisibility() && !field('conditions').checkVisibility(), 'hide simulation goals');
+    field('simulate').click();
+    field('production').click();
+    check(field('target').value === '200 eggs per hour' && field('conditions').value === 'No players', 'keep goals after toggling');`),
+  { click: '[data-key="f-submit"]' },
+  { waitFor: `document.querySelector('.brief-card')?.innerText.includes('200 eggs per hour')` },
+  run(`check(!document.querySelector('.bdetail').innerText.includes('is missing'), 'no missing Palette warning');`),
+  { click: '[data-key="edit-brief"]' },
+  run(`
+    const field = key => document.querySelector('[data-key="f-' + key + '"]');
+    check(!field('containment').checked && field('conditions').value === 'No players', 'reopened validation');
+    field('build-type').value = 'both';
+    field('build-type').dispatchEvent(new Event('change'));
+    field('submit').click();
+    check(field('style').checkVisibility() && document.querySelector('.brief-form .field-error:not(:empty)')?.innerText.includes('Choose a Palette'), 'Both requires a Palette');
+    field('palette').value = 'tudor-cottage';
+    field('palette').dispatchEvent(new Event('change'));`),
+  { click: '[data-key="f-submit"]' },
+  { waitFor: `document.querySelector('.brief-card')?.innerText.includes('Both')` },
   { dialog: join(pics, 'Front View.png') },
   run(`
     const picked = await t.chooseReferencePictures(); check(picked.length === 1, 'picked');

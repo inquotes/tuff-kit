@@ -35,9 +35,9 @@ export async function openBuild(dir: string, options: OpenOptions = {}): Promise
   const folder = await readBuild(buildDir);
   if (folder.brief === undefined) throw new BuildError(`Can't read the Brief: ${folder.briefProblem ?? 'unknown problem'}`);
   const brief = folder.brief;
-  let palette: Palette;
+  let palette: Palette | undefined;
   try {
-    palette = await readPalette(workspace, brief.palette);
+    if (brief.palette) palette = await readPalette(workspace, brief.palette);
   } catch (e) {
     throw new BuildError(`The Brief names Palette "${brief.palette}", which can't be read from ${join(workspace, LAYOUT.palettes)}: ${(e as Error).message}`);
   }
@@ -47,6 +47,6 @@ export async function openBuild(dir: string, options: OpenOptions = {}): Promise
     targetDataVersion({ version, ...(options.clientJar === undefined ? {} : { explicitPath: options.clientJar }) }),
   ]);
   const build = new Build({ catalog, brief, palette, dataVersion, dir: buildDir });
-  if (palette.version !== version) build.warn(`The ${palette.name} Palette was picked for ${palette.version}; blocks are checked against the Target version ${version}`);
+  if (palette && palette.version !== version) build.warn(`The ${palette.name} Palette was picked for ${palette.version}; blocks are checked against the Target version ${version}`);
   return build;
 }

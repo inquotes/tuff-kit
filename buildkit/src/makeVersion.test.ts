@@ -50,6 +50,33 @@ describe.skipIf(!hasClient)('make-version', () => {
   });
   afterAll(() => rmSync(workspace, { recursive: true, force: true }));
 
+  it('looks up blocks and makes a Technical Version without a Palette', async () => {
+    const dir = build('collector');
+    writeFileSync(join(dir, 'brief.md'), '---\nname: collector\nbuildType: technical\n---\nCollect eggs.\n');
+    writeFileSync(join(dir, 'build.ts'), `import { openBuild } from 'buildkit';
+const b = await openBuild(import.meta.dirname);
+b.setBlock([0, 0, 0], 'chest');
+b.hollowBox([-1, 1, -1], [1, 4, 1], 'glass', { bottom: false });
+b.setBlock([0, 1, 0], 'hopper[facing=down]');
+b.addEntity([0.5, 2, 0.5], 'chicken');
+await b.save();`);
+    const out: string[] = [];
+    const io = { cwd: workspace, stdout: (s: string) => out.push(s), stderr: (s: string) => out.push(s) };
+    expect(await main(['catalog', '--build', dir, 'hopper'], io)).toBe(0);
+    expect(out.join('')).toMatch(/No Palette selected[\s\S]+hopper/);
+    const made = await makeVersion(dir, { git: { commit: 'abc', dirty: false } });
+    expect(made.report.palette).toBeUndefined();
+    expect(made.report.checks.map(c => c.name)).toEqual(['size', 'floating']);
+    const schematic = parseLitematic(readFileSync(made.schematic));
+    expect(schematic.description).not.toContain('Palette');
+    expect(schematic.regions[0]?.entities[0]?.nbt.id).toBe('minecraft:chicken');
+    const notes = readFileSync(made.notes, 'utf8');
+    expect(notes).toContain('- Palette: none');
+    expect(notes).toContain('## Functional validation');
+    expect(notes).toContain('scratch/simulation.json');
+    expect(notes).not.toMatch(/bridging|role plan/);
+  });
+
   it('makes v001 then v002, named inside, with notes, and never overwrites', async () => {
     const dir = build('hut');
     const now = new Date('2026-12-09T12:00:00Z');

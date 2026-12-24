@@ -5,6 +5,7 @@
 
 import { clipboard, dialog, ipcMain, shell, type BrowserWindow, type OpenDialogOptions } from 'electron';
 import { StudioFiles } from './studio.ts';
+import { registerValidationHandler } from './validationIpc.ts';
 import { publication } from './publication.ts';
 import { releaseCredit, releaseSettings } from './releaseSettings.ts';
 import { Channel, type OpenVersionResult, type PromptResult, type WorkspaceChange, type WorkspaceStatus } from '../preload/api.ts';
@@ -61,6 +62,7 @@ export function registerWorkspaceHandlers(context: WorkspaceIpcContext): void {
     return result.canceled ? [] : result.filePaths;
   };
 
+  registerValidationHandler(context, pick);
   ipcMain.handle(Channel.studioTerrain, (_, ref, action) => studio.terrain(ref, action, async kind => {
     const [path] = await pick(kind === 'world'
       ? { title: 'Choose a Java world or region folder', properties: ['openDirectory'] }

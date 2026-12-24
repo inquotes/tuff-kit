@@ -30,7 +30,17 @@ An agent (Claude Code or Codex) makes the Schematic; you give it a Brief and the
 
    Then choose that folder in the app's **Settings**. (Choosing an empty folder there offers to set it up, which does the same as `init`.)
 
-2. In **Palettes**, choose **Mosswood**, **Dune Market**, **Tidal Glass**, **Ember Forge** or **Cherry Frost** under **Built-in**. Press **New Build with it** to write a Brief. These Palettes are available in every Workspace. Use **Edit a copy** to customize one, or **+ New** to start from scratch.
+2. Choose **Builds → + New Build**. Pick the Build type before writing the Brief.
+
+   | Build type | What the agent makes | Palette |
+   | --- | --- | --- |
+   | Architectural (default) | A building with a styled exterior and a usable interior | Required |
+   | Technical | A working mechanism with necessary supports, protection and access, without decoration | Optional |
+   | Both | A mechanism integrated into a styled building | Required |
+
+   For Technical and Both, **Simulate in a disposable world** starts checked. Choose which measurements apply, then describe any performance target and test conditions. For example, request at least 150 ingots per hour on flat ground with no players. The agent derives the container positions and spawn bounds from the design. Clear the simulation checkbox to skip gameplay testing.
+
+   You can also start in **Palettes**. Choose **Mosswood**, **Dune Market**, **Tidal Glass**, **Ember Forge** or **Cherry Frost** under **Built-in** and press **New Build with it**. These Palettes are available in every Workspace. Use **Edit a copy** to customize one, or **+ New** to start from scratch.
 
    Custom Palettes live in `palettes/<name>.yaml`. Briefs live in `builds/<name>/brief.md`. A handwritten Brief can refer to a built-in directly with `palette: builtin:tidal-glass` or name a custom Palette as shown below.
 
@@ -66,6 +76,16 @@ An agent (Claude Code or Codex) makes the Schematic; you give it a Brief and the
 The app never starts an agent or talks to one; it only reads and writes the Build folder.
 
 A Palette lists Families, not blocks: `spruce` allows spruce planks, logs, stripped logs and every stair, slab, fence and door made of them. `node buildkit/bin/tuff-kit.ts catalog <family or block>` looks one up, and `node renderer/scripts/catalog.ts --sheet <folder>` writes a page of every Family's colour. The block catalog is computed from your client jar and cached next to it (`blocks.json` in the game-file cache below).
+
+### Checking a mechanism
+
+The [build skill](skills/build/SKILL.md) tests supported measurements while the design is in scratch, repairs problems and repeats the trial on the final numbered Schematic. A trial uses a local Java 26.3 GameTest world with JDK 25 and [the verified server bundle](docs/simulation.md). Creating a Brief only records your preferences. The agent handles the tests during a Run.
+
+Select the Version in **Builds** to see the latest matching trial, its measurements and the original structural checks. **Refresh** reads new evidence. **Retest** runs the same Version again, using its recorded profile or the Build's `scratch/simulation.json` if there is no recorded profile. You'll be asked to locate missing files. Retesting leaves the Schematic and previous trials intact.
+
+**Passed** means the measured checks succeeded under the recorded conditions. **Failed** means a rate fell below a specified minimum or sightings outside the intended box exceeded the allowance (zero by default). **Partially verified** flags gaps such as no sightings, no net production, an unmeasured request, or an incomplete newer trial. **Untested** means there is no complete, consistent trial matching this Version's bytes. Expand **Conditions and limitations** before relying on a rate.
+
+Existing Briefs without `buildType` keep the Architectural workflow. To switch, use **Edit Brief**. The [simulation guide](docs/simulation.md) covers private profiles, supported designs and manual checks.
 
 ### Flying through a build
 

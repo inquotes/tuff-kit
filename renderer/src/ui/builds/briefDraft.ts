@@ -4,9 +4,16 @@
  */
 
 import type { BriefInput, WorkspaceBrief } from '../../preload/api.ts';
+import { validationFor, validationProblem, type BuildType, type ValidationPreferences } from '../../core/workspace/brief.ts';
 import { builtInPalette } from '../../core/workspace/builtInPalettes.ts';
 import { nameProblem, slugify } from '../../core/workspace/names.ts';
 import { sizeLimitOf } from '../../core/workspace/size.ts';
+
+export const BUILD_TYPES = {
+  architectural: { label: 'Architectural', hint: 'Design the appearance and layout.' },
+  technical: { label: 'Technical', hint: 'Function only, without decoration.' },
+  both: { label: 'Both', hint: 'Design the mechanism and its architecture together.' },
+} satisfies Record<BuildType, { label: string; hint: string }>;
 
 /** A picture picked or dropped, to be copied into `refs/` on save. */
 export interface AddedPicture {
@@ -20,6 +27,9 @@ export interface AddedPicture {
 
 export interface BriefDraft {
   readonly name: string;
+  readonly buildType?: BuildType;
+  /** Kept while switching types, even when the validation controls are hidden. */
+  readonly validation?: ValidationPreferences;
   readonly palette: string;
   /** As typed, so a half-typed number can be shown and checked. */
   readonly width: string;
@@ -52,6 +62,8 @@ export function emptyDraft(palette = ''): BriefDraft {
 export function draftFromBrief(brief: WorkspaceBrief): BriefDraft {
   return {
     name: brief.name,
+    ...(brief.buildType === undefined ? {} : { buildType: brief.buildType }),
+    ...(brief.validation === undefined ? {} : { validation: brief.validation }),
     palette: brief.palette,
     width: String(brief.size?.width ?? ''),
     height: String(brief.size?.height ?? ''),
@@ -76,7 +88,7 @@ export interface DraftContext {
 
 export interface DraftCheck {
   /** Field → what is wrong; saving is refused while any is set. */
-  readonly problems: { readonly name?: string; readonly palette?: string; readonly size?: string };
+  readonly problems: { readonly name?: string; readonly palette?: string; readonly size?: string; readonly validation?: string };
   /** A valid name close to what was typed, when the typed one isn't valid. */
   readonly suggestedName?: string;
   readonly ok: boolean;
@@ -94,7 +106,7 @@ export function sizeFieldProblem(text: string): string | undefined {
 }
 
 export function checkDraft(draft: BriefDraft, context: DraftContext): DraftCheck {
-  const problems: { name?: string; palette?: string; size?: string } = {};
+  const problems: { name?: string; palette?: string; size?: string; validation?: string } = {};
   let suggestedName: string | undefined;
 
   if (context.isNew) {
@@ -111,7 +123,7 @@ export function checkDraft(draft: BriefDraft, context: DraftContext): DraftCheck
   }
 
   if (draft.palette === '') {
-    problems.palette = 'Choose a Palette';
+    if (draft.buildType !== 'technical') problems.palette = 'Choose a Palette';
   } else if (!builtInPalette(draft.palette) && !context.palettes.has(draft.palette)) {
     // The app writes only Briefs whose Palette exists (main refuses others too): choose one, or make it again in Palettes.
     problems.palette =
@@ -133,6 +145,10 @@ export function checkDraft(draft: BriefDraft, context: DraftContext): DraftCheck
     })
     .filter((p): p is string => p !== undefined);
   if (sizeProblems.length > 0) problems.size = `${sizeProblems.join('; ')}. Size limits are whole numbers of blocks.`;
+  if (draft.buildType === 'technical' || draft.buildType === 'both') {
+    const problem = validationProblem(validationFor(draft));
+    if (problem) problems.validation = problem;
+  }
 
   const ok = Object.keys(problems).length === 0;
   return { problems, ok, ...(suggestedName === undefined ? {} : { suggestedName }) };
@@ -141,7 +157,16 @@ export function checkDraft(draft: BriefDraft, context: DraftContext): DraftCheck
 /** Whether the draft differs from what the form started with. */
 export function draftChanged(draft: BriefDraft, initial: BriefDraft): boolean {
   if (draft.added.length > 0) return true;
-  const fields = ['name', 'palette', 'style', 'body'] as const;
+  const type = draft.buildType ?? 'architectural';
+  if (type !== (initial.buildType ?? 'architectural')) return true;
+  if (type !== 'technical' && draft.style !== initial.style) return true;
+  if (type !== 'architectural') {
+    const a = validationFor(draft);
+    const b = validationFor(initial);
+    const checks = ['enabled', 'production', 'containment', 'target', 'conditions'] as const;
+    if (checks.some((key) => (a[key] ?? '') !== (b[key] ?? ''))) return true;
+  }
+  const fields = ['name', 'palette', 'body'] as const;
   if (fields.some((f) => draft[f] !== initial[f])) return true;
   const sizes = ['width', 'height', 'depth'] as const;
   if (sizes.some((f) => draft[f].trim() !== initial[f].trim())) return true;
@@ -152,11 +177,19 @@ export function draftChanged(draft: BriefDraft, initial: BriefDraft): boolean {
 export function briefInputOf(draft: BriefDraft): BriefInput {
   const limit = (text: string) => text.trim() === '' ? undefined : Number(text);
   const size = sizeLimitOf({ width: limit(draft.width), height: limit(draft.height), depth: limit(draft.depth) });
+  const { enabled, production, containment, target, conditions } = validationFor(draft);
+  const validation = {
+    enabled, production, containment,
+    ...(target?.trim() ? { target: target.trim() } : {}),
+    ...(conditions?.trim() ? { conditions: conditions.trim() } : {}),
+  };
   return {
     name: draft.name.trim(),
+    ...(draft.buildType === undefined ? {} : { buildType: draft.buildType }),
+    ...(draft.buildType === 'technical' || draft.buildType === 'both' ? { validation } : {}),
     palette: draft.palette,
     ...(size === undefined ? {} : { size }),
-    style: draft.style.trim(),
+    style: draft.buildType === 'technical' ? '' : draft.style.trim(),
     body: draft.body,
     references: [...draft.references],
     ...(draft.added.length === 0 ? {} : { addPictures: draft.added.map((p) => p.path) }),

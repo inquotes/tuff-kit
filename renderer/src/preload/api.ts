@@ -4,6 +4,7 @@
  */
 
 import type { ClientJar } from '../core/types.ts';
+import type { VersionValidation } from '../core/validation.ts';
 import type { PhotoExport, SavedPhoto } from '../core/photo.ts';
 import type { SkinRequest, SkinResponse } from '../core/builtin/headSkin.ts';
 import type { View } from '../scene/view.ts';
@@ -146,9 +147,10 @@ export type TerrainAction =
   | { kind: 'import'; name: string; ground: number }
   | { kind: 'world'; name: string; x: number; y: number; z: number };
 
-export interface StudioRef extends VersionRef {
+export interface WorkspaceVersionRef extends VersionRef {
   readonly workspace: string;
 }
+export type StudioRef = WorkspaceVersionRef;
 
 export type BuildkitLink =
   | { readonly state: 'linked'; readonly target: string }
@@ -449,6 +451,10 @@ export interface TuffkitApi {
   writeFeedback(build: string, version: number, text: string): Promise<WorkspaceWriteResult>;
   /** Opens a complete Version in the Viewer; it arrives through `onOpenSchematic` like any opened file. */
   openVersion(build: string, version: number): Promise<OpenVersionResult>;
+  readValidation(ref: WorkspaceVersionRef): Promise<VersionValidation>;
+  /** Undefined when the owner cancels a file picker. */
+  retestVersion(ref: WorkspaceVersionRef): Promise<VersionValidation | undefined>;
+  openValidationEvidence(ref: WorkspaceVersionRef, started: string): Promise<void>;
 
   // --- Copy prompt ---
   /** The prompt line for a Build; `kind` defaults to the Build's `defaultPromptKind`. */
@@ -505,6 +511,7 @@ export const Channel = {
   readFeedback: 'tuffkit:read-feedback',
   writeFeedback: 'tuffkit:write-feedback',
   openVersion: 'tuffkit:open-version',
+  validation: 'tuffkit:validation',
   getPrompt: 'tuffkit:get-prompt',
   copyPrompt: 'tuffkit:copy-prompt',
   readThumbnail: 'tuffkit:read-thumbnail',

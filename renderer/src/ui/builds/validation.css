@@ -1,0 +1,87 @@
+/* The selected Version spans both the notes and Feedback columns. */
+.area-builds .validation {
+  grid-column: 1 / -1;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.area-builds .validation-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+}
+.area-builds .validation .pill.failed {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+.area-builds .validation .error:not(:empty),
+.area-builds .validation-result > * {
+  margin-top: 7px;
+}
+.area-builds .validation-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 1px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.area-builds .validation-metrics > div {
+  display: grid;
+  align-content: start;
+  padding: 6px 10px;
+  background: var(--bg);
+}
+.area-builds .validation-metrics > div > :first-child::first-letter {
+  text-transform: uppercase;
+}
+.area-builds .validation-metrics strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.area-builds .validation-links {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+}
+.area-builds .validation summary {
+  color: var(--accent);
+  cursor: pointer;
+  width: fit-content;
+}
+.area-builds .validation summary:hover {
+  text-decoration: underline;
+}
+.area-builds .validation-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  margin-top: 6px;
+  line-height: 1.5;
+}
+.area-builds .validation ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.area-builds .validation code,
+.area-builds .validation pre {
+  font: 12px/1.45 var(--mono);
+  white-space: pre-wrap;
+}
+.area-builds .validation pre {
+  max-height: 200px;
+  margin: 5px 0;
+  overflow: auto;
+  padding: 8px;
+  border-radius: 4px;
+  background: var(--bg);
+}

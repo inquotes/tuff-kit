@@ -4,7 +4,7 @@
  */
 
 import type { Catalog, Shape } from '../../renderer/src/core/catalog/index.ts';
-import type { SchematicInput } from '../../renderer/src/core/schematic/index.ts';
+import type { EntityInput, SchematicInput } from '../../renderer/src/core/schematic/index.ts';
 import type { Brief, BriefSize, Palette } from '../../renderer/src/core/workspace/index.ts';
 import { versionDisplayName } from '../../renderer/src/core/workspace/index.ts';
 import { AIR_IDS, BuildError, formatBlock, parseBlockSpec, resolveBlock, shapedId, type Placed } from './blocks.ts';
@@ -18,7 +18,7 @@ import { AXIS_INDEX, blockAt, gradientIndex, hashString, Mix, random01, weighted
 export interface BuildSetup {
   readonly catalog: Catalog;
   readonly brief: Brief;
-  readonly palette: Palette;
+  readonly palette?: Palette;
   /** Minecraft data version of the Target version (5023 for 26.3). */
   readonly dataVersion: number;
   /** The Build folder; `save()` writes into its `scratch/`. */
@@ -27,7 +27,7 @@ export interface BuildSetup {
 
 export interface BuildReport {
   readonly build: string;
-  readonly palette: { readonly name: string; readonly strict: boolean; readonly families: readonly string[] };
+  readonly palette?: { readonly name: string; readonly strict: boolean; readonly families: readonly string[] };
   readonly limit?: Brief['size'];
   readonly size: BriefSize;
   /** The minimum corner in the script's coordinates; it becomes (0, 0, 0) in the Schematic. */
@@ -135,10 +135,11 @@ const MAX_COORD = 30_000_000;
 export class Build {
   readonly catalog: Catalog;
   readonly brief: Brief;
-  readonly palette: Palette;
+  readonly palette: Palette | undefined;
   readonly dataVersion: number;
   readonly dir: string | undefined;
   readonly #cells = new Map<string, Placed>();
+  readonly #entities: EntityInput[] = [];
   readonly #resolved = new Map<string, Placed>();
   readonly #warnings: string[] = [];
 
@@ -148,6 +149,12 @@ export class Build {
     this.palette = setup.palette;
     this.dataVersion = setup.dataVersion;
     this.dir = setup.dir;
+    if (!this.palette) {
+      if (this.brief.buildType !== 'technical' || this.brief.palette !== '') {
+        throw new BuildError('Provide the Palette named by the Brief');
+      }
+      return;
+    }
     const unknown = this.palette.families.filter((f) => this.catalog.families[f] === undefined);
     if (unknown.length > 0) {
       throw new BuildError(`The ${this.palette.name} Palette lists ${unknown.map((f) => `"${f}"`).join(', ')}, which ${unknown.length === 1 ? 'is not a Family' : 'are not Families'} in ${this.catalog.version}`);
@@ -157,6 +164,15 @@ export class Build {
   /** The Build's name (its folder's name). */
   get name(): string {
     return this.brief.name;
+  }
+
+  /** A starting occupant, in script coordinates. Positions can be fractional. */
+  addEntity(pos: Pos, id: string, nbt?: EntityInput['nbt']): this {
+    if (!Array.isArray(pos) || pos.length !== 3 || !pos.every(Number.isFinite)) {
+      throw new BuildError('addEntity needs a finite [x, y, z] position');
+    }
+    this.#entities.push({ pos, id, nbt });
+    return this;
   }
 
   // -------------------------------------------------------------------------
@@ -579,12 +595,19 @@ export class Build {
     if (bounds === undefined) throw new BuildError('Nothing is placed yet, so there is nothing to save');
     const byFamily = countByFamily(this.catalog, states);
     const checks: CheckResult[] = [
-      checkPalette(byFamily, this.palette),
+      ...(this.palette ? [checkPalette(byFamily, this.palette)] : []),
       checkSize(bounds, this.brief.size),
       checkFloating(states, bounds),
     ].map(({ name, ok, message }) => ({ name, ok, message }));
 
     const { width, height, depth } = bounds.size;
+    const entities = this.#entities.map(({ pos, id, nbt }): EntityInput => {
+      if (pos.some((n, i) => n < bounds.min[i]! || n >= bounds.max[i]! + 1)) {
+        throw new BuildError(`Entity ${id} at ${pos} is outside the Region defined by the blocks`);
+      }
+      const [x, y, z] = bounds.min;
+      return { id, nbt, pos: [pos[0] - x, pos[1] - y, pos[2] - z] };
+    });
     const table: { name: string; properties: Readonly<Record<string, string>> }[] = [];
     const index = new Map<string, number>();
     const cells = new Uint32Array(width * height * depth);
@@ -606,15 +629,15 @@ export class Build {
     const input: SchematicInput = {
       name: options.name ?? `${versionDisplayName(this.brief.name, 1).replace(/ v\d+$/, '')} (scratch)`,
       author: 'tuff-kit buildkit',
-      description: `Build "${this.brief.name}", Palette "${this.palette.name}"`,
+      description: `Build "${this.brief.name}"` + (this.palette ? `, Palette "${this.palette.name}"` : ''),
       timeCreated: time,
       timeModified: time,
       dataVersion: this.dataVersion,
-      regions: [{ name: this.brief.name, size: [width, height, depth], states: [{ name: 'minecraft:air' }, ...table], cells }],
+      regions: [{ name: this.brief.name, size: [width, height, depth], states: [{ name: 'minecraft:air' }, ...table], cells, entities }],
     };
     const report: BuildReport = {
       build: this.brief.name,
-      palette: { name: this.palette.name, strict: this.palette.strict, families: this.palette.families },
+      palette: this.palette && { name: this.palette.name, strict: this.palette.strict, families: this.palette.families },
       limit: this.brief.size,
       size: bounds.size,
       min: bounds.min,

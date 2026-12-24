@@ -29,6 +29,7 @@ const config: Configuration = {
   extraResources: [
     { from: '../LICENSE', to: 'LICENSE' },
     { from: '../THIRD_PARTY_NOTICES.md', to: 'THIRD_PARTY_NOTICES.md' },
+    { from: '../buildkit/gametest/Simulation.java', to: 'gametest/Simulation.java' },
     { from: 'node_modules/@mediabunny/aac-encoder', to: 'licenses/aac-encoder',
       filter: ['LICENSE', 'README.md', 'licenses/ffmpeg/**/*'] },
     { from: 'node_modules/mediabunny/LICENSE', to: 'licenses/mediabunny/LICENSE' },

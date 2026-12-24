@@ -3,16 +3,19 @@
  * add it to `COMMANDS`.
  */
 
+import { join } from 'node:path';
 import type { Command, CommandIo } from './command.ts';
 import { UsageError } from './command.ts';
 import { catalogCommand } from './commands/catalog.ts';
-import { initCommand } from './commands/init.ts';
+import { CHECKOUT, initCommand } from './commands/init.ts';
 import { makeVersionCommand } from './commands/makeVersion.ts';
 import { renderCommand } from './commands/render.ts';
+import { simulationCommand } from './commands/simulate.ts';
 
 export { UsageError, type Command, type CommandIo } from './command.ts';
 
-export const COMMANDS: readonly Command[] = [renderCommand, catalogCommand, makeVersionCommand, initCommand];
+const simulateCommand = simulationCommand(join(CHECKOUT, 'buildkit/gametest/Simulation.java'), CHECKOUT);
+export const COMMANDS: readonly Command[] = [renderCommand, catalogCommand, makeVersionCommand, initCommand, simulateCommand];
 
 export function helpText(commands: readonly Command[] = COMMANDS): string {
   const width = Math.max(...commands.map((c) => c.name.length));

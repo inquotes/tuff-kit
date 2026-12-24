@@ -28,7 +28,7 @@ and prints where it is. Then:
   --palette <p>       every Family of a Palette, darkest first, with its blocks. Give a
                       built-in ID (builtin:mosswood), a .yaml file or a Palette name
                       from the current Workspace
-  --build <dir>       the same, for the Palette a Build's Brief names
+  --build <dir>       the same, for the Palette a Build's Brief names, if any
   --rebuild           build the catalog even when the cached one is current
   --client-jar <p>    a Minecraft client jar other than the one found by itself
 
@@ -71,7 +71,8 @@ export const catalogCommand: Command = {
     let palette: Palette | undefined;
     if (values.build !== undefined) {
       const brief = await readBrief(resolve(io.cwd, values.build));
-      palette = await readPaletteFrom(brief.palette, resolve(io.cwd, values.build));
+      if (brief.palette) palette = await readPaletteFrom(brief.palette, resolve(io.cwd, values.build));
+      else sections.push('No Palette selected. Use catalog <family-or-block> to look up functional blocks.\n');
     } else if (values.palette !== undefined) {
       palette = await readPaletteFrom(values.palette, io.cwd);
     }
