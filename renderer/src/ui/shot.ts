@@ -12,6 +12,7 @@ import type { ShotRequest, TuffkitApi } from '../preload/api.ts';
 import { Box3, Vector3 } from 'three';
 import { cutaway } from '../core/pick/cutaway.ts';
 import { parseViewFile } from '../scene/viewFile.ts';
+import { resolveFinish } from '../core/orbitFinish.ts';
 import { encodeOrbit, orbitRenderer } from './orbit.ts';
 import type { BuiltContent } from './content/buildContent.ts';
 import { BUILT_IN_VIEWS, DEFAULT_VIEW_NAME, builtInView, findViewByName, type View, type Viewer } from '../scene/index.ts';
@@ -63,7 +64,7 @@ export function createShotDriver(api: TuffkitApi, request: ShotRequest, viewer: 
       try {
         const bytes = await encodeOrbit(renderer, content, request.orbit, new AbortController().signal, (frame, total) => {
           if (frame % 60 === 1) console.info('Orbit frame ' + frame + '/' + total);
-        });
+        }, request.orbit.finish && resolveFinish(request.orbit.finish, content.volume.size, content.info.blockCount ?? 0));
         if (!done) await api.submitShot(0, bytes);
         done = true;
       } finally { renderer.dispose(); }

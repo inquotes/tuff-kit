@@ -12,6 +12,9 @@ importers:
         specifier: ^6.8.11
         version: 6.8.11(supports-color@7.2.0)
     devDependencies:
+      '@mediabunny/aac-encoder':
+        specifier: ^1.66.8
+        version: 1.66.8(mediabunny@1.66.8)
       '@types/node':
         specifier: ^26.6.11
         version: 26.6.11
@@ -217,6 +220,11 @@ packages:
   '@malept/flatpak-bundler@0.4.0':
     resolution: {integrity: sha512-9QOtNffcOF/c1seMCDnjckb3R9WHcG34tky+FHpNKKCW0wc/scYLwMtO+ptyGUfMW0/b/n4qRiALlaFHc9Oj7Q==}
     engines: {node: '>= 10.0.0'}
+
+  '@mediabunny/aac-encoder@1.66.8':
+    resolution: {integrity: sha512-5hmiSA0KRHbQh8K+xvVBIjzfLQUckiNPpv8Kw9DQ7tbj0xZlTHsx9VMblF11afxnHjcsYdIHQRh+MV5djPbFCA==}
+    peerDependencies:
+      mediabunny: ^1.0.0
 
   '@napi-rs/wasm-runtime@1.2.6':
     resolution: {integrity: sha512-mRyDmEw9/fCDXCGfL1sbgIw/GUK0PVxRW4YwgPN61F3LQ+fSyoBFarJVzgGyhF6kRzEQZ0FejDqm4WLXSeqQmw==}
@@ -2165,6 +2173,10 @@ snapshots:
       tmp-promise: 3.0.3
     transitivePeerDependencies:
       - supports-color
+
+  '@mediabunny/aac-encoder@1.66.8(mediabunny@1.66.8)':
+    dependencies:
+      mediabunny: 1.66.8
 
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:

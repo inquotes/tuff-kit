@@ -29,6 +29,9 @@ const config: Configuration = {
   extraResources: [
     { from: '../LICENSE', to: 'LICENSE' },
     { from: '../THIRD_PARTY_NOTICES.md', to: 'THIRD_PARTY_NOTICES.md' },
+    { from: 'node_modules/@mediabunny/aac-encoder', to: 'licenses/aac-encoder',
+      filter: ['LICENSE', 'README.md', 'licenses/ffmpeg/**/*'] },
+    { from: 'node_modules/mediabunny/LICENSE', to: 'licenses/mediabunny/LICENSE' },
     // Default Views: only the View files (this folder also holds a README).
     { from: 'views', to: 'views', filter: ['*.json'] },
   ],

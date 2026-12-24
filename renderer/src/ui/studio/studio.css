@@ -245,7 +245,19 @@ dialog.modal.st-generate { width: min(590px, 94vw); }
 
 dialog.modal.st-orbit { width: min(880px, 94vw); }
 .st-orbit-body { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) 296px; }
-.st-orbit .st-options { align-content: start; gap: 10px; }
+.st-orbit .st-options { align-content: start; gap: 10px; overflow-y: auto; max-height: 68vh; padding-right: 8px; }
+.st-monitor canvas { grid-area: 1 / 1; }
+.st-finish { border-top: 1px solid var(--border); padding: 10px 0 0; }
+.st-finish summary { font-weight: 600; cursor: pointer; }
+.st-finish > label, .st-finish > div { display: flex; align-items: center; justify-content: space-between; margin: 9px 0; }
+.st-finish input[type=text], .st-finish input[type=file] { width: 174px; min-width: 0; }
+.st-finish input[type=text] { color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 6px; }
+.st-finish input[type=range] { width: 114px; margin-left: auto; }
+.st-finish output { min-width: 38px; text-align: right; color: var(--accent); }
+.st-finish select[aria-label="Music variation"] { width: 80px; }
+.st-transport output { font: 12px var(--mono); }
+.st-orbit .st-transport button:last-child { width: auto; }
+.st-orbit .st-transport input { min-width: 0; }
 .st-orbit [hidden] { display: none !important; }
 .st-orbit input[type=color] { width: 72px; height: 32px; border: 1px solid var(--border); background: var(--bg); cursor: pointer; }
 .st-orbit .st-options small { line-height: 1.5; }
@@ -262,7 +274,7 @@ dialog.modal.st-orbit { width: min(880px, 94vw); }
 }
 .st-orbit-slider input::-webkit-inner-spin-button { appearance: none; }
 .st-orbit-slider input:invalid { border-color: var(--danger); }
-.st-orbit-info { display: block; margin-top: 12px; color: var(--text-dim); font-size: 12px; }
+.st-orbit-info:not([hidden]) { display: block; margin-top: 12px; color: var(--text-dim); font-size: 12px; }
 .st-monitor {
   display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; height: clamp(235px, 56vh, 500px);
   background: var(--bg); border-radius: 6px; overflow: hidden;

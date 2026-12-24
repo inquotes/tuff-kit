@@ -1,3 +1,4 @@
+import { orbitOptions, parseFinish } from './orbitOptions.ts';
 import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -23,6 +24,7 @@ const numbers = (text: string) => split(text).map(s => /^\d+$/.test(s) ? Number(
 /** Resolve a batch before starting Electron. No user profile or active Workspace is needed. */
 export function studioLaunch(args: readonly string[], cwd: string): LaunchArgs {
   const { values: o } = parseArgs({ args: [...args], options: {
+    ...orbitOptions,
     background: { type: 'string' }, orbit: { type: 'string' }, format: { type: 'string' }, seconds: { type: 'string' },
     tilt: { type: 'string' }, zoom: { type: 'string' }, start: { type: 'string' },
     ground: { type: 'string' }, surface: { type: 'string' }, relief: { type: 'string' },
@@ -33,6 +35,10 @@ export function studioLaunch(args: readonly string[], cwd: string): LaunchArgs {
     variations: { type: 'string' }, timeout: { type: 'string', default: '600' }, 'client-jar': { type: 'string' },
   } });
   if (!o.studio) throw new Error('Pass the Build directory to --studio.');
+  if (o.finish === 'scenic' || o.finish === 'grid') {
+    o.background ??= o.finish;
+    o.format ??= 'portrait';
+  }
   const dir = resolve(cwd, o.studio);
   const build = basename(dir);
   if (nameProblem(build) || basename(dirname(dir)) !== 'builds') throw new Error('Expected a Workspace builds/<build> folder.');
@@ -78,10 +84,13 @@ export function studioLaunch(args: readonly string[], cwd: string): LaunchArgs {
     const framing = Object.fromEntries((['tilt', 'zoom', 'start'] as const).flatMap(key =>
       o[key] === undefined ? [] : [[key, o[key].trim() ? Number(o[key]) : NaN]]));
     const orbit = checkedOrbit(o.orbit, o.format ?? 'landscape', Number(o.seconds ?? 15), o.background, location, o.lights, framing);
+    const finish = parseFinish(o, cwd, build, orbit);
+    if (finish) orbit.finish = finish;
     const [width, height] = orbitFormats[orbit.format];
     const renders = [{ view: undefined, out: join(dest, orbitFileName(ref, orbit)) }];
     return { schematicPath: ref.path, clientJarPath, shot: { renders, width, height, transparent: false, timeoutMs, orbit } };
   }
+  if (Object.keys(orbitOptions).some(key => Object.hasOwn(o, key))) throw Error('Video finishing options require --orbit.');
   if ([o.format, o.seconds, o.background, o.tilt, o.zoom, o.start].some(value => value !== undefined))
     throw Error('--background, --format, --seconds, --tilt, --zoom and --start require --orbit.');
   const collection = o.collection ?? 'pinterest';

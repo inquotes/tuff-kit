@@ -75,7 +75,7 @@ Use **W/S** to fly forward or backward along your line of sight, **A/D** to stra
 
 ### Making an orbit video
 
-In **Studio**, choose a Build and Version, then **Orbit video…**. Play or scrub the preview to check the full turn. Choose the selected Version or **All Builds** for the latest complete Version of each Build in the Workspace. **Export MP4** writes one silent 30 fps loop per Version in its `exports/v002/` folder for Version 2. Cancel stops the batch and keeps completed videos. Repeating an export adds `_02`, `_03` and so on.
+In **Studio**, choose a Build and Version, then **Orbit video…**. Play or scrub the preview to check the full turn. Choose the selected Version or **All Builds** for the latest complete Version of each Build in the Workspace. **Export MP4** writes one 30 fps loop per Version in its `exports/v002/` folder for Version 2. Cancel stops the batch and keeps completed videos. Repeating an export adds `_02`, `_03` and so on.
 
 * **Cinematic** starts with warm light and a low camera that rises for wide Builds. Try 15 seconds in landscape for a house or portrait for a tower.
 * **Technical** looks down at 39° and starts in clear daylight. Try a 20-second square loop with **Site grid** to show the footprint, access paths and exposed components of a farm.
@@ -94,6 +94,19 @@ Studio starts in **Portrait** and remembers your last frame format. Drag a **Cam
 
 **Reset camera** restores automatic tilt, the default zoom for the format and a 30° start. The camera keeps a steady distance and zoom throughout the turn. Batch exports apply your settings relative to each Build's own framing. Orbit settings are independent of photo edits, imported landscapes and hidden Viewer layers. Mechanisms stay in their saved state.
 
+#### Soundtrack, captions and covers
+
+**Finish** starts at **Clean master**, with sound and graphics off. **Pinterest · Scenic** selects portrait scenery, automatic music, quiet ambience, the Tuff Builds wordmark, a title and a closing prompt. **Pinterest · Site grid** selects portrait grid, music and the same branding with footprint and block count. Choose a preset first, then adjust its settings. Switching back to Clean master clears sound and text while keeping the current framing and background.
+
+* **Soundtrack** synthesizes the score locally. Meadow uses soft piano, Dusk adds sustained chords, Drift uses glassy tones, Ancient emphasizes low notes and Workshop uses plucked and mallet sounds. Auto uses the Build and scene to pick a repeatable theme and variation. Select a theme or one of its three variations to lock it. Press **Play** to listen. **Nature** controls the background independently. For silence, turn Music off and set Nature to zero.
+* **Custom WAV** accepts a mono or stereo WAV up to 32 MiB. Use music you have permission to publish. Short tracks repeat and long tracks are trimmed to one turn with a brief fade. Sound exports as stereo AAC at 48 kHz. A player may include a fraction of an audio frame of padding at the loop boundary.
+* **Branding and text** lets you position and size the wordmark, adjust overall opacity and edit the title, facts and call to action. Clear any field to hide it. In the last three fields, `{build}` uses the folder name with word breaks, `{footprint}` gives width × depth, `{height}` gives height and `{blocks}` gives the non-air block count. These resolve separately for each Build. Check longer labels and tall Builds in the preview. Long captions can shorten to two lines.
+* Turn on **Safe zone** to preview [Pinterest's portrait margins](https://help.pinterest.com/en/article/review-pin-specs). At 1080 × 1920 the labels start at the top of the safe area, 270 px down and by default 65 px from the left. They leave at least 195 px on the right and 790 px at the bottom.
+* In a 15-second turn, the wordmark and title fade in from 1 to 1.75 seconds. The title clears by 4 seconds. Grid facts follow until the closing prompt starts at 10.5 seconds. All remaining graphics fade out from 13.5 to 14.25 seconds. These timings scale with the turn length. Music continues through the loop.
+* Scrub to any angle and use **Save cover** for a full-size PNG. **Clean cover** is on by default. Clear it to include the graphics visible at that frame. Neither the PNG nor the MP4 includes the guides. The time beside the slider gives the whole second for a video thumbnail.
+
+#### Orbit command line
+
 From `renderer/`, pass a Build folder or use `--all` with the Workspace root. The batch skips Builds without Versions. To pin one Version or supply its matching client jar, use the single-Build command.
 
 ```sh
@@ -103,7 +116,12 @@ pnpm studio "/path/to/workspace/builds/cottage" --orbit cinematic --background s
 pnpm studio "/path/to/workspace/builds/farm" --orbit technical --background grid --format square --seconds 20
 pnpm studio "/path/to/workspace/builds/farm" --orbit technical --background "#e2ebf5"
 pnpm studio "/path/to/workspace/builds/tower" --orbit cinematic --version v002 --format portrait --client-jar "/path/to/client.jar"
+pnpm studio "/path/to/workspace/builds/cottage" --orbit cinematic --finish scenic --music meadow --variation 2 --ambience 20 --title "Hill Cottage"
+pnpm studio "/path/to/workspace" --all --orbit technical --finish grid --facts "{footprint} · {blocks} blocks" --cta "Get the schematic"
+pnpm studio "/path/to/workspace/builds/hall" --orbit cinematic --background grid --format portrait --wav "./score.wav" --volume 70
 ```
+
+Use `--finish clean|scenic|grid`. Explicit background and format options override preset defaults. Choose `--music auto|off|meadow|dusk|drift|ancient|workshop` or supply `--wav`. Omit `--variation` for automatic selection or pick 1–3. Volume and ambience take percentages from 0 to 100. Graphics accept `--brand`, `--title`, `--facts`, `--cta` (use `off` to hide a field), `--position left|center|right`, `--brand-size 60–150` and `--opacity 0–100`. Exports stay local.
 
 The CLI defaults to `--background studio` for compatibility. With `--background scenic`, omit `--locations` for automatic selection or pass one of `meadow`, `spruce`, `cherry`, `lake`, `valley`, `autumn`, `winter`, `desert`, `garden`, `glacier`, `badlands` or `ocean`. Use one of `golden-hour`, `clear-day`, `misty-morning` or `blue-hour` for `--lights`.
 

@@ -1,3 +1,5 @@
+import { drawGraphics } from '../orbitGraphics.ts';
+import { finishControls, soundPreview } from './orbitFinishControls.ts';
 import { landscapes, lighting, type Photo } from '../../core/photo.ts';
 import { suggestedLocation } from '../../core/location.ts';
 import { checkedOrbit, orbitBackgrounds, orbitFit, orbitFormats, orbitLimits, orbitStyles, type Orbit } from '../../core/orbit.ts';
@@ -83,6 +85,20 @@ export async function orbitDialog({ api, modal, store, toast }: AreaContext, cur
   const renderer = orbitRenderer();
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-label', 'Orbit preview');
+  const layer = h('canvas', { 'aria-hidden': 'true' });
+  const overlay = layer.getContext('2d')!;
+  const report = (message: string) => { status.textContent = message; };
+  const audio = soundPreview(report);
+  const finish = finishControls(preset => {
+    report('');
+    if (preset === 'scenic' || preset === 'grid') {
+      background.value = preset;
+      format.value = 'portrait';
+      if (autoZoom) zoom.set(defaultZoom());
+      refresh();
+    } else animate();
+  }, report);
+  let view: ReturnType<typeof finish.read>;
   const controller = new AbortController();
   const { signal } = controller;
   let preview: ReturnType<typeof orbitScene> | undefined;
@@ -100,17 +116,53 @@ export async function orbitDialog({ api, modal, store, toast }: AreaContext, cur
     turn = seek.valueAsNumber / 1000;
     animate();
   };
+  const timestamp = h('output', { 'aria-label': 'Thumbnail time' });
+  const cleanCover = h('input', { type: 'checkbox', checked: true });
+  const cover = button('Save cover', async () => {
+    playing = false;
+    animate();
+    const frame = h('canvas');
+    frame.width = layer.width;
+    frame.height = layer.height;
+    const ctx = frame.getContext('2d')!;
+    try {
+      renderer.setSize(frame.width, frame.height, false);
+      preview!.draw(turn);
+      ctx.drawImage(canvas, 0, 0);
+      if (!cleanCover.checked) drawGraphics(ctx, view.graphics, turn);
+    } catch (e) {
+      report((e as Error).message);
+      return;
+    } finally {
+      renderer.setSize(frame.width / 2, frame.height / 2, false);
+      animate();
+    }
+    try {
+      const blob = await new Promise<Blob | null>(resolve => frame.toBlob(resolve, 'image/png'));
+      if (!blob) throw Error('Could not encode the cover.');
+      const result = await api.saveImage(new Uint8Array(await blob.arrayBuffer()), current.build + '-cover.png');
+      if (!result.ok && !result.canceled) report(result.message);
+    } catch (e) { report((e as Error).message); }
+  }, 'quiet small');
   function draw(now: number) {
     const duration = seconds.validity.valid ? seconds.valueAsNumber : 15;
     if (playing && last) turn = (turn + (now - last) / (1000 * duration)) % 1;
     last = now;
     preview?.draw(turn);
+    overlay.clearRect(0, 0, layer.width, layer.height);
+    drawGraphics(overlay, view.graphics, turn, finish.guides.checked);
+    timestamp.value = '00:' + String(Math.floor((turn % 1) * duration)).padStart(2, '0');
     seek.value = String(Math.round(turn * 1000));
     if (playing) raf = requestAnimationFrame(draw);
   }
   function animate() {
     cancelAnimationFrame(raf);
     last = 0;
+    const orbit = settings(content);
+    view = finish.read(current.build, content, orbit);
+    cover.disabled = !preview;
+    if (playing && preview) audio.play(view, orbit.seconds, () => turn);
+    else audio.stop();
     play.textContent = playing ? 'Pause' : 'Play';
     draw(performance.now());
   }
@@ -141,6 +193,8 @@ export async function orbitDialog({ api, modal, store, toast }: AreaContext, cur
     preview = undefined;
     const orbit = settings(content);
     const [width, height] = orbitFormats[orbit.format];
+    layer.width = width;
+    layer.height = height;
     renderer.setSize(width / 2, height / 2, false);
     description.textContent = orbit.style === 'cinematic'
       ? 'Warm light for exteriors.'
@@ -151,6 +205,8 @@ export async function orbitDialog({ api, modal, store, toast }: AreaContext, cur
       if (autoTilt) tilt.set(preview.tilt, true);
       animate();
     } catch (error) {
+      audio.stop();
+      cover.disabled = true;
       renderer.clear();
       status.textContent = (error as Error).message;
     }
@@ -193,16 +249,18 @@ export async function orbitDialog({ api, modal, store, toast }: AreaContext, cur
     turn = 0;
     refresh();
   }, 'quiet small');
-  const transport = h('div', { class: 'st-transport' }, play, seek);
+  seconds.onchange = () => { audio.stop(); animate(); };
+  const transport = h('div', { class: 'st-transport' }, play, seek, timestamp, cover);
+  const coverOption = h('small', { class: 'st-orbit-info' },
+    h('label', {}, cleanCover, ' Clean cover'), ' · Omit text and branding from the PNG only.');
   const options = h('div', { class: 'st-options' },
     h('label', {}, 'Export', scope), h('label', {}, 'Style', style),
     h('label', {}, 'Background', background), landscapeRow, lightRow, colorRow, description,
     h('label', {}, 'Frame', format), h('label', {}, 'Seconds per turn', seconds),
     h('div', { class: 'st-orbit-camera' }, h('strong', {}, 'Camera'), reset),
-    tilt.row, zoom.row, start.row, hint);
+    tilt.row, zoom.row, start.row, hint, ...finish.rows);
   const body = h('div', { class: 'st-orbit-body' },
-    h('div', {}, h('div', { class: 'st-monitor' }, canvas), transport,
-      h('small', { class: 'st-orbit-info' }, 'Silent MP4 · 30 fps · 360° loop · Saved in each Version’s export folder')), options);
+    h('div', {}, h('div', { class: 'st-monitor' }, canvas, layer), transport, coverOption), options);
   let pending: Promise<void> | undefined;
   async function run() {
     const jobs = scope.value === 'all' ? latest : [current];
@@ -212,7 +270,10 @@ export async function orbitDialog({ api, modal, store, toast }: AreaContext, cur
     cancelAnimationFrame(raf);
     preview?.dispose();
     preview = undefined;
+    audio.stop();
+    layer.hidden = true;
     transport.hidden = true;
+    coverOption.hidden = true;
     options.inert = true;
     progress.hidden = false;
     progress.max = jobs.length;
@@ -234,7 +295,7 @@ export async function orbitDialog({ api, modal, store, toast }: AreaContext, cur
         const bytes = await encodeOrbit(renderer, source, orbit, signal, (frame, total) => {
           status.textContent = label + ' · ' + frame + ' / ' + total + ' frames';
           progress.value = index + frame / total;
-        });
+        }, finish.read(ref.build, source, orbit));
         signal.throwIfAborted();
         await api.studioOrbit(ref, orbit, bytes);
         completed++;
@@ -265,6 +326,10 @@ export async function orbitDialog({ api, modal, store, toast }: AreaContext, cur
             status.textContent = 'Choose 3 to 30 whole seconds.';
             return false;
           }
+          if (!finish.ready()) {
+            report('Choose a WAV file and wait for it to load.');
+            return false;
+          }
           if (!preview) return false;
           pending = run();
           await pending;
@@ -278,6 +343,7 @@ export async function orbitDialog({ api, modal, store, toast }: AreaContext, cur
     clearTimeout(tiltTimer);
     cancelAnimationFrame(raf);
     preview?.dispose();
+    audio.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
   }

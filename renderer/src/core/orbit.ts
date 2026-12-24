@@ -16,6 +16,7 @@ export interface OrbitFraming {
 }
 
 export interface Orbit extends OrbitFraming {
+  finish?: import('./orbitFinish.ts').Finish;
   style: keyof typeof orbitStyles;
   format: keyof typeof orbitFormats;
   seconds: number;

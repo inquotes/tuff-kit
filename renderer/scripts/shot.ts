@@ -37,6 +37,8 @@ if (studio && (input.length < 2 || input.includes('--help') || input.includes('-
   console.log('pnpm studio <workspace/builds/name> --orbit cinematic|technical [--format landscape|portrait|square] [--seconds 3-30] [--version v002] [--no-build]');
   console.log('pnpm studio <workspace> --all --orbit cinematic|technical [--format landscape|portrait|square] [--seconds 3-30] [--no-build]');
   console.log('Orbit backgrounds: --background studio|grid|#rrggbb|scenic [--locations auto|meadow|lake|...] [--lights golden-hour|clear-day|misty-morning|blue-hour]');
+  console.log('Orbit finish: [--finish clean|scenic|grid] [--music off|auto|meadow|dusk|drift|ancient|workshop] [--wav file] [--variation 1-3] [--volume 0-100] [--ambience 0-100]');
+  console.log('Orbit text: [--brand text] [--position left|center|right] [--brand-size 60-150] [--opacity 0-100] [--title text] [--facts text] [--cta text]');
   console.log('Orbit camera: [--tilt 2-80] [--zoom 75-300] [--start 0-359] (angles in degrees, zoom in percent)');
   process.exit(input.length < 2 ? 2 : 0);
 }

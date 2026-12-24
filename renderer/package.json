@@ -31,6 +31,7 @@
     "electron-updater": "^6.8.11"
   },
   "devDependencies": {
+    "@mediabunny/aac-encoder": "^1.66.8",
     "@types/node": "^26.6.11",
     "@types/three": "^0.187.0",
     "ajv": "8.20.0",

@@ -7,6 +7,7 @@ import { writeLitematic } from '../core/schematic/index.ts';
 import { readLandscape, placeTerrain, terrainBytes } from '../core/terrain.ts';
 import { hash } from '../node/publication/files.ts';
 import { packTerrain, unpackTerrain } from '../ui/content/terrainCache.ts';
+import { resolveFinish } from '../core/orbitFinish.ts';
 import { studioLaunch } from './studioLaunch.ts';
 import { terrainCache } from './terrainCache.ts';
 import { StudioFiles } from './studio.ts';
@@ -37,6 +38,31 @@ it('exports a single orbit of the newest readable Version or a pinned Version', 
   }
   expect(() => run('--orbit', '../escape')).toThrow();
   expect(() => run('--seconds', '15')).toThrow();
+});
+
+it('keeps clean exports silent and resolves social copy for each Build', () => {
+  const run = (...args: string[]) => studioLaunch(['--studio', dir, '--orbit', 'cinematic', ...args], root).shot!.orbit!;
+  expect(run().finish).toBeUndefined();
+  expect(run('--finish', 'clean').finish?.sound.music).toBe('off');
+  const orbit = run('--finish', 'grid', '--music', 'drift', '--variation', '2', '--volume', '60',
+    '--opacity', '80', '--brand-size', '120', '--cta', 'off', '--title', '{build} · {height} tall');
+  expect(orbit).toMatchObject({ format: 'portrait', background: 'grid' });
+  const input = orbit.finish!;
+  expect(resolveFinish(input, [15, 8, 13], 1095)).toMatchObject({
+    sound: { music: 'drift', volume: .6, variation: 2 },
+    graphics: { title: 'Cabin · 8 tall', facts: '15 × 13 · 1,095 blocks', cta: '', size: 1.2, opacity: .8 },
+  });
+  expect(resolveFinish({ ...input, key: 'oak-tree' }, [8, 7, 6], 410).graphics.facts).toBe('8 × 6 · 410 blocks');
+  const auto = run('--finish', 'scenic', '--locations', 'lake').finish!;
+  expect(auto.scene).toBe('lake');
+  const take = () => resolveFinish(auto, [8, 7, 6], 410).sound.variation;
+  expect([1, 2, 3]).toContain(take());
+  expect(take()).toBe(take());
+  expect(run('--finish', 'grid', '--format', 'square', '--background', 'studio')).toMatchObject({ format: 'square' });
+  for (const args of [['--finish', 'unknown'], ['--music', 'constructor'], ['--variation', '4'],
+    ['--volume', '-1'], ['--opacity', '101'], ['--brand-size', '0'], ['--position', 'top'],
+    ['--music', 'custom'], ['--music', 'drift', '--wav', 'missing.wav']]) expect(() => run(...args)).toThrow();
+  expect(() => studioLaunch(['--studio', dir, '--music', 'meadow'], root)).toThrow(/require --orbit/);
 });
 
 it('accepts orbit framing overrides and rejects invalid camera settings', () => {
