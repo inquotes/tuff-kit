@@ -20,7 +20,9 @@ describe('resolveViewFolders', () => {
     const base = { packaged: false, mainDir: '/nowhere/out/main', userData: '/u', resources: undefined, appPath: '/app' };
     expect(resolveViewFolders({ ...base, explicit: '/x' }).user).toBe('/x');
     expect(resolveViewFolders({ ...base, explicit: undefined, mainDir: import.meta.dirname }).user).toMatch(/renderer[\\/]views$/);
-    expect(resolveViewFolders({ ...base, explicit: undefined, packaged: true, resources: '/res' })).toEqual({ user: '/u/views', bundled: ['/res/views', '/app/views'] });
+    expect(resolveViewFolders({ ...base, explicit: undefined, packaged: true, resources: '/res' })).toEqual({
+      user: join(base.userData, 'views'), bundled: [join('/res', 'views'), join(base.appPath, 'views')],
+    });
   });
 });
 

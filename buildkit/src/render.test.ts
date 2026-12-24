@@ -1,6 +1,6 @@
 import { mkdtempSync, mkdirSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { helpText, main, type Command, type CommandIo } from './cli.ts';
 import { UsageError } from './command.ts';
@@ -10,8 +10,12 @@ import { displayPlan, isBuildInput, prunable, sourceFingerprint } from './render
 
 describe('parseRenderArgs', () => {
   it('reads the file, Views, folder and size, resolving paths against cwd', () => {
-    const { options, verbose } = parseRenderArgs(['cottage_v001.litematic', '--views', 'front-left, top-down', '--out', 'scratch', '--size', '800x600'], '/b/cottage');
-    expect(options).toEqual({ schematic: '/b/cottage/cottage_v001.litematic', outDir: '/b/cottage/scratch', views: ['front-left', 'top-down'], size: { width: 800, height: 600 } });
+    const cwd = resolve('/b/cottage');
+    const { options, verbose } = parseRenderArgs(['cottage_v001.litematic', '--views', 'front-left, top-down', '--out', 'scratch', '--size', '800x600'], cwd);
+    expect(options).toEqual({
+      schematic: join(cwd, 'cottage_v001.litematic'), outDir: join(cwd, 'scratch'),
+      views: ['front-left', 'top-down'], size: { width: 800, height: 600 },
+    });
     expect(verbose).toBe(false);
   });
 
@@ -23,8 +27,9 @@ describe('parseRenderArgs', () => {
   });
 
   it('reads --timeout, --client-jar and --verbose', () => {
-    const { options, verbose } = parseRenderArgs(['a.litematic', '-o', 'r', '--timeout', '30', '--client-jar', 'mc.jar', '-v'], '/w');
-    expect(options).toMatchObject({ timeoutMs: 30_000, clientJar: '/w/mc.jar' });
+    const cwd = resolve('/w');
+    const { options, verbose } = parseRenderArgs(['a.litematic', '-o', 'r', '--timeout', '30', '--client-jar', 'mc.jar', '-v'], cwd);
+    expect(options).toMatchObject({ timeoutMs: 30_000, clientJar: join(cwd, 'mc.jar') });
     expect(verbose).toBe(true);
   });
 

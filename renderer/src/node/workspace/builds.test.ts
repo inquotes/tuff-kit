@@ -49,7 +49,7 @@ describe('probeFolder', () => {
     await writeFile(path.join(ws, 'package.json'), JSON.stringify({ dependencies: { buildkit: 'link:/x' } }));
     expect(await probeFolder(ws)).toMatchObject({ state: 'ready' });
     await mkdir(path.join(ws, 'node_modules'));
-    await symlink(path.join(ws, 'gone'), path.join(ws, 'node_modules', 'buildkit'));
+    await symlink(path.join(ws, 'gone'), path.join(ws, 'node_modules', 'buildkit'), 'junction');
     expect(await buildkitLink(ws)).toEqual({ state: 'broken', target: path.join(ws, 'gone') });
   });
 

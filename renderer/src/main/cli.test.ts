@@ -1,7 +1,9 @@
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CliError, DEFAULT_SHOT_TIMEOUT_MS, parseLaunchArgs, parseRenderTarget, parseSize, userArgs } from './cli.ts';
 
-const cwd = '/work';
+const cwd = resolve('/work');
 
 describe('userArgs', () => {
   it('drops the app path when run as `electron <app>`', () => {
@@ -36,8 +38,8 @@ describe('parseLaunchArgs', () => {
 
   it('resolves the Schematic and jar against the working directory', () => {
     const args = parseLaunchArgs(['house.litematic', '--client-jar', '../mc.jar'], cwd);
-    expect(args.schematicPath).toBe('/work/house.litematic');
-    expect(args.clientJarPath).toBe('/mc.jar');
+    expect(args.schematicPath).toBe(join(cwd, 'house.litematic'));
+    expect(args.clientJarPath).toBe(resolve('/mc.jar'));
   });
 
   it('keeps absolute paths and accepts --flag=value', () => {
@@ -45,17 +47,18 @@ describe('parseLaunchArgs', () => {
     expect(args).toMatchObject({ schematicPath: '/b/house.litematic', clientJarPath: '/jars/c.jar' });
   });
 
-  it('accepts a file:// URL, as a Linux file manager passes it', () => {
-    expect(parseLaunchArgs(['file:///b/my%20house.litematic'], cwd).schematicPath).toBe('/b/my house.litematic');
+  it('decodes a file URL from a file manager', () => {
+    const file = resolve('/b/my house.litematic');
+    expect(parseLaunchArgs([pathToFileURL(file).href], cwd).schematicPath).toBe(file);
   });
 
   it("ignores Chromium's switches", () => {
     const args = parseLaunchArgs(['--no-sandbox', '--enable-logging=stderr', 'a.litematic', '-psn_0_1'], cwd);
-    expect(args.schematicPath).toBe('/work/a.litematic');
+    expect(args.schematicPath).toBe(join(cwd, 'a.litematic'));
   });
 
   it('treats everything after -- as a path', () => {
-    expect(parseLaunchArgs(['--', '--odd name.litematic'], cwd).schematicPath).toBe('/work/--odd name.litematic');
+    expect(parseLaunchArgs(['--', '--odd name.litematic'], cwd).schematicPath).toBe(join(cwd, '--odd name.litematic'));
   });
 
   it('rejects a flag without its value', () => {
@@ -73,7 +76,7 @@ describe('parseLaunchArgs', () => {
       cwd,
     );
     expect(args.shot).toEqual({
-      renders: [{ view: 'top-ortho', out: '/work/out/a.png' }],
+      renders: [{ view: 'top-ortho', out: join(cwd, 'out', 'a.png') }],
       width: 640,
       height: 480,
       transparent: true,
@@ -83,7 +86,7 @@ describe('parseLaunchArgs', () => {
 
   it('defaults the screenshot options', () => {
     expect(parseLaunchArgs(['a.litematic', '--shot=a.png'], cwd).shot).toEqual({
-      renders: [{ view: undefined, out: '/work/a.png' }],
+      renders: [{ view: undefined, out: join(cwd, 'a.png') }],
       width: undefined,
       height: undefined,
       transparent: false,
@@ -112,7 +115,7 @@ describe('several Renders in one launch (--render)', () => {
     );
     expect(args.shot).toEqual({
       renders: [
-        { view: 'front-left', out: '/work/r/a.front-left.png' },
+        { view: 'front-left', out: join(cwd, 'r', 'a.front-left.png') },
         { view: 'top', out: '/abs/a.top.png' },
       ],
       width: 1024,
@@ -159,13 +162,15 @@ describe('parseSize', () => {
 
 describe('views folder and the UI script harness', () => {
   it('reads --views-dir in any mode', () => {
-    expect(parseLaunchArgs(['--views-dir', 'my-views'], cwd).viewsDir).toBe('/work/my-views');
+    expect(parseLaunchArgs(['--views-dir', 'my-views'], cwd).viewsDir).toBe(join(cwd, 'my-views'));
     expect(parseLaunchArgs(['a.litematic', '--shot', 'a.png', '--views-dir=/v'], cwd).viewsDir).toBe('/v');
   });
 
   it('parses a UI script run', () => {
     const args = parseLaunchArgs(['a.litematic', '--ui-script', 'steps.json', '--ui-out', 'out/w.png', '--size', '1000x700', '--timeout', '30'], cwd);
-    expect(args.uiScript).toEqual({ script: '/work/steps.json', out: '/work/out/w.png', width: 1000, height: 700, timeoutMs: 30_000 });
+    expect(args.uiScript).toEqual({
+      script: join(cwd, 'steps.json'), out: join(cwd, 'out', 'w.png'), width: 1000, height: 700, timeoutMs: 30_000,
+    });
     expect(args.shot).toBeUndefined();
   });
 
@@ -176,7 +181,7 @@ describe('views folder and the UI script harness', () => {
 
   it('takes a Workspace for the UI script run only', () => {
     const args = parseLaunchArgs(['--ui-script', 's.json', '--ui-out', 'w.png', '--workspace', 'ws'], cwd);
-    expect(args.uiScript?.workspace).toBe('/work/ws');
+    expect(args.uiScript?.workspace).toBe(join(cwd, 'ws'));
     expect(parseLaunchArgs(['--ui-script', 's.json', '--ui-out', 'w.png'], cwd).uiScript).not.toHaveProperty('workspace');
     expect(() => parseLaunchArgs(['a.litematic', '--workspace', '/ws'], cwd)).toThrow(/--ui-script/);
   });

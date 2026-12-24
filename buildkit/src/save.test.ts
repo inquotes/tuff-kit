@@ -76,7 +76,7 @@ describe('save', () => {
     b.fill([0, 0, 0], [1, 0, 0], 'cobblestone');
     b.setBlock([0, 3, 0], 'glass');
     const text = formatSummary('/w/builds/cottage/scratch/cottage.litematic', b.schematic().report, { cwd: '/w/builds/cottage', renderHint: true });
-    expect(text).toContain('Saved scratch/cottage.litematic');
+    expect(text).toContain(`Saved ${join('scratch', 'cottage.litematic')}`);
     expect(text).toContain('blocks   3: cobblestone 2, glass 1 (not in Palette)');
     expect(text).toMatch(/ok {4}palette .*glass 1/);
     expect(text).toMatch(/FAIL {2}floating .*1 block at \(0, 3, 0\)/);

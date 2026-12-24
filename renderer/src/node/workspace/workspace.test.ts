@@ -159,10 +159,10 @@ describe('reading', () => {
     expect(workspace.palettes.map((p) => p.name)).toEqual(['stone', 'tudor-cottage']);
     expect(workspace.builds.map((b) => [b.name, b.brief?.name])).toEqual([['barn', 'barn'], ['cottage', 'cottage'], ['no-brief', undefined]]);
     expect(workspace.problems.map((p) => [path.relative(ws, p.file), p.message.split(' (')[0]])).toEqual([
-      ['palettes/broken.yaml', expect.stringMatching(/^line \d+: invalid YAML/)],
-      ['palettes/renamed.yaml', '"name" is other, but the file is named renamed.yaml; they must match'],
-      ['builds/Bad Name', 'skipped: not a Build name'],
-      ['builds/no-brief/brief.md', 'the file does not exist'],
+      [path.join('palettes', 'broken.yaml'), expect.stringMatching(/^line \d+: invalid YAML/)],
+      [path.join('palettes', 'renamed.yaml'), '"name" is other, but the file is named renamed.yaml; they must match'],
+      [path.join('builds', 'Bad Name'), 'skipped: not a Build name'],
+      [path.join('builds', 'no-brief', 'brief.md'), 'the file does not exist'],
     ]);
   });
 
